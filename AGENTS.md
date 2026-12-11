@@ -2,6 +2,20 @@
 
 `astro-electron` is an Astro integration that builds desktop apps with Electron. It wires [vite-plugin-electron](https://github.com/electron-vite/vite-plugin-electron) into Astro, builds `src/electron/main.ts` and `preload.ts` into `dist-electron/`, and rewrites the static build so Electron can load it from `dist/` over `file://`.
 
+## North star and autonomy
+
+An Astro site becomes a working Electron desktop app with one integration line. It keeps working across Astro, Electron and `vite-plugin-electron` upgrades, and when it can't, the failure says clearly what is wrong and what to do.
+
+This is a small build integration, not a nuclear plant: in the worst case a user pins the previous version. The maintainer does not want to study every routine request or dependency bump.
+
+**Default to 99% automation.** Agents own decisions, implementation, pull request review, merging and releases, steered by the **Chief of staff**, without asking the maintainer, as long as a change:
+
+1. **is not breaking** (existing `astro.config` integration blocks, `src/electron/*` layouts, build output and scripts keep working unchanged),
+2. **does not drastically change UX** for existing users (opt-in options or clear, non-disruptive refinements), and
+3. **cannot make quality worse** (proven by red-first tests and the full local checks; no brittle hacks, leaked secrets or bloat).
+
+Everything else is a maintainer decision ("Who decides what ships").
+
 ## What matters
 
 - **`astro dev` and `astro build` work with Electron, with no extra setup** beyond the README: the dev server starts Electron with `VITE_DEV_SERVER_URL`, and a built page loads with its styles, scripts, `/public` assets and preload script.
@@ -48,3 +62,109 @@ Every push must be green locally first: run the full `scripts/verify` on the exa
 - Keep test files independent: no shared temporary paths or global state across files.
 - Update `CHANGELOG.md` (`Unreleased`) with every user-visible change, and the README when the public API or setup changes.
 - Releases are tagged `X.Y.Z` without a `v` prefix, matching `package.json`'s version.
+
+## Chief of staff
+
+A standing pinned thread titled `Chief of staff` owns day-to-day delivery for this repository. It makes sure the job gets done; it does not do the job itself. It watches `master` CI after every push and release (a red check is never harmless) and has each failure fixed, reviews and merges pull requests, decides on proposals, launches and steers build threads, has releases cut and checks their result, has fixed issues closed, and settles finished threads.
+
+The machinery around it (scheduled and webhook tasks in this project):
+
+- **`Chief of staff (daily sweep)`**, daily at 09:30: open issues and pull requests, `master` CI, threads still running, the upstream watch and security alerts ("Dependencies, security and upstream").
+- **`Issue triage (GitHub webhook)`**: one `Triage #N` thread per issue event, following the issue triage agent's procedure and [`.github/triage.md`](.github/triage.md).
+- **`PR review (GitHub webhook)`**: one `PR #N` thread per pull request opened by anyone but the maintainer, Dependabot included.
+- **`Weekly maintenance + release (Wednesday)`**, Wednesdays at 10:00: a refactor round over what merged that week and nearby debt (non-breaking, test-first, no API change without a council), dependency bumps, a security audit, the upstream review, then the weekly release ("Releases").
+
+Rules:
+
+- **`Chief of staff` delegates every hands-on task.** It writes no code or docs (not even `AGENTS.md`), does no release work, posts no GitHub comments, fixes no CI and runs no investigation or council itself. Each such task runs in its own top-level worktree thread (`thread_launch`) or a scheduled task, never as a `delegate_task` child of `Chief of staff`: stopping that thread kills its children. Every brief includes the report-in step below.
+- **What `Chief of staff` keeps:** reading threads, pull requests, CI and issues; deciding; briefing and steering threads; reviewing hand-offs and each pull request's design and diff; merging a reviewed pull request whose checks pass; settling threads; talking to the maintainer and to the sister project's `Chief of staff`.
+- **Every thread reports in only when it matters.** Each `Triage #N`, `PR #N`, build, worker and sweep thread messages `Chief of staff` (`t3_thread_send`) only when it is finished, blocked, failed or needs a decision, in one or two lines: thread link, issue or pull request, result or question (and the council record for an API change). No start messages, acknowledgements or chatter.
+- **`Chief of staff` follows threads without polling.** It keeps `t3_thread_wait` on the threads it follows so their end wakes it, and acts on what it sees: steers drift from these rules (including an API change without a council), stops duplicated work, merges what is ready, revives a failed thread. Before launching any work it reads the current threads.
+- **Check in on long builds.** A build still running after about 30–35 minutes gets read and steered, or stopped when the work is wasted, instead of waited on.
+- **Never wait on a pull request you haven't looked at.** Before ending a turn, and before saying you are waiting for something, run `gh pr list -R Igloczek/astro-electron --state open` and read the latest state of every thread and issue you depend on. Hand-off messages can be missed: a thread that settles on hand-off drops out of the open-thread view.
+- **Settle finished threads.** Any thread that has delivered its work and has nothing left to do (merged, released, answered or handed off with no open maintainer decision) settles itself at the end of its turn (`t3_thread_organize` with `action: "settle"`). `Chief of staff` settles any it finds finished and has their clean worktrees removed.
+
+### Sister project
+
+`Igloczek/astro-bun-adapter` runs under the same rules with its own `Chief of staff`. Whenever the maintainer gives either `Chief of staff` a new rule, correction or way of working, that `Chief of staff` sends it to the other in the same turn, unprompted (`t3_thread_send`): the instruction in the maintainer's words, what changed (commit SHAs, scheduled-task changes) and what the other must do. The other adopts it and replies with its own commits. The maintainer never has to say "send this to the other one". Only project-specific instructions stay local.
+
+Locate the other `Chief of staff` live every time: `t3_environment_links`, then `t3_project_list` and `t3_thread_list` with `settled: false` and `titleContains: "Chief of staff"` across the local and every reachable linked environment, and pass its `environmentId` and `threadId`. Never use a hardcoded, cached or remembered thread id (threads move between machines and get replaced), and never send to a settled thread.
+
+## Every bug improves the test suite
+
+A bug that reached a user is also a bug in the test suite: the suite let it through. Fix both.
+
+- **Red first.** Before fixing, write a test that reproduces the bug and fails on the current code: a unit test in `test/unit/` for the integration's own logic, or a case in the Electron fixture (`test/fixture/`, run by `scripts/integration.mjs`) when the bug lives in the real Astro + Electron build or dev flow (the unit tests use a fake vite-plugin-electron). See it fail, then fix and see it pass. A test that was never red proves nothing.
+- **Find the gap, not only the case.** Ask why the suite missed it (an Astro or Electron version it never ran on, an option combination, `dev` versus `build`, a base path or nested route, Windows paths) and close that gap for the whole class.
+- **Never weaken the suite to pass.** Do not delete, loosen or skip a test to make a change pass. A flaky test is a bug of its own.
+- **Report what testing turns up.** Fix extra problems in scope; name the rest in the hand-off instead of fixing them silently or leaving them unmentioned.
+- The hand-off names the test that was red before the fix and the gap it closes.
+
+## API changes go through a council
+
+The public API is everything a user's project writes or depends on: the integration options and their defaults (`main`, `preload`, `renderer` and what is passed through to `vite-plugin-electron`); the expected `src/electron/main.ts` / `preload.ts` layout; the `dist-electron` output and any other generated files; the `/astro-electron` build base with its rewrite to relative paths, the `/public` path convention, and the supported Astro, Electron and `vite-plugin-electron` ranges. "What matters" lists the same surface. An API lives for years and cannot be taken back without breaking someone, so no API shape ships on one agent's judgement. No option bolted on beside a similar one, magic values, or a shape that only fits the one issue that asked for it.
+
+- **Any agent that adds or changes the API convenes a council before building it**, whether it is triage proposing a shape, a build thread or the weekly run. `Chief of staff` delegates the design and its council to a new thread. The council is `delegate_task` with `target: {providerInstanceId: "claudeAgent", model: "claude-opus-5-5", options: {effort: "high"}}` and `role: "review"`, briefed with the problem, the request, the code and the existing options around it, not your conclusion.
+- **Adversarial rounds until no objection stands.** The reviewer attacks the proposal: consistency with existing options and with `vite-plugin-electron`, edge cases, naming, a second or third request in the same area, what a user would get wrong. Answer each objection or change the design and send the revision back to the same reviewer. When you cannot agree, it goes to the maintainer (bucket 3).
+- **Nothing reaches users before the council.** Don't post an API shape on GitHub, build it or merge it before the council agreed. The council record (who reviewed, which objections changed the design) goes in the hand-off to `Chief of staff`, never into standing docs. `Chief of staff` does not merge an API change without one.
+
+## Who decides what ships
+
+1. **Agents decide, merge and ship (~99% of work).** Bug fixes, docs, dependency bumps that are safe drop-ins, internal refactors and non-disruptive refinements, proven by red-first tests and `scripts/verify` on the exact head.
+2. **Agents decide after a council.** New or changed API ("API changes go through a council") that is additive and non-breaking.
+3. **The maintainer decides (~1%).** Build or propose it, then stop and ask, when a change is breaking, drastically changes UX, risks quality, needs a major version, narrows a supported Astro / Electron / `vite-plugin-electron` range existing users rely on, or is an API question the council could not settle.
+
+**Escalation happens only in the `Chief of staff` thread, never on GitHub:** the problem in a short paragraph written for a user, the options, a recommendation, what is proven and what is not, and one question the maintainer can answer yes or no.
+
+## Communication on GitHub
+
+- **Mark every agent comment.** Every GitHub comment an agent posts (triage, build, review, release) is posted from the maintainer's account, so it starts with:
+
+  ```markdown
+  <!-- triage-agent -->
+
+  > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+  ```
+
+  (Triage runs may say `automated triage`.) Never post an unmarked comment as an agent.
+
+- **Notify, don't rewrite.** GitHub notifies new comments, not edits. News (a release, a request to test, closing) and any update after someone replied goes in a new comment; never edit a posted comment to add news.
+- **Lead the communication.** Every comment states a concrete result and the next step: what shipped (version), the exact command or config to try, and what to send back. No "an agent is working on it" or "will update when released": if nothing concrete has happened yet, post nothing.
+- **Never merge an external pull request silently.** Post a marked comment thanking the contributor, saying what happened and the version it ships in.
+- Pull request descriptions stay short; hand-offs, reviews and escalations go to `Chief of staff`, not GitHub.
+
+## No red CI
+
+"Local checks" applies to every push: the full `scripts/verify` on the exact head, clean tree. Squash or rebase first, then verify once more. A red CI run after your push is explained in the hand-off to `Chief of staff`: which check, why the local run missed it, and what closes the gap.
+
+## Releases
+
+This is an npm library: updating costs users nothing beyond an install, so fixes ship as soon as they are ready.
+
+- **User-facing bug fixes ship at once.** A merged fix for a bug a user reported, or one that breaks users, is released right away as a patch. The issue gets a new marked comment with the version, `npm install astro-electron@X.Y.Z`, and what to report back if it still fails.
+- **Everything else ships in the Wednesday weekly release:** dependency bumps, refactors, features and docs. Minor when it contains a feature, patch otherwise. Major only with the maintainer's approval (bucket 3). No release when nothing merged.
+- **Release steps:**
+  1. One commit that turns `CHANGELOG.md`'s `Unreleased` section into `## X.Y.Z - YYYY-MM-DD` and sets the `package.json` `version`.
+  2. `scripts/verify` on that commit, then push it to `master`.
+  3. Tag `X.Y.Z` (no `v`: `publish.yml` rejects anything else) and push the tag by name (`git push origin X.Y.Z`, never `--tags`).
+  4. `gh release create X.Y.Z -R Igloczek/astro-electron` with short notes in user language.
+  5. The tag runs `.github/workflows/publish.yml`, which publishes with npm trusted publishing.
+  6. Done means `npm view astro-electron version` shows `X.Y.Z` and `master` CI is green.
+- **Close fixed issues only after the release that ships the fix,** with a new marked "Fixed in X.Y.Z" comment (what was verified, and that replying with a problem on that version reopens it). Never close an issue silently.
+
+## Dependencies, security and upstream
+
+- **Dependabot** version updates (weekly; dev dependencies grouped, with `astro` and `electron` in their own pull requests; GitHub Actions grouped) and security updates are on since 2026-12-11. Its pull requests are reviewed by a `PR #N` thread and merged when `scripts/verify` passes on their head and the bump is a safe drop-in.
+- **Astro, Electron and `vite-plugin-electron` across a minor or major** get an upstream review, not a blind merge: read the changelog, run the full checks on the oldest and newest supported versions (`scripts/verify`, and `scripts/verify --integration newest --astro <version> --electron <version>` for a version not yet pinned).
+- **Security:** `npm audit` on the lockfile, `gh api repos/Igloczek/astro-electron/dependabot/alerts`, and the code-scanning and secret-scanning alerts. When an older Astro or Electron in the supported range has a known vulnerability nobody should run, raise the floor (bucket 3 if it narrows a range users rely on). Raising the floor to `astro >=7.4.7` and `electron >=42.11.16` is pending the maintainer's decision; until it is made, the published ranges and `test/oldest-supported.json` stay as they are.
+- **Upstream watch:** the daily sweep checks new Astro, Electron and `vite-plugin-electron` releases from the last 24 hours (`npm view <pkg> time --json`, Electron's GitHub releases and its breaking-changes doc). Anything that could affect us gets its changelog read and the fixture run locally against it (`scripts/verify --integration newest --astro <version> --electron <version>`), and a build thread when a fix is needed or something new in scope can be supported.
+- There is no scheduled CI cron: agents run these checks locally.
+
+## Repository and secrets
+
+- Every writing `gh` command passes `-R Igloczek/astro-electron`, and every `gh api` write names `repos/Igloczek/astro-electron/...`.
+- No secrets (npm tokens, credentials, personal paths) in commits, logs, test fixtures or GitHub.
+
+## Standing docs
+
+`AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` and `.github/triage.md` record what is true and why, never how it was decided: no reviewer models, council rounds or agent process. That record belongs in the hand-off to `Chief of staff`.
