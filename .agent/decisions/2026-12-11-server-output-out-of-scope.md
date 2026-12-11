@@ -1,0 +1,7 @@
+# 2026-12-11: Server output and adapters are out of scope
+
+Decision: astro-electron supports Astro's static output only. `output: "server"`, on-demand rendered routes and adapters are not supported, and requests for them are answered and closed.
+
+Why: Electron loads the built site from `dist/` over `file://`; there is no server process to render routes. Running a Node server inside Electron is a different architecture that users can build themselves in `main.ts`.
+
+What the integration does guarantee since 0.6.2: a route without an output file (server-rendered) is skipped in `astro:build:done` instead of crashing the build.

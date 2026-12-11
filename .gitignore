@@ -1,3 +1,4 @@
 node_modules/
 *.tgz
 .DS_Store
+.agent/memory-index/
