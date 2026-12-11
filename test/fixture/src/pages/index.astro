@@ -1,0 +1,19 @@
+---
+import "../styles.css";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>astro-electron fixture</title>
+  </head>
+  <body>
+    <h1 id="styled">Home</h1>
+    <img id="public-image" src="/public/pixel.svg" alt="" />
+    <a id="nested-link" href="/astro-electron/nested/">Nested</a>
+    <p id="text">See https://example.com/publications and /public-ish words.</p>
+    <script>
+      document.body.dataset.scriptRan = "yes";
+    </script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "astro-electron-fixture",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.js"
+}

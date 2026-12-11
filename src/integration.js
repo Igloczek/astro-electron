@@ -2,6 +2,23 @@ import fs from "fs/promises";
 import path from "path";
 import vitePluginElectron from "vite-plugin-electron/simple";
 
+/**
+ * @typedef {import("vite-plugin-electron/simple").ElectronSimpleOptions} ElectronSimpleOptions
+ * @typedef {object} AstroElectronOptions
+ * @property {Partial<ElectronSimpleOptions["main"]>} [main]
+ *   Electron main process: `entry` (default `src/electron/main.ts`),
+ *   `onstart` and `vite` (default: the project's Vite config).
+ * @property {Partial<NonNullable<ElectronSimpleOptions["preload"]>>} [preload]
+ *   Preload scripts: `input` (default `src/electron/preload.ts`), `onstart`
+ *   and `vite` (default: the project's Vite config).
+ * @property {ElectronSimpleOptions["renderer"]} [renderer]
+ *   Options for vite-plugin-electron-renderer, which must then be installed.
+ */
+
+/**
+ * @param {AstroElectronOptions} [integrationConfig]
+ * @returns {import("astro").AstroIntegration}
+ */
 export default (integrationConfig) => ({
   name: "astro-electron",
   hooks: {
@@ -36,8 +53,14 @@ export default (integrationConfig) => ({
         },
       });
     },
+    /**
+     * Astro 4 and 5 pass `routes`; newer releases only `assets`.
+     * @param {{ dir: URL, routes?: { distURL?: URL | URL[] }[] }} options
+     */
     "astro:build:done": async ({ dir, routes }) => {
-      const distURLs = routes.flatMap((route) => route?.distURL);
+      const distURLs = /** @type {URL[]} */ (
+        (routes ?? []).flatMap((route) => route?.distURL)
+      );
 
       await Promise.all(
         distURLs.map(async (url) => {
@@ -47,9 +70,9 @@ export default (integrationConfig) => ({
 
           await fs.writeFile(
             url,
-            file.replaceAll(/\/(astro-electron|public)/g, relativePath || ".")
+            file.replaceAll(/\/(astro-electron|public)/g, relativePath || "."),
           );
-        })
+        }),
       );
     },
   },
