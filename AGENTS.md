@@ -37,6 +37,7 @@ Everything else is a maintainer decision ("Who decides what ships").
 - `test/oldest-supported.json`: the oldest Astro and Electron versions CI tests, and the Node.js major they run on.
 - `scripts/integration.mjs`: packs the package, installs it into a temporary copy of the fixture with the requested versions, runs `astro build` + Electron and `astro dev` + Electron (under `xvfb-run` without a display) and checks the results.
 - `scripts/verify`: the single verification entrypoint, used by CI and the publish workflow.
+- `.agent/`: project memory (see "Project memory").
 - `.github/workflows/`: `ci.yml` (static checks plus the oldest/newest fixture matrix), `codeql.yml`, and `publish.yml` (npm trusted publishing from an `X.Y.Z` tag).
 
 ## Local checks
@@ -89,6 +90,16 @@ Rules:
 `Igloczek/astro-bun-adapter` runs under the same rules with its own `Chief of staff`. Whenever the maintainer gives either `Chief of staff` a new rule, correction or way of working, that `Chief of staff` sends it to the other in the same turn, unprompted (`t3_thread_send`): the instruction in the maintainer's words, what changed (commit SHAs, scheduled-task changes) and what the other must do. The other adopts it and replies with its own commits. The maintainer never has to say "send this to the other one". Only project-specific instructions stay local.
 
 Locate the other `Chief of staff` live every time: `t3_environment_links`, then `t3_project_list` and `t3_thread_list` with `settled: false` and `titleContains: "Chief of staff"` across the local and every reachable linked environment, and pass its `environmentId` and `threadId`. Never use a hardcoded, cached or remembered thread id (threads move between machines and get replaced), and never send to a settled thread.
+
+## Project memory
+
+Facts and decisions that the code and this file do not hold (why the project exists, past decisions and their reasons, pending maintainer questions, recurring support answers, toolchain traps) live in `.agent/knowledge/` and `.agent/decisions/` (one decision per file, named `YYYY-MM-DD-<topic>.md`). `iglo.memory` indexes them into `.agent/memory-vectors/` (committed); `.agent/memory-index/` is a local cache and stays ignored.
+
+- **Search before guessing or asking.** Before assuming a project fact or asking the maintainer, search memory (`memory_search`, or `iglo.memory search "<question>"`), then open the cited file: a hit can be stale, and the file and the code win over the snippet.
+- **Record what you learn in the same PR.** A decision and its reason, a lesson from a bug or a failed approach, a support answer that will come back: add or update a note in `.agent/knowledge/` (facts) or `.agent/decisions/` (decisions). One fact per file; rules stay in `AGENTS.md`. A pending question is a knowledge note marked pending, not a decision; once decided, record the decision and update the note.
+- **Re-index after editing notes.** Run `iglo.memory prepare` and commit `.agent/memory-vectors/` with the notes.
+- **Public repository.** Notes ship with the package's repository and are sent to an embedding API. No secrets, tokens, private data about the maintainer or users, machine names, hostnames, IPs or home-directory paths. Links to public issues and pull requests are fine.
+- **Pass it on.** Every brief `Chief of staff` and the scheduled runs write for another thread includes these four rules.
 
 ## Every bug improves the test suite
 
