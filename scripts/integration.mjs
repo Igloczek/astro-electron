@@ -30,7 +30,7 @@ const { values: args, positionals } = parseArgs({
 /** @param {string} file */
 const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 const { devDependencies } = await readJson(path.join(root, "package.json"));
-/** @type {Record<string, { astro: string, electron: string }>} */
+/** @type {Record<string, { astro: string, electron: string, node?: string }>} */
 const supported = {
   oldest: await readJson(path.join(root, "test/oldest-supported.json")),
   newest: { astro: devDependencies.astro, electron: devDependencies.electron },
@@ -47,6 +47,7 @@ const astroVersion = args.astro || process.env.ASTRO_VERSION || preset.astro;
 const electronVersion =
   args.electron || process.env.ELECTRON_VERSION || preset.electron;
 const launchTimeout = Number(process.env.E2E_TIMEOUT_MS || 90_000);
+const nodeMajor = process.env.E2E_NODE_VERSION || preset.node;
 
 // Astro 7 moves `astro dev` into the background when it detects an AI agent;
 // the fixture needs it in the foreground like a developer's terminal.
@@ -54,6 +55,26 @@ const launchTimeout = Number(process.env.E2E_TIMEOUT_MS || 90_000);
 const childEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
 for (const name of ["AI_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT"])
   delete childEnv[name];
+
+// A target can name the Node.js major it runs on: Electron's installer before
+// Electron 42 fails to unpack its binary on Node.js 26. When the current Node.js
+// differs (CI installs the right one), use that major from npm for every child
+// process.
+if (nodeMajor && process.versions.node.split(".")[0] !== nodeMajor) {
+  const nodePath = execFileSync(
+    "npx",
+    [
+      "--yes",
+      "--package",
+      `node@${nodeMajor}`,
+      "node",
+      "-p",
+      "process.execPath",
+    ],
+    { encoding: "utf8", env: childEnv },
+  ).trim();
+  childEnv.PATH = `${path.dirname(nodePath)}${path.delimiter}${childEnv.PATH}`;
+}
 
 /**
  * Runs a command in its own process group, streaming its output, and resolves
@@ -178,8 +199,12 @@ function assertPagesLoaded(output, mode) {
 
 const work = await mkdtemp(path.join(tmpdir(), "astro-electron-e2e-"));
 try {
+  const nodeVersion = execFileSync("node", ["--version"], {
+    encoding: "utf8",
+    env: childEnv,
+  }).trim();
   console.log(
-    `${target}: astro@${astroVersion} electron@${electronVersion} in ${work}`,
+    `${target}: astro@${astroVersion} electron@${electronVersion} node@${nodeVersion} in ${work}`,
   );
   const tarball = execFileSync(
     "npm",
@@ -236,7 +261,7 @@ try {
     (await readJson(path.join(app, "node_modules", name, "package.json")))
       .version;
   console.log(
-    `E2E passed (${target}): astro@${await installed("astro")} electron@${await installed("electron")} vite-plugin-electron@${await installed("vite-plugin-electron")}`,
+    `E2E passed (${target}, Node.js ${nodeVersion}): astro@${await installed("astro")} electron@${await installed("electron")} vite-plugin-electron@${await installed("vite-plugin-electron")}`,
   );
 } finally {
   if (args.keep) console.log(`Kept ${work}`);

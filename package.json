@@ -24,12 +24,8 @@
   ],
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "lint": "oxlint --deny-warnings src test scripts",
-    "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "node --experimental-test-module-mocks --test \"test/unit/**/*.test.js\"",
-    "test:integration": "node scripts/integration.mjs",
-    "test": "scripts/verify"
+    "test": "scripts/verify --static",
+    "verify": "scripts/verify"
   },
   "dependencies": {
     "vite-plugin-electron": "^0.29.0"

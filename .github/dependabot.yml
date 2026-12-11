@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      development-dependencies:
+        dependency-type: development
+        # astro and electron pin the newest versions CI tests, so each bump
+        # gets its own PR; so does vite-plugin-electron (a runtime dependency).
+        exclude-patterns:
+          - astro
+          - electron
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

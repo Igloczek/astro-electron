@@ -21,15 +21,21 @@ export async function loadIntegration() {
     closeBundle: mock.fn(async () => {}),
   };
   mock.module("vite-plugin-electron/simple", {
-    defaultExport: async (/** @type {any} */ options) => {
-      calls.push(options);
-      /** @type {FakePlugin[]} */
-      const plugins = [
-        { name: "vite-plugin-electron", apply: "serve", configureServer() {} },
-        { name: "vite-plugin-electron", apply: "build", ...buildHooks },
-      ];
-      if (options.renderer) plugins.push({ name: "fake-renderer" });
-      return plugins;
+    exports: {
+      default: async (/** @type {any} */ options) => {
+        calls.push(options);
+        /** @type {FakePlugin[]} */
+        const plugins = [
+          {
+            name: "vite-plugin-electron",
+            apply: "serve",
+            configureServer() {},
+          },
+          { name: "vite-plugin-electron", apply: "build", ...buildHooks },
+        ];
+        if (options.renderer) plugins.push({ name: "fake-renderer" });
+        return plugins;
+      },
     },
   });
   const { default: electron } = await import("../../src/integration.js");
