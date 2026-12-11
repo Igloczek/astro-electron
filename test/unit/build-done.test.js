@@ -130,7 +130,8 @@ test("only rewrites paths that start with /astro-electron or /public", async () 
 <p>/public-ish or /astro-electronic words, ./public/x, a/public/b</p>
 <style>.a { background: url(/public/bg.png) }</style>
 <img srcset="/public/a.png 1x, /public/b.png 2x">
-<a href="/astro-electron">Home</a><a href="/astro-electron/?q=1">Q</a><a href="/astro-electron#top">Top</a>`;
+<a href="/astro-electron">Home</a><a href="/astro-electron/?q=1">Q</a><a href="/astro-electron#top">Top</a>
+<astro-island props="{&quot;src&quot;:[0,&quot;/public/a.png&quot;]}"></astro-island>`;
   const build = await makeBuild({ "index.html": text });
   await runBuildDone(electron(), {
     dir: build.dir,
@@ -142,6 +143,7 @@ test("only rewrites paths that start with /astro-electron or /public", async () 
 <p>/public-ish or /astro-electronic words, ./public/x, a/public/b</p>
 <style>.a { background: url(./bg.png) }</style>
 <img srcset="./a.png 1x, ./b.png 2x">
-<a href=".">Home</a><a href="./?q=1">Q</a><a href=".#top">Top</a>`,
+<a href=".">Home</a><a href="./?q=1">Q</a><a href=".#top">Top</a>
+<astro-island props="{&quot;src&quot;:[0,&quot;./a.png&quot;]}"></astro-island>`,
   );
 });

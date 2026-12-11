@@ -24,6 +24,15 @@ import vitePluginElectron from "vite-plugin-electron/simple";
 const withOnstart = (onstart) => (onstart ? { onstart } : {});
 
 /**
+ * Root-relative paths under the build base or `/public`: the prefix must start
+ * a path (not follow a host, a directory or a word) and be followed by the end
+ * of that path segment, so `https://example.com/publications` and
+ * `/public-ish` stay as they are.
+ */
+const rootRelativePaths =
+  /(?<![\w.~/:%-])\/(?:astro-electron|public)(?=[/\\"'`?#)\]}\s,;&<>]|$)/gm;
+
+/**
  * @param {AstroElectronOptions} [integrationConfig]
  * @returns {import("astro").AstroIntegration}
  */
@@ -83,7 +92,7 @@ export default (integrationConfig) => ({
 
           await fs.writeFile(
             url,
-            file.replaceAll(/\/(astro-electron|public)/g, relativePath || "."),
+            file.replaceAll(rootRelativePaths, relativePath || "."),
           );
         }),
       );
