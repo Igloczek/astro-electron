@@ -70,10 +70,10 @@ A standing pinned thread titled `Chief of staff` owns day-to-day delivery for th
 
 The machinery around it (scheduled and webhook tasks in this project):
 
-- **`Chief of staff (daily sweep)`**, daily at 09:30: open issues and pull requests, `master` CI, threads still running, the upstream watch and security alerts ("Dependencies, security and upstream").
+- **`Chief of staff (daily sweep)`**, daily at 09:30: open issues and pull requests, `master` CI, threads still running, the upstream watch, security alerts and the supported floor ("Dependencies, security and upstream"), and notes missing from project memory ("Project memory").
 - **`Issue triage (GitHub webhook)`**: one `Triage #N` thread per issue event, following the issue triage agent's procedure and [`.github/triage.md`](.github/triage.md).
 - **`PR review (GitHub webhook)`**: one `PR #N` thread per pull request opened by anyone but the maintainer, Dependabot included.
-- **`Weekly maintenance + release (Wednesday)`**, Wednesdays at 10:00: a refactor round over what merged that week and nearby debt (non-breaking, test-first, no API change without a council), dependency bumps, a security audit, the upstream review, then the weekly release ("Releases").
+- **`Weekly maintenance + release (Wednesday)`**, Wednesdays at 10:00: a refactor round over what merged that week and nearby debt (non-breaking, test-first, no API change without a council) and over stale project notes ("Project memory"), dependency bumps, a security audit, the upstream review, then the weekly release ("Releases").
 
 Rules:
 
@@ -98,6 +98,8 @@ Facts and decisions that the code and this file do not hold (why the project exi
 - **Search before guessing or asking.** Before assuming a project fact or asking the maintainer, search memory (`memory_search`, or `iglo.memory search "<question>"`), then open the cited file: a hit can be stale, and the file and the code win over the snippet.
 - **Record what you learn in the same PR.** A decision and its reason, a lesson from a bug or a failed approach, a support answer that will come back: add or update a note in `.agent/knowledge/` (facts) or `.agent/decisions/` (decisions). One fact per file; rules stay in `AGENTS.md`. A pending question is a knowledge note marked pending, not a decision; once decided, record the decision and update the note.
 - **Re-index after editing notes.** Run `iglo.memory prepare` and commit `.agent/memory-vectors/` with the notes.
+- **Daily upkeep.** The daily sweep adds a note for every merged decision, scope call, toolchain trap or upstream quirk that has none yet, in a small pull request under the same rules.
+- **Weekly upkeep.** The Wednesday refactor round prunes and corrects stale notes: a pending note whose question was decided becomes a decision (and the note says so), and a note that contradicts the code or this file is fixed or removed. Then it re-indexes and commits `.agent/memory-vectors/`.
 - **Public repository.** Notes ship with the package's repository and are sent to an embedding API. No secrets, tokens, private data about the maintainer or users, machine names, hostnames, IPs or home-directory paths. Links to public issues and pull requests are fine.
 - **Pass it on.** Every brief `Chief of staff` and the scheduled runs write for another thread includes these four rules.
 
@@ -167,7 +169,8 @@ This is an npm library: updating costs users nothing beyond an install, so fixes
 
 - **Dependabot** version updates (weekly; dev dependencies grouped, with `astro` and `electron` in their own pull requests; GitHub Actions grouped) and security updates are on since 2026-12-11. Its pull requests are reviewed by a `PR #N` thread and merged when `scripts/verify` passes on their head and the bump is a safe drop-in.
 - **Astro, Electron and `vite-plugin-electron` across a minor or major** get an upstream review, not a blind merge: read the changelog, run the full checks on the oldest and newest supported versions (`scripts/verify`, and `scripts/verify --integration newest --astro <version> --electron <version>` for a version not yet pinned).
-- **Security:** `npm audit` on the lockfile, `gh api repos/Igloczek/astro-electron/dependabot/alerts`, and the code-scanning and secret-scanning alerts. When an older Astro or Electron in the supported range has a known vulnerability nobody should run, raise the floor (bucket 3 if it narrows a range users rely on). Raising the floor to `astro >=7.4.7` and `electron >=42.11.16` is pending the maintainer's decision; until it is made, the published ranges and `test/oldest-supported.json` stay as they are.
+- **Security:** `npm audit` on the lockfile, `gh api repos/Igloczek/astro-electron/dependabot/alerts`, and the code-scanning and secret-scanning alerts.
+- **Floor versus advisories:** the daily sweep and the weekly run compare the floors in `peerDependencies` (and `engines`, if present) with the patched versions of advisories against supported Astro, Electron and `vite-plugin-electron` releases, including advisories reachable only through an opt-in setting or app code. A supported release with a known advisory means the floor should rise. Narrowing a range users rely on is bucket 3, so the sweep records it in a `pending-*` note in `.agent/knowledge/` and escalates through `Chief of staff`, unless a pending note already covers it (then it updates that note when the facts changed). Raising the floor to `astro >=7.4.7` and `electron >=42.11.16` is pending the maintainer's decision; until it is made, the published ranges and `test/oldest-supported.json` stay as they are.
 - **Upstream watch:** the daily sweep checks new Astro, Electron and `vite-plugin-electron` releases from the last 24 hours (`npm view <pkg> time --json`, Electron's GitHub releases and its breaking-changes doc). Anything that could affect us gets its changelog read and the fixture run locally against it (`scripts/verify --integration newest --astro <version> --electron <version>`), and a build thread when a fix is needed or something new in scope can be supported.
 - There is no scheduled CI cron: agents run these checks locally.
 
