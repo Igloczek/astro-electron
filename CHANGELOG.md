@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 0.6.2 - 2026-12-11
+
 ### Fixed
 
 - **`astro build` works on Astro 6 and 7.** vite-plugin-electron's build step wrote a placeholder `index.html` into the project root during one of Astro's Vite builds; the other builds picked it up and its cleanup failed with `ENOENT`, so every build crashed. The Electron main and preload scripts are now built into `dist-electron` once, after Astro's build.
