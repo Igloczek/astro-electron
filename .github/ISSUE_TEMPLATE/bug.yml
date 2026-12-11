@@ -1,0 +1,67 @@
+name: Bug report
+description: Report a reproducible astro-electron defect
+title: "[bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove secrets and provide the smallest reproduction possible.
+  - type: input
+    id: astro-electron
+    attributes:
+      label: astro-electron version
+    validations:
+      required: true
+  - type: input
+    id: astro
+    attributes:
+      label: Astro version
+    validations:
+      required: true
+  - type: input
+    id: electron
+    attributes:
+      label: Electron version
+    validations:
+      required: true
+  - type: input
+    id: vite-plugin-electron
+    attributes:
+      label: vite-plugin-electron version
+      description: "`npm ls vite-plugin-electron`"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system, Node.js and package manager versions
+    validations:
+      required: true
+  - type: dropdown
+    id: command
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - astro dev
+        - astro build
+        - Running the built app
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Public repository or exact steps, including your astro.config and src/electron files
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and logs
+    validations:
+      required: true
