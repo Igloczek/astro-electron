@@ -67,9 +67,10 @@ export default (integrationConfig) => ({
      * @param {{ dir: URL, routes?: { distURL?: URL | URL[] }[] }} options
      */
     "astro:build:done": async ({ dir, routes }) => {
-      const distURLs = /** @type {URL[]} */ (
-        (routes ?? []).flatMap((route) => route?.distURL)
-      );
+      // Server-rendered routes have no output file.
+      const distURLs = (routes ?? [])
+        .flatMap((route) => route?.distURL)
+        .filter((url) => url !== undefined);
 
       await Promise.all(
         distURLs.map(async (url) => {
