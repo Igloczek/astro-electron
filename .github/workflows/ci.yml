@@ -39,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # oldest: test/oldest-supported.json (it names its own Node.js major);
+        # oldest: test/oldest-supported.json;
         # newest: astro and electron pinned in package.json devDependencies.
         target: [oldest, newest]
     steps:

@@ -12,7 +12,7 @@
 // --astro/--electron, or ASTRO_VERSION/ELECTRON_VERSION, override either one. On Linux without a display, Electron runs under xvfb-run.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -30,7 +30,7 @@ const { values: args, positionals } = parseArgs({
 /** @param {string} file */
 const readJson = async (file) => JSON.parse(await readFile(file, "utf8"));
 const { devDependencies } = await readJson(path.join(root, "package.json"));
-/** @type {Record<string, { astro: string, electron: string, node?: string }>} */
+/** @type {Record<string, { astro: string, electron: string }>} */
 const supported = {
   oldest: await readJson(path.join(root, "test/oldest-supported.json")),
   newest: { astro: devDependencies.astro, electron: devDependencies.electron },
@@ -47,7 +47,6 @@ const astroVersion = args.astro || process.env.ASTRO_VERSION || preset.astro;
 const electronVersion =
   args.electron || process.env.ELECTRON_VERSION || preset.electron;
 const launchTimeout = Number(process.env.E2E_TIMEOUT_MS || 90_000);
-const nodeMajor = process.env.E2E_NODE_VERSION || preset.node;
 
 // Astro 7 moves `astro dev` into the background when it detects an AI agent;
 // the fixture needs it in the foreground like a developer's terminal.
@@ -55,26 +54,6 @@ const nodeMajor = process.env.E2E_NODE_VERSION || preset.node;
 const childEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
 for (const name of ["AI_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT"])
   delete childEnv[name];
-
-// A target can name the Node.js major it runs on: Electron's installer before
-// Electron 42 fails to unpack its binary on Node.js 26. When the current Node.js
-// differs (CI installs the right one), use that major from npm for every child
-// process.
-if (nodeMajor && process.versions.node.split(".")[0] !== nodeMajor) {
-  const nodePath = execFileSync(
-    "npx",
-    [
-      "--yes",
-      "--package",
-      `node@${nodeMajor}`,
-      "node",
-      "-p",
-      "process.execPath",
-    ],
-    { encoding: "utf8", env: childEnv },
-  ).trim();
-  childEnv.PATH = `${path.dirname(nodePath)}${path.delimiter}${childEnv.PATH}`;
-}
 
 /**
  * Runs a command in its own process group, streaming its output, and resolves
@@ -228,6 +207,12 @@ try {
   );
 
   await run("npx", ["--no-install", "astro", "build"], { cwd: app });
+  // vite-plugin-electron writes a placeholder index.html into the project root
+  // while a Vite build has no HTML entry and removes it afterwards.
+  await assert.rejects(
+    access(path.join(app, "index.html")),
+    "build: vite-plugin-electron's placeholder index.html was left behind",
+  );
   const [command, ...rest] = withDisplay([
     "npx",
     "--no-install",

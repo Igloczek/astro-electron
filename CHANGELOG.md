@@ -4,6 +4,14 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+### Breaking
+
+- **Astro 7.4.7 and Electron 42.11.16 are now the minimum versions** (peer ranges `astro >=7.4.7` and `electron >=42.11.16`, previously `>=4.0.0` and `>=28.0.0`). Older Astro and Electron releases have known security advisories. Projects that cannot upgrade yet can stay on `npm install astro-electron@0.6`. Node.js 22.23.4 or newer is required, as for Astro 7.4.7.
+
+### Changed
+
+- **vite-plugin-electron 1.x** (`^1.2.0`, previously `^0.29.0`). The integration options stay the same and are still forwarded to it as they are. Its build step now runs inside Astro's Vite build again, as vite-plugin-electron does by default, instead of once after Astro's build.
+
 ## 0.6.2 - 2026-12-11
 
 ### Fixed

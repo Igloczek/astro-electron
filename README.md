@@ -16,6 +16,22 @@ npm add astro-electron electron
 
 > Electron doesn't really work with anything other than npm or Yarn Classic, so if you're pnpm user, I feel you, but there is not much you can do about it, just say hi to your old friend npm, you are going to spend a lot of time together 😅
 
+## Supported versions
+
+- Astro 7.4.7 or newer
+- Electron 42.11.16 or newer
+- Node.js 22.23.4 or newer (what Astro 7.4.7 requires)
+
+### Upgrading to 1.0
+
+1.0 raises the minimum versions to Astro 7.4.7 and Electron 42.11.16: older releases of both have known security advisories (among them a critical remote code execution in Astro's image optimization before 7.2.8, and a high-severity Electron advisory up to 42.11.15). It also moves to vite-plugin-electron 1.x. Your `astro.config` and `src/electron` files stay the same.
+
+If your project cannot upgrade Astro or Electron yet, stay on the 0.6 line until it can:
+
+```bash
+npm install astro-electron@0.6
+```
+
 ## Setup
 
 Your app won't run in Electron without some additional setup. Follow the steps below to get started.
