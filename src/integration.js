@@ -32,7 +32,8 @@ export default (integrationConfig) => ({
       // Add Vite plugin for Electron
       updateConfig({
         vite: {
-          envPrefix: ["VITE_", "PUBLIC_", ...(config.vite?.envPrefix || [])],
+          // Vite accepts a single prefix string as well as an array.
+          envPrefix: ["VITE_", "PUBLIC_"].concat(config.vite?.envPrefix ?? []),
           plugins: [
             vitePluginElectron({
               main: {
