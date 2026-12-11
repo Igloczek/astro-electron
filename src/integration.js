@@ -16,6 +16,14 @@ import vitePluginElectron from "vite-plugin-electron/simple";
  */
 
 /**
+ * Only passes `onstart` when one is set: vite-plugin-electron spreads these
+ * options over its own defaults (the preload default reloads the renderer
+ * instead of restarting Electron), so an explicit `undefined` would replace it.
+ * @param {ElectronSimpleOptions["main"]["onstart"]} onstart
+ */
+const withOnstart = (onstart) => (onstart ? { onstart } : {});
+
+/**
  * @param {AstroElectronOptions} [integrationConfig]
  * @returns {import("astro").AstroIntegration}
  */
@@ -38,14 +46,14 @@ export default (integrationConfig) => ({
             vitePluginElectron({
               main: {
                 entry: integrationConfig?.main?.entry || "src/electron/main.ts",
-                onstart: integrationConfig?.main?.onstart,
+                ...withOnstart(integrationConfig?.main?.onstart),
                 vite: integrationConfig?.main?.vite || config.vite,
               },
               preload: {
                 input:
                   integrationConfig?.preload?.input ||
                   "src/electron/preload.ts",
-                onstart: integrationConfig?.preload?.onstart,
+                ...withOnstart(integrationConfig?.preload?.onstart),
                 vite: integrationConfig?.preload?.vite || config.vite,
               },
               renderer: integrationConfig?.renderer || undefined,
