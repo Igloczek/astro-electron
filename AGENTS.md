@@ -160,7 +160,7 @@ This is an npm library: updating costs users nothing beyond an install, so fixes
   1. One commit that turns `CHANGELOG.md`'s `Unreleased` section into `## X.Y.Z - YYYY-MM-DD` and sets the `package.json` `version`.
   2. `scripts/verify` on that commit, then push it to `master`.
   3. Tag `X.Y.Z` (no `v`: `publish.yml` rejects anything else) and push the tag by name (`git push origin X.Y.Z`, never `--tags`).
-  4. `gh release create X.Y.Z -R Igloczek/astro-electron` with short notes in user language.
+  4. `gh release create X.Y.Z -R Igloczek/astro-electron` with short notes in user language, in the style of 0.6.2 and 1.0.0: an optional one-line lead ending in a colon, plain `- ` bullets saying what changed for the user (upgrade advice for a breaking release is a bullet too), then `See [CHANGELOG.md](https://github.com/Igloczek/astro-electron/blob/X.Y.Z/CHANGELOG.md).` linking the tag, without an anchor. No bold, no headings. A single small change gets one plain sentence, as in 0.6.1.
   5. The tag runs `.github/workflows/publish.yml`, which publishes with npm trusted publishing.
   6. Done means `npm view astro-electron version` shows `X.Y.Z` and `master` CI is green.
 - **Close fixed issues only after the release that ships the fix,** with a new marked "Fixed in X.Y.Z" comment (what was verified, and that replying with a problem on that version reopens it). Never close an issue silently.
