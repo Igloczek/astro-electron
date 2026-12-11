@@ -8,9 +8,9 @@ import { mock } from "node:test";
 
 /**
  * Replaces `vite-plugin-electron/simple` with a fake that records the options
- * it receives and returns plugins shaped like the real ones (a serve plugin and
- * a build plugin, both named "vite-plugin-electron"), then imports the
- * integration.
+ * it receives and returns plugins shaped like vite-plugin-electron 1.x's (a
+ * serve plugin "vite-plugin-electron:dev" and a build plugin
+ * "vite-plugin-electron:prod"), then imports the integration.
  */
 export async function loadIntegration() {
   /** @type {any[]} */
@@ -27,11 +27,15 @@ export async function loadIntegration() {
         /** @type {FakePlugin[]} */
         const plugins = [
           {
-            name: "vite-plugin-electron",
+            name: "vite-plugin-electron:dev",
             apply: "serve",
             configureServer() {},
           },
-          { name: "vite-plugin-electron", apply: "build", ...buildHooks },
+          {
+            name: "vite-plugin-electron:prod",
+            apply: "build",
+            ...buildHooks,
+          },
         ];
         if (options.renderer) plugins.push({ name: "fake-renderer" });
         return plugins;

@@ -8,8 +8,8 @@
 #   scripts/verify --static    Format, lint, typecheck and unit tests only.
 #   scripts/verify --integration [newest|oldest] [--astro <v>] [--electron <v>]
 #                              One fixture run (default newest). CI's version
-#                              matrix uses this. ASTRO_VERSION, ELECTRON_VERSION
-#                              and E2E_NODE_VERSION override the versions too.
+#                              matrix uses this. ASTRO_VERSION and
+#                              ELECTRON_VERSION override the versions too.
 #
 # Newest is the astro/electron pinned in package.json devDependencies; oldest
 # is test/oldest-supported.json. Linux needs xvfb-run when there is no display.

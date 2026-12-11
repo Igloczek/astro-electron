@@ -1,7 +1,7 @@
 # Trap: Electron below 42 cannot install on Node.js 26
 
-Electron's installer before Electron 42 fails to unpack its downloaded binary on Node.js 26. So the oldest fixture leg (Electron 28.0.0) cannot run on the Node.js 26 the repository otherwise uses.
+Electron's installer before Electron 42 fails to unpack its downloaded binary on Node.js 26.
 
-Fix in place: `test/oldest-supported.json` names `"node": "22"`. CI installs Node.js 22 for that leg; locally, `scripts/integration.mjs` fetches `node@22` through `npx` and uses it for every child process when the current Node.js major differs. `E2E_NODE_VERSION` overrides it.
+Until 0.6.x the oldest fixture leg (Electron 28.0.0) therefore ran on Node.js 22, fetched through `npx` by `scripts/integration.mjs`. Since 1.0.0 the Electron floor is 42.11.16, so both legs run on the current Node.js and that path (and `E2E_NODE_VERSION`) was removed.
 
-If the floor ever moves to Electron 42 or newer (see `pending-floor-raise.md`), the oldest leg can return to the current Node.js.
+It still matters when reproducing a report against `astro-electron@0.6` with Electron below 42: run that fixture under Node.js 22, for example by putting `npx --yes --package node@22 node -p process.execPath`'s directory first on `PATH`.

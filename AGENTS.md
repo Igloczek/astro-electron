@@ -19,7 +19,7 @@ Everything else is a maintainer decision ("Who decides what ships").
 ## What matters
 
 - **`astro dev` and `astro build` work with Electron, with no extra setup** beyond the README: the dev server starts Electron with `VITE_DEV_SERVER_URL`, and a built page loads with its styles, scripts, `/public` assets and preload script.
-- **Every supported Astro and Electron release works.** The published peer ranges are `astro >=4.0.0` and `electron >=28.0.0`. CI runs the Electron fixture with the oldest (`test/oldest-supported.json`) and the newest (`astro` and `electron` pinned in `devDependencies`) versions. Changing the published ranges is a release decision, not a side effect of a fix.
+- **Every supported Astro and Electron release works.** The published peer ranges are `astro >=7.4.7` and `electron >=42.11.16`, with `engines.node >=22.23.4` (Astro 7.4.7's own requirement). CI runs the Electron fixture with the oldest (`test/oldest-supported.json`) and the newest (`astro` and `electron` pinned in `devDependencies`) versions. Changing the published ranges is a release decision, not a side effect of a fix.
 - **The public API stays stable:** the integration options and their defaults, the `src/electron/main.ts` / `preload.ts` layout, the `dist-electron` output, the `/astro-electron` build base with its rewrite to relative paths, and the `/public` path convention. Changing any of them is a breaking change.
 - **Stay a thin layer over vite-plugin-electron.** Options are forwarded as they are; vite-plugin-electron's own defaults apply unless the project sets an option.
 
@@ -34,7 +34,7 @@ Everything else is a maintainer decision ("Who decides what ships").
 - `src/integration.js`: the whole integration (plain ES module with JSDoc types, published as is).
 - `test/unit/`: `node:test` unit tests. `helpers.js` replaces `vite-plugin-electron/simple` with a recording fake (module mocks), so each file runs in its own process.
 - `test/fixture/`: a minimal Astro app with `src/electron/main.ts` and `preload.ts`. Its main process loads each page, prints `E2E_PAGE` results and exits.
-- `test/oldest-supported.json`: the oldest Astro and Electron versions CI tests, and the Node.js major they run on.
+- `test/oldest-supported.json`: the oldest Astro and Electron versions CI tests (the floors of the peer ranges).
 - `scripts/integration.mjs`: packs the package, installs it into a temporary copy of the fixture with the requested versions, runs `astro build` + Electron and `astro dev` + Electron (under `xvfb-run` without a display) and checks the results.
 - `scripts/verify`: the single verification entrypoint, used by CI and the publish workflow.
 - `.agent/`: project memory (see "Project memory").
@@ -52,7 +52,7 @@ scripts/verify --integration oldest     # one fixture leg (newest by default)
 scripts/verify --integration newest --astro 6.4.8 --electron 44.12.2
 ```
 
-`ASTRO_VERSION`, `ELECTRON_VERSION` and `E2E_NODE_VERSION` override the versions as well. The oldest leg runs on the Node.js major named in `test/oldest-supported.json` (Electron's installer before Electron 42 cannot unpack its binary on Node.js 26); the script fetches that Node.js through `npx` when the current one differs.
+`ASTRO_VERSION` and `ELECTRON_VERSION` override the versions as well. Both legs run on the current Node.js.
 
 Every push must be green locally first: run the full `scripts/verify` on the exact commit you push, with a clean working tree. Don't use CI as a test loop.
 
@@ -170,7 +170,7 @@ This is an npm library: updating costs users nothing beyond an install, so fixes
 - **Dependabot** version updates (weekly; dev dependencies grouped, with `astro` and `electron` in their own pull requests; GitHub Actions grouped) and security updates are on since 2026-12-11. Its pull requests are reviewed by a `PR #N` thread and merged when `scripts/verify` passes on their head and the bump is a safe drop-in.
 - **Astro, Electron and `vite-plugin-electron` across a minor or major** get an upstream review, not a blind merge: read the changelog, run the full checks on the oldest and newest supported versions (`scripts/verify`, and `scripts/verify --integration newest --astro <version> --electron <version>` for a version not yet pinned).
 - **Security:** `npm audit` on the lockfile, `gh api repos/Igloczek/astro-electron/dependabot/alerts`, and the code-scanning and secret-scanning alerts.
-- **Floor versus advisories:** the daily sweep and the weekly run compare the floors in `peerDependencies` (and `engines`, if present) with the patched versions of advisories against supported Astro, Electron and `vite-plugin-electron` releases, including advisories reachable only through an opt-in setting or app code. A supported release with a known advisory means the floor should rise. Narrowing a range users rely on is bucket 3, so the sweep records it in a `pending-*` note in `.agent/knowledge/` and escalates through `Chief of staff`, unless a pending note already covers it (then it updates that note when the facts changed). Raising the floor to `astro >=7.4.7` and `electron >=42.11.16` is pending the maintainer's decision; until it is made, the published ranges and `test/oldest-supported.json` stay as they are.
+- **Floor versus advisories:** the daily sweep and the weekly run compare the floors in `peerDependencies` (and `engines`, if present) with the patched versions of advisories against supported Astro, Electron and `vite-plugin-electron` releases, including advisories reachable only through an opt-in setting or app code. A supported release with a known advisory means the floor should rise. Narrowing a range users rely on is bucket 3, so the sweep records it in a `pending-*` note in `.agent/knowledge/` and escalates through `Chief of staff`, unless a pending note already covers it (then it updates that note when the facts changed).
 - **Upstream watch:** the daily sweep checks new Astro, Electron and `vite-plugin-electron` releases from the last 24 hours (`npm view <pkg> time --json`, Electron's GitHub releases and its breaking-changes doc). Anything that could affect us gets its changelog read and the fixture run locally against it (`scripts/verify --integration newest --astro <version> --electron <version>`), and a build thread when a fix is needed or something new in scope can be supported.
 - There is no scheduled CI cron: agents run these checks locally.
 
