@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-11
+
 ### Breaking
 
 - **Astro 7.4.7 and Electron 42.11.16 are now the minimum versions** (peer ranges `astro >=7.4.7` and `electron >=42.11.16`, previously `>=4.0.0` and `>=28.0.0`). Older Astro and Electron releases have known security advisories. Projects that cannot upgrade yet can stay on `npm install astro-electron@0.6`. Node.js 22.23.4 or newer is required, as for Astro 7.4.7.
