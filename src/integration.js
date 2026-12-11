@@ -63,14 +63,17 @@ export default (integrationConfig) => ({
       });
     },
     /**
-     * Astro 4 and 5 pass `routes`; newer releases only `assets`.
-     * @param {{ dir: URL, routes?: { distURL?: URL | URL[] }[] }} options
+     * Astro 5 and newer list each route's output files in `assets`; Astro 4
+     * only passes `routes`, which Astro 6 removed.
+     * @param {{ dir: URL, assets?: Map<string, URL[]>, routes?: { distURL?: URL | URL[] }[] }} options
      */
-    "astro:build:done": async ({ dir, routes }) => {
+    "astro:build:done": async ({ dir, assets, routes }) => {
       // Server-rendered routes have no output file.
-      const distURLs = (routes ?? [])
-        .flatMap((route) => route?.distURL)
-        .filter((url) => url !== undefined);
+      const distURLs = (
+        assets
+          ? [...assets.values()].flat()
+          : (routes ?? []).flatMap((route) => route?.distURL)
+      ).filter((url) => url !== undefined);
 
       await Promise.all(
         distURLs.map(async (url) => {
