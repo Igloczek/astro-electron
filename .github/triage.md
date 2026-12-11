@@ -86,7 +86,8 @@ maintainer.
   a patch release; the issue then gets a new marked comment with the version,
   `npm install astro-electron@X.Y.Z` and what to report back. Everything else ships in the
   Wednesday weekly release. Issues close only after the release that ships the fix, with a new
-  marked "Fixed in X.Y.Z" comment.
+  marked "Fixed in X.Y.Z" comment. When the reporter (or another affected user) then confirms the
+  release works, follow "Confirmed fixes and the star request" below.
 - **Follow-ups:** when a reporter confirms a release, reports it still fails, or supplies requested
   data, route the verified facts (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff`.
@@ -95,3 +96,66 @@ maintainer.
 - **Report in:** message `Chief of staff` only when finished, blocked, failed or needing a
   decision, in one or two lines (thread link, issue, result or question). No start messages.
   Settle the triage thread when nothing needs the maintainer.
+
+## Confirmed fixes and the star request
+
+When we have solved someone's problem (a bug fix in a released version, an answered question or a
+working workaround) and they confirm it works ("works now", "thanks, all good"), reply once to that
+confirmation:
+
+1. **Who.** The person confirming their own problem is solved: the reporter, or another user who said
+   in the thread that they had the same problem. No ask for the maintainer (`Igloczek`), a bot
+   (`gh api "users/$LOGIN" --jq .type` prints `Bot`), or a confirmation made on someone else's behalf.
+2. **What counts.** Our fix, answer or workaround solved it, and they say so plainly. A problem they
+   solved themselves or that stopped reproducing, a partial confirmation ("mostly works, but…",
+   handled as a follow-up), a "thanks" that does not say it works, or a merged contribution does not
+   count.
+3. **When.** Only after their confirmation, and only in reply to their first confirmation that counts
+   under 2 and 3 (if an agent already replied to that one, post nothing; routing per "Follow-ups"
+   still applies). A bug fix counts once they confirm it on the released version that ships it, so
+   the order is: release, "Fixed in X.Y.Z" comment, their confirmation, then this reply. A
+   confirmation of an unreleased branch or build is a follow-up (route it as above) and does not
+   trigger the ask. A workaround or an answer counts as soon as they confirm it works. Never ask in the
+   fix pull request, the release comment or the "Fixed in X.Y.Z" comment.
+4. **Check, with `LOGIN` set to their exact login.** Asked before, in any issue, pull request or
+   discussion of this repository (each prints the comment URL if so):
+
+   ```sh
+   gh api repos/Igloczek/astro-electron/issues/comments --paginate \
+     --jq ".[] | select(.body | test(\"<!-- star-ask: $LOGIN -->\"; \"i\")) | .html_url"
+   gh api graphql --paginate -f query='query($endCursor: String) { repository(owner: "Igloczek", name: "astro-electron") { discussions(first: 25, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { comments(first: 50) { nodes { body url replies(first: 50) { nodes { body url } } } } } } } }' \
+     --jq ".. | objects | select((.body? // \"\") | test(\"<!-- star-ask: $LOGIN -->\"; \"i\")) | .url"
+   ```
+
+   Also read the issues and pull requests they took part in for an earlier ask without the marker
+   (`gh search issues --repo Igloczek/astro-electron --involves "$LOGIN" --include-prs --limit 100`,
+   which covers every state). Already starred:
+
+   ```sh
+   gh api repos/Igloczek/astro-electron/stargazers --paginate --jq '.[].login' | grep -qixF "$LOGIN" && echo starred
+   ```
+
+   Read-only REST `gh api` calls with `-f` or `-F` need `-X GET`, otherwise they send a POST;
+   `gh api graphql` must stay a POST (with `-X GET` it returns the schema, not the query result). Run
+   the marker check again right before posting: another run may have just asked.
+
+5. **Reply.** The run handling the confirming comment posts the reply, also on a closed issue (do not
+   reopen it); routing the confirmation per "Follow-ups" still applies. One comment per person,
+   starting with `@<login>`; never ask a group. If they were never asked and have not starred the
+   repository, thank them and ask once, with the hidden marker carrying their exact login so the
+   check above finds it:
+
+   ```markdown
+   <!-- triage-agent -->
+
+   > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+   <!-- star-ask: <login> -->
+
+   @<login> glad it's working, thanks for confirming! If the project is useful to you, a ⭐ on the repo
+   would be much appreciated: it helps others find it and shows that it's actively maintained.
+   ```
+
+   Replace both `<login>` with their login. If they already starred it or were asked before, just thank
+   them, with no marker and no mention of stars. Help never depends on a star; never repeat the ask,
+   follow up on it, or edit an earlier comment to add it.
