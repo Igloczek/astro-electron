@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/). Versions before 0.6.0 are summarized from the npm releases and the git history.
+
+## Unreleased
+
+### Fixed
+
+- **`astro build` works on Astro 6 and 7.** vite-plugin-electron's build step wrote a placeholder `index.html` into the project root during one of Astro's Vite builds; the other builds picked it up and its cleanup failed with `ENOENT`, so every build crashed. The Electron main and preload scripts are now built into `dist-electron` once, after Astro's build.
+- **Built pages load their styles, scripts and `/public` assets on Astro 6 and 7.** Astro 6 removed `routes` from `astro:build:done`, so the `/astro-electron` and `/public` paths were no longer rewritten to relative paths. The output files are now read from `assets` (Astro 5 and newer), with `routes` as the Astro 4 fallback.
+- **Only paths that start with `/astro-electron` or `/public` are rewritten.** Any other occurrence was replaced too, so text and links such as `https://example.com/publications` became `https://example.com.ations`.
+- **Changing a preload script reloads the window again in `astro dev`**, as vite-plugin-electron does by default, instead of restarting Electron. 0.6.0 replaced that default whenever `preload.onstart` was not set.
+- **A single `vite.envPrefix` string stays one prefix.** `envPrefix: "APP_"` was split into the prefixes `A`, `P` and `_`, which exposed every environment variable starting with those letters to `import.meta.env`.
+- **Server-rendered routes no longer fail the build.** A route without an output file made `astro:build:done` throw.
+
+## 0.6.1 - 2026-11-13
+
+### Changed
+
+- Added the `tooling`, `electron` and `desktop` keywords so the [Astro integrations library](https://astro.build/integrations/) lists the package under Utilities (#11).
+
+## 0.6.0 - 2026-09-22
+
+### Added
+
+- `main.onstart` and `preload.onstart` are forwarded to vite-plugin-electron for custom startup and reload handling.
+
+## 0.5.0 - 2025-03-05
+
+### Added
+
+- Astro 5 support: `astro:build:done` handles routes with several output files.
+
+## 0.4.0 - 2025-02-12
+
+### Changed
+
+- Peer ranges widened to `astro >=4.0.0` and `electron >=28.0.0`; vite-plugin-electron `^0.29.0`.
+- Both `VITE_` and `PUBLIC_` environment variables are exposed in `import.meta.env`, together with the project's own `vite.envPrefix`.
+- The Electron build uses the project's Vite config by default.
+
+## 0.3.0 - 2024-02-21
+
+### Added
+
+- Production builds rewrite asset and page paths so Electron can load the site from `dist/` over `file://`, for every route and for `/public` assets.
+- `main`, `preload` and `renderer` options.
+
+## 0.1.0 - 2024-01-23
+
+- First release: an Astro integration that wires Electron in through vite-plugin-electron.

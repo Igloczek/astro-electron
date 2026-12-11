@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# The repository's verification entrypoint. CI runs it too, so a green local
+# `scripts/verify` means a green CI run on the same toolchain.
+#
+#   scripts/verify [--full]    Everything CI runs: format, lint, typecheck,
+#                              unit tests, then the Electron fixture with the
+#                              newest and the oldest supported versions.
+#   scripts/verify --static    Format, lint, typecheck and unit tests only.
+#   scripts/verify --integration [newest|oldest] [--astro <v>] [--electron <v>]
+#                              One fixture run (default newest). CI's version
+#                              matrix uses this. ASTRO_VERSION, ELECTRON_VERSION
+#                              and E2E_NODE_VERSION override the versions too.
+#
+# Newest is the astro/electron pinned in package.json devDependencies; oldest
+# is test/oldest-supported.json. Linux needs xvfb-run when there is no display.
+set -euo pipefail
+
+mode="${1:---full}"
+case "$mode" in
+  --full | --static | --integration) ;;
+  -h | --help)
+    sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+    exit 0
+    ;;
+  *)
+    echo "Unknown option: $mode (expected --full, --static or --integration)" >&2
+    exit 2
+    ;;
+esac
+[ "$#" -eq 0 ] || shift
+
+cd "$(dirname "$0")/.."
+
+if [ ! -d node_modules ]; then
+  echo "Run \`npm ci\` first." >&2
+  exit 1
+fi
+
+step() {
+  local name="$1"
+  shift
+  local start=$SECONDS
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::group::$name"
+  "$@"
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::endgroup::"
+  echo "✓ $name ($((SECONDS - start))s)" >&2
+}
+
+if [ "$mode" = --integration ]; then
+  step "integration ${1:-newest}" node scripts/integration.mjs "$@"
+  exit 0
+fi
+
+step format npx --no-install prettier --check .
+step lint npx --no-install oxlint --deny-warnings src test scripts
+step typecheck npx --no-install tsc -p tsconfig.json
+step "unit tests" node --experimental-test-module-mocks --test "test/unit/**/*.test.js"
+
+[ "$mode" = --full ] || exit 0
+
+step "integration newest" node scripts/integration.mjs newest
+step "integration oldest" node scripts/integration.mjs oldest

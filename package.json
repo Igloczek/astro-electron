@@ -6,6 +6,7 @@
     "type": "git",
     "url": "git+https://github.com/Igloczek/astro-electron.git"
   },
+  "bugs": "https://github.com/Igloczek/astro-electron/issues",
   "homepage": "https://github.com/Igloczek/astro-electron",
   "license": "MIT",
   "author": "Bartek Igielski",
@@ -21,11 +22,24 @@
     "electron",
     "desktop"
   ],
+  "scripts": {
+    "format": "prettier --write .",
+    "test": "scripts/verify --static",
+    "verify": "scripts/verify"
+  },
   "dependencies": {
     "vite-plugin-electron": "^0.29.0"
   },
   "peerDependencies": {
     "astro": ">=4.0.0",
     "electron": ">=28.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "astro": "7.5.0",
+    "electron": "45.7.0",
+    "oxlint": "1.97.0",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2"
   }
 }

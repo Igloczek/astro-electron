@@ -35,10 +35,13 @@ jobs:
           npm --version
 
       - name: Install dependencies
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Build package
-        run: npm run build --if-present
+      - name: Install xvfb
+        run: command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
+
+      - name: Verify
+        run: scripts/verify
 
       - name: Validate package
         run: |
