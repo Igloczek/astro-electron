@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.1.3 - 2026-12-12
+
 ### Fixed
 
 - **Links to pages built as files open in a built app.** With `build.format: "file"` or `"preserve"`, a link such as `href="about"` or `href="/astro-electron/about"` (and `about/` with `trailingSlash: "always"`) failed because `file://` does not add `.html`. Links in `<a>`, `<area>` and redirect pages that point at a page written as `about.html` now point at that file, keeping their query and hash, and `location.pathname` after following them ends in `.html`. A file with the exact name wins, then the page, then a folder's `index.html`. Links that open nothing in the build output are unchanged.
