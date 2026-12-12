@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "astro-electron",
   "description": "Build cross-platform desktop apps with Electron and Astro",
   "repository": {
