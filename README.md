@@ -18,9 +18,19 @@ npm add astro-electron electron
 
 ## Supported versions
 
-- Astro 7.4.7 or newer
-- Electron 42.11.16 or newer
-- Node.js 22.23.4 or newer (what Astro 7.4.7 requires)
+- Astro 7.4.14 or newer
+- Electron 43.8.4 or newer
+- Node.js 22.23.4 or newer (what Astro requires)
+
+Use the latest patch release of your Electron line. Some newer releases have security advisories that a minimum version can't exclude: Electron 44.0 to 44.9 (fixed in 44.10.0) and 45.0 (fixed in 45.1.0).
+
+### Upgrading to 1.1
+
+1.1 raises the minimum versions to Astro 7.4.14 and Electron 43.8.4, because older releases have known security advisories. Nothing else changes. If your project cannot upgrade from Electron 42 or from Astro below 7.4.14 yet, stay on the 1.0 line until it can:
+
+```bash
+npm install astro-electron@1.0
+```
 
 ### Upgrading to 1.0
 

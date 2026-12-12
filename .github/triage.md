@@ -57,7 +57,8 @@ In scope: the integration itself; Astro, Electron and `vite-plugin-electron` ver
 supported ranges (`package.json` `peerDependencies` and `dependencies`); `dev` and `build`;
 asset and base-path handling in the built app; supporting new Astro or Electron releases.
 The published ranges (`peerDependencies`) and the oldest versions CI tests (`test/oldest-supported.json`)
-are a maintainer decision when narrowed: report a request to drop old versions to `Chief of staff`.
+are a maintainer decision when narrowed for any reason other than security: report a request to drop old versions to `Chief of staff`.
+Raising a floor past releases with published security advisories is the agents' own call (`AGENTS.md`, "Floor versus advisories").
 
 Out of scope (answer, point to the right project, and close): server output (`output: "server"`)
 and adapters, since Electron loads a static build; package managers other than npm and Yarn Classic
@@ -92,7 +93,7 @@ maintainer.
   data, route the verified facts (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff`.
 - **Escalation** to the maintainer (breaking changes, drastic UX changes, quality risks, major
-  versions, narrowing a supported range) goes through `Chief of staff`, never on GitHub.
+  versions, narrowing a supported range for reasons other than security) goes through `Chief of staff`, never on GitHub.
 - **Report in:** message `Chief of staff` only when finished, blocked, failed or needing a
   decision, in one or two lines (thread link, issue, result or question). No start messages.
   Settle the triage thread when nothing needs the maintainer.
