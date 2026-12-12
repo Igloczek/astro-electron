@@ -238,20 +238,25 @@ function assertPagesLoaded(output, mode) {
  * Checks a build output without Electron: every relative URL in an `href`,
  * `src` or `srcset` attribute, the first meta refresh and CSS `url()` points
  * at a file in the output (`file://` serves no index for a folder), and no
- * URL is root-relative (the fixture writes none) or uses `\\`. External
- * URLs, anchors, query-only values and `data:` are skipped, and so are
- * `<link rel="canonical">` and `rel="alternate"`, which nothing loads.
+ * URL is absolute (root-relative, `file:`, a drive letter; the fixture writes
+ * none) or uses `\\`. Web URLs, anchors, query-only values and `data:` are
+ * skipped, and so are `<link rel="canonical">` and `rel="alternate"`, which
+ * nothing loads.
  * @param {string} dist
  * @param {string} label
+ * @param {string[]} pages the HTML files the build must contain
  */
-async function assertBuildOutput(dist, label) {
+async function assertBuildOutput(dist, label, pages) {
   const entries = await readdir(dist, { recursive: true, withFileTypes: true });
   /** @type {string[]} */
   const problems = [];
-  let checked = 0;
+  /** @type {Record<string, number>} URLs checked per file */
+  const checked = {};
   for (const entry of entries) {
     if (!entry.isFile() || !/\.(html|css)$/.test(entry.name)) continue;
     const file = path.join(entry.parentPath, entry.name);
+    const name = path.relative(dist, file).split(path.sep).join("/");
+    checked[name] = 0;
     const text = await readFile(file, "utf8");
     const urls = [...text.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g)].map(
       (match) => match[2],
@@ -281,10 +286,15 @@ async function assertBuildOutput(dist, label) {
     }
     for (const raw of urls) {
       const url = raw.trim().replaceAll("&amp;", "&");
-      if (!url || /^(?:[a-z][a-z\d+.-]*:|[#?]|\/\/)/i.test(url)) continue;
-      checked++;
-      const where = `${path.relative(dist, file)}: ${raw}`;
-      if (url.startsWith("/") || url.includes("\\")) {
+      if (
+        !url ||
+        /^(?:(?:https?|data|mailto|javascript|blob):|[#?]|\/\/)/i.test(url)
+      )
+        continue;
+      checked[name]++;
+      const where = `${name}: ${raw}`;
+      // Other schemes (file:) and drive letters are absolute paths too.
+      if (/^(?:\/|[a-z][a-z\d+.-]*:)/i.test(url) || url.includes("\\")) {
         problems.push(`${where} (not a relative URL)`);
         continue;
       }
@@ -298,8 +308,19 @@ async function assertBuildOutput(dist, label) {
     }
   }
   assert.deepEqual(problems, [], `${label}: broken URLs in the build output`);
-  assert.ok(checked > 20, `${label}: only ${checked} URLs checked`);
-  console.log(`${label}: ${checked} URLs in the build output resolve`);
+  const counts = JSON.stringify(checked);
+  assert.deepEqual(
+    Object.keys(checked)
+      .filter((name) => name.endsWith(".html"))
+      .sort(),
+    [...pages].sort(),
+    `${label}: pages in the build output (URLs checked per file: ${counts})`,
+  );
+  const total = Object.values(checked).reduce((sum, count) => sum + count, 0);
+  // Every page links to or loads something.
+  const empty = pages.filter((page) => !checked[page]);
+  assert.deepEqual(empty, [], `${label}: pages without URLs (${counts})`);
+  console.log(`${label}: ${total} URLs in the build output resolve: ${counts}`);
 }
 
 const work = await mkdtemp(path.join(tmpdir(), "astro-electron-e2e-"));
@@ -344,7 +365,19 @@ try {
       access(path.join(app, "index.html")),
       "build: vite-plugin-electron's placeholder index.html was left behind",
     );
-    await assertBuildOutput(dist, `build (${format})`);
+    // Route outputs: pages written as files with "preserve".
+    const page = (/** @type {string} */ name) =>
+      format === "preserve" ? `${name}.html` : `${name}/index.html`;
+    await assertBuildOutput(dist, `build (${format})`, [
+      "index.html",
+      "nested/index.html",
+      "old/index.html",
+      "transitions/index.html",
+      "transitions/next/index.html",
+      page("page"),
+      page("moved"),
+      page("moved-page"),
+    ]);
   };
   const launchBuilt = async (/** @type {"build" | "preserve"} */ mode) => {
     const [command, ...rest] = withDisplay([
