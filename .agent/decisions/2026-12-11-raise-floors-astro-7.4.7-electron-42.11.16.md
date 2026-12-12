@@ -12,3 +12,5 @@ Why: every older supported release had known advisories nobody should run.
 Why a major: it narrows ranges existing users relied on (Astro 4–7.4.6, Electron 28–42.11.15).
 
 Side effect: with Electron 42 as the floor, the oldest fixture leg runs on the current Node.js (see `trap-oldest-leg-node-22.md`).
+
+Later finding (2026-12-12): neither floor is advisory-free any more. Electron advisories published 2026-11-30 (before this decision) and Astro advisories published 2026-12-02 affect both floors; see `pending-floor-astro-7.4.14-electron-43.8.4.md`.
