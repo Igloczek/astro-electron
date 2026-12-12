@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-12
+
 ### Fixed
 
 - **Files referenced from stylesheets load in a built app.** When Astro emits a stylesheet as a file (any stylesheet over 4 kB, or with `build.inlineStylesheets: "never"`), a `url()` in it, such as a background image or a font imported from `src`, kept its `/astro-electron/_astro/...` path and pointed at the filesystem root. Every `.css` file in the build output is now rewritten relative to its own location, as pages are.
