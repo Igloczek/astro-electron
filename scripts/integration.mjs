@@ -252,12 +252,15 @@ async function assertBuildOutput(dist, label, pages) {
   const problems = [];
   /** @type {Record<string, number>} URLs checked per file */
   const checked = {};
+  /** @type {Record<string, string>} the start of each page, for messages */
+  const heads = {};
   for (const entry of entries) {
     if (!entry.isFile() || !/\.(html|css)$/.test(entry.name)) continue;
     const file = path.join(entry.parentPath, entry.name);
     const name = path.relative(dist, file).split(path.sep).join("/");
     checked[name] = 0;
     const text = await readFile(file, "utf8");
+    heads[name] = text.slice(0, 1500);
     const urls = [...text.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g)].map(
       (match) => match[2],
     );
@@ -319,7 +322,11 @@ async function assertBuildOutput(dist, label, pages) {
   const total = Object.values(checked).reduce((sum, count) => sum + count, 0);
   // Every page links to or loads something.
   const empty = pages.filter((page) => !checked[page]);
-  assert.deepEqual(empty, [], `${label}: pages without URLs (${counts})`);
+  assert.deepEqual(
+    empty,
+    [],
+    `${label}: pages without URLs (${counts}):\n${empty.map((page) => `${page}:\n${heads[page]}`).join("\n")}`,
+  );
   console.log(`${label}: ${total} URLs in the build output resolve: ${counts}`);
 }
 
