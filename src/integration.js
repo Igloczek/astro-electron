@@ -34,6 +34,13 @@ const withOnstart = (onstart) => (onstart ? { onstart } : {});
 const rootRelativePaths =
   /(?<![\w.~/:%-])\/(?:astro-electron|public)(?=[/\\"'`?#)\]}\s,;&<>]|$)/gm;
 
+/**
+ * A relative file-system path as a URL path: `/` on every platform (Windows
+ * joins with `\\`, which breaks inside JavaScript strings).
+ * @param {string} relative
+ */
+const urlPath = (relative) => relative.split(path.sep).join("/");
+
 /** A start tag, with `>` allowed inside quoted attribute values. */
 const startTag = (/** @type {string} */ names, flags = "i") =>
   new RegExp(`<(?:${names})(?=[\\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>`, flags);
@@ -45,67 +52,128 @@ const attribute = /([^\s"'>/=]+)(?:(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g;
 const refreshURL = /^(\s*[\d.]*\s*[;,]\s*url\s*=\s*['"]?)([^'"]*)/i;
 
 /**
- * Turns a same-app link to a folder in the build output into a link to the
- * folder's index.html, as `file://` serves no index for a directory. Anything
- * else (other schemes, root-relative paths, anchors, a missing folder, a page
- * with the folder's name) is returned unchanged.
- * @param {string} href
- * @param {{ pageDir: string, outDir: string, isFile: (file: string) => Promise<boolean> }} context
+ * @typedef {object} LinkContext
+ * @property {string} pageDir the page's folder
+ * @property {string} outDir the build output folder
+ * @property {(file: string) => Promise<boolean>} isFile
+ * @property {string} [redirectRoot] in the output of a redirect route: the
+ *   URL path from the page to the output folder (`.`, `..`, `../..`)
  */
-async function folderLink(href, { pageDir, outDir, isFile }) {
+
+/**
+ * Resolves a same-app link to the file it opens in the build output, as
+ * `file://` adds neither `index.html` to a folder nor `.html` to a page:
+ *
+ * - `x` opens the file `x`, else the page `x.html` (build.format "file" or
+ *   "preserve"), else the folder's `x/index.html`;
+ * - `x/` opens `x/index.html`, else `x.html` (trailingSlash "always" with
+ *   pages as files);
+ * - `.`, `..`, `./` and `../` open only the folder's index.html.
+ *
+ * Returns the link pointing at that file, with its query, hash and encoding
+ * kept, or `undefined` when it opens nothing in the output or is not a
+ * same-app link (other schemes, root-relative paths, anchors).
+ * @param {string} href
+ * @param {LinkContext} context
+ */
+async function localLink(href, { pageDir, outDir, isFile }) {
   const value = href.trim();
   const [, link = "", suffix = ""] = /^([^?#]*)(.*)$/s.exec(value) ?? [];
-  if (!link || /^[/\\]|^[a-z][a-z\d+.-]*:|[&\\]/i.test(link)) return href;
+  if (!link || /^[/\\]|^[a-z][a-z\d+.-]*:|[&\\]/i.test(link)) return undefined;
   let decoded;
   try {
     decoded = decodeURIComponent(link);
   } catch {
-    return href;
+    return undefined;
   }
   // %2F, %5C and %00 would change the path's meaning.
-  if (/%(?:2f|5c|00)/i.test(link)) return href;
-  const folder = path.resolve(pageDir, decoded);
-  const inside = (/** @type {string} */ file) => {
-    const relative = path.relative(outDir, file);
-    return !relative.startsWith("..") && !path.isAbsolute(relative);
-  };
-  if (!inside(folder)) return href;
-  const lastSegment = link.split("/").at(-1);
-  if (lastSegment && lastSegment !== "." && lastSegment !== "..") {
-    // A page with the folder's name (build.format "file" or "preserve") wins.
-    if (await isFile(`${folder}.html`)) return href;
+  if (/%(?:2f|5c|00)/i.test(link)) return undefined;
+  const resolved = path.resolve(pageDir, decoded);
+  const relative = path.relative(outDir, resolved);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) return undefined;
+
+  const slash = link.endsWith("/");
+  const name = link.split("/").at(slash ? -2 : -1);
+  const named = Boolean(name) && name !== "." && name !== "..";
+  const bare = slash ? link.slice(0, -1) : link;
+  /** @type {[file: string, link: string][]} */
+  const candidates = [];
+  if (named && !slash) candidates.push([resolved, link]);
+  const page = /** @type {[string, string]} */ ([
+    `${resolved}.html`,
+    `${bare}.html`,
+  ]);
+  if (named && !slash) candidates.push(page);
+  candidates.push([
+    path.join(resolved, "index.html"),
+    `${link}${slash ? "" : "/"}index.html`,
+  ]);
+  if (named && slash) candidates.push(page);
+
+  for (const [file, target] of candidates) {
+    if (!(await isFile(file))) continue;
+    const start = href.indexOf(value);
+    return (
+      href.slice(0, start) + target + suffix + href.slice(start + value.length)
+    );
   }
-  if (!(await isFile(path.join(folder, "index.html")))) return href;
-  const start = href.indexOf(value);
-  const target = `${link}${link.endsWith("/") ? "" : "/"}index.html${suffix}`;
-  return href.slice(0, start) + target + href.slice(start + value.length);
+  return undefined;
 }
 
 /**
- * Rewrites folder links in the `href` of `<a>` and `<area>` and in
- * `<meta http-equiv="refresh">` redirects (Astro's `redirects` and i18n
- * pages). Pages with a `<base>` element resolve links differently and are
- * left alone.
+ * Rewrites same-app links in the `href` of `<a>` and `<area>` and in
+ * `<meta http-equiv="refresh">` redirects so they open a file (see
+ * `localLink`). In the output of a redirect route, a root-relative refresh
+ * target (Astro's config `redirects` write it without the build base) is
+ * resolved from the output folder, and so are links that repeat it. Pages
+ * with a `<base>` element resolve links differently and are left alone.
  * @param {string} html
- * @param {Parameters<typeof folderLink>[1]} context
+ * @param {LinkContext} context
  */
-async function rewriteFolderLinks(html, context) {
+async function rewriteLinks(html, context) {
   if (baseTag.test(html)) return html;
-  const tags = [...html.matchAll(linkTags)];
+  const tags = [...html.matchAll(linkTags)].map((match) => ({
+    index: match.index,
+    tag: match[0],
+    target: linkTarget(match[0]),
+  }));
+
+  // The first refresh target of a redirect page, trimmed, and its rewrite.
+  /** @type {{ from: string, to: string } | undefined} */
+  let redirect;
+  const refresh = context.redirectRoot
+    ? tags.find(({ tag, target }) => target && /^<meta/i.test(tag))?.target
+    : undefined;
+  const from = refresh?.text.trim();
+  if (from && /^\/(?![/\\])/.test(from)) {
+    const to = await localLink(`${context.redirectRoot}${from}`, context);
+    if (to !== undefined) redirect = { from, to };
+  }
+
   let result = "";
   let last = 0;
-  for (const tag of tags) {
-    result += html.slice(last, tag.index) + (await rewriteTag(tag[0], context));
-    last = tag.index + tag[0].length;
+  for (const { index, tag, target } of tags) {
+    let rewritten = tag;
+    if (target) {
+      const link =
+        redirect && target.text.trim() === redirect.from
+          ? target.text.replace(redirect.from, redirect.to)
+          : ((await localLink(target.text, context)) ?? target.text);
+      rewritten = tag.slice(0, target.start) + link + tag.slice(target.end);
+    }
+    result += html.slice(last, index) + rewritten;
+    last = index + tag.length;
   }
   return result + html.slice(last);
 }
 
 /**
+ * Where a link start tag keeps its URL: the first `href` of `<a>` and
+ * `<area>`, or the URL in a `<meta http-equiv="refresh">`.
  * @param {string} tag
- * @param {Parameters<typeof folderLink>[1]} context
+ * @returns {{ start: number, end: number, text: string } | undefined}
  */
-async function rewriteTag(tag, context) {
+function linkTarget(tag) {
   const isMeta = /^<meta/i.test(tag);
   const nameEnd = /^<[^\s/>]+/.exec(tag)?.[0].length ?? 0;
   /** @type {Map<string, { start: number, raw: string }>} */
@@ -120,37 +188,30 @@ async function rewriteTag(tag, context) {
     /^["']/.test(raw)
       ? { offset: 1, text: raw.slice(1, -1) }
       : { offset: 0, text: raw };
-  /** @type {{ start: number, end: number, text: string } | undefined} */
-  let target;
   if (!isMeta) {
     const href = values.get("href");
-    if (href) {
-      const { offset, text } = unquote(href.raw);
-      target = {
-        start: href.start + offset,
-        end: href.start + offset + text.length,
-        text,
-      };
-    }
-  } else {
-    const httpEquiv = values.get("http-equiv");
-    const content = values.get("content");
-    if (
-      httpEquiv &&
-      content &&
-      unquote(httpEquiv.raw).text.trim().toLowerCase() === "refresh"
-    ) {
-      const { offset, text } = unquote(content.raw);
-      const url = refreshURL.exec(text);
-      if (url) {
-        const start = content.start + offset + url[1].length;
-        target = { start, end: start + url[2].length, text: url[2] };
-      }
-    }
+    if (!href) return undefined;
+    const { offset, text } = unquote(href.raw);
+    return {
+      start: href.start + offset,
+      end: href.start + offset + text.length,
+      text,
+    };
   }
-  if (!target) return tag;
-  const rewritten = await folderLink(target.text, context);
-  return tag.slice(0, target.start) + rewritten + tag.slice(target.end);
+  const httpEquiv = values.get("http-equiv");
+  const content = values.get("content");
+  if (
+    !httpEquiv ||
+    !content ||
+    unquote(httpEquiv.raw).text.trim().toLowerCase() !== "refresh"
+  ) {
+    return undefined;
+  }
+  const { offset, text } = unquote(content.raw);
+  const url = refreshURL.exec(text);
+  if (!url) return undefined;
+  const start = content.start + offset + url[1].length;
+  return { start, end: start + url[2].length, text: url[2] };
 }
 
 /**
@@ -235,6 +296,11 @@ function relativeClientURLs(config) {
  * @returns {import("astro").AstroIntegration}
  */
 export default (integrationConfig) => {
+  // Route patterns of redirects (Astro's config `redirects`), from the last
+  // `astro:routes:resolved`, which Astro may call more than once.
+  /** @type {Set<string>} */
+  let redirectPatterns = new Set();
+
   return {
     name: "astro-electron",
     hooks: {
@@ -278,6 +344,14 @@ export default (integrationConfig) => {
           },
         });
       },
+      /** @param {{ routes: { pattern: string, type: string }[] }} options */
+      "astro:routes:resolved": ({ routes }) => {
+        redirectPatterns = new Set(
+          routes
+            .filter((route) => route.type === "redirect")
+            .map((route) => route.pattern),
+        );
+      },
       /**
        * Astro 5 and newer list each route's output files in `assets`; Astro 4
        * only passes `routes`, which Astro 6 removed.
@@ -290,6 +364,12 @@ export default (integrationConfig) => {
             ? [...assets.values()].flat()
             : (routes ?? []).flatMap((route) => route?.distURL)
         ).filter((url) => url !== undefined);
+        // `assets` is keyed by route pattern.
+        const redirectFiles = new Set(
+          [...(assets ?? [])]
+            .filter(([pattern]) => redirectPatterns.has(pattern))
+            .flatMap(([, urls]) => urls.map((url) => url.href)),
+        );
 
         // Stylesheets that Vite emits as files (and any copied from `public`)
         // resolve url() against their own location, not the page's.
@@ -324,17 +404,15 @@ export default (integrationConfig) => {
         await Promise.all(
           [...files.values()].map(async (url) => {
             const file = await fs.readFile(url, "utf-8");
-            const localDir = path.dirname(url.pathname);
-            const relativePath = path.relative(localDir, dir.pathname);
-            let output = file.replaceAll(
-              rootRelativePaths,
-              relativePath || ".",
-            );
+            const pageDir = path.dirname(fileURLToPath(url));
+            const root = urlPath(path.relative(pageDir, outDir)) || ".";
+            let output = file.replaceAll(rootRelativePaths, root);
             if (url.pathname.endsWith(".html")) {
-              output = await rewriteFolderLinks(output, {
-                pageDir: path.dirname(fileURLToPath(url)),
+              output = await rewriteLinks(output, {
+                pageDir,
                 outDir,
                 isFile,
+                redirectRoot: redirectFiles.has(url.href) ? root : undefined,
               });
             }
 

@@ -15,9 +15,10 @@ let counter = 0;
 /**
  * Writes the given files into a fresh build directory.
  * @param {Record<string, string>} files
+ * @param {string} [name] the build directory's name
  */
-async function makeBuild(files) {
-  const dir = path.join(root, String(counter++));
+async function makeBuild(files, name = String(counter++)) {
+  const dir = path.join(root, name);
   /** @type {Record<string, URL>} */
   const urls = {};
   for (const [name, content] of Object.entries(files)) {
@@ -199,5 +200,40 @@ test("a stylesheet that is also route output is rewritten once", async () => {
   assert.equal(
     await build.read("theme.css"),
     `.a { background: url(./bg.png) }`,
+  );
+});
+
+test("works in a project path with spaces, non-ASCII and URL characters", async () => {
+  const build = await makeBuild(
+    {
+      "index.html": page,
+      "nested/index.html": page,
+      "a/b/index.html": page,
+      "_astro/index.css": `.a { background: url(/public/bg.png) }`,
+    },
+    "My App #1 [ząż] 100%",
+  );
+  await runBuildDone(electron(), {
+    dir: build.dir,
+    assets: new Map([
+      ["/", [build.urls["index.html"]]],
+      ["/nested", [build.urls["nested/index.html"]]],
+      ["/a/b", [build.urls["a/b/index.html"]]],
+    ]),
+  });
+  assert.equal(
+    await build.read("nested/index.html"),
+    `<link rel="stylesheet" href="../_astro/index.css">
+<script type="module" src="../_astro/page.js"></script>
+<a href="../nested/index.html">Nested</a>
+<img src="../logo.png">`,
+  );
+  assert.match(
+    await build.read("a/b/index.html"),
+    /href="\.\.\/\.\.\/_astro\/index\.css"/,
+  );
+  assert.equal(
+    await build.read("_astro/index.css"),
+    `.a { background: url(../bg.png) }`,
   );
 });

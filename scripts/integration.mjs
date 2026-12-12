@@ -2,19 +2,32 @@
 // Electron versions into a temporary copy of test/fixture, then
 //   1. `astro build` and launch Electron on the built files, and
 //   2. `astro dev`, which starts Electron through vite-plugin-electron,
+//   3. `astro build` with `build.format: "preserve"` and Electron again,
 // and assert that every fixture page loads in the Electron window with its
 // title, styles (and the files they reference), scripts and the asset URLs
 // they use, public assets, astro:assets images, Astro fonts and preload
-// script, and that folder links and redirects open their page.
+// script, and that folder links, page links and redirects open their page.
+// Every build's output is also checked statically: each relative link and
+// asset reference in its HTML and CSS points at an existing file.
 //
-//   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--keep]
+//   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--build-only] [--keep]
 //
+// --build-only runs only the builds and the static checks, without Electron
+// (CI uses it on Windows).
 // `newest` (the default) uses the astro and electron versions pinned in
 // package.json devDependencies; `oldest` uses test/oldest-supported.json.
 // --astro/--electron, or ASTRO_VERSION/ELECTRON_VERSION, override either one. On Linux without a display, Electron runs under xvfb-run.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { access, cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+  access,
+  cp,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+} from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -27,6 +40,7 @@ const { values: args, positionals } = parseArgs({
     astro: { type: "string" },
     electron: { type: "string" },
     keep: { type: "boolean", default: false },
+    "build-only": { type: "boolean", default: false },
   },
 });
 /** @param {string} file */
@@ -49,6 +63,7 @@ const astroVersion = args.astro || process.env.ASTRO_VERSION || preset.astro;
 const electronVersion =
   args.electron || process.env.ELECTRON_VERSION || preset.electron;
 const launchTimeout = Number(process.env.E2E_TIMEOUT_MS || 90_000);
+const windows = process.platform === "win32";
 
 // Astro 7 moves `astro dev` into the background when it detects an AI agent;
 // the fixture needs it in the foreground like a developer's terminal.
@@ -56,6 +71,7 @@ const launchTimeout = Number(process.env.E2E_TIMEOUT_MS || 90_000);
 const childEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
 for (const name of ["AI_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT"])
   delete childEnv[name];
+if (args["build-only"]) childEnv.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
 /**
  * Runs a command in its own process group, streaming its output, and resolves
@@ -63,17 +79,19 @@ for (const name of ["AI_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT"])
  * helpers, the dev server) is killed.
  * @param {string} command
  * @param {string[]} commandArgs
- * @param {{ cwd: string, timeout?: number }} options
+ * @param {{ cwd: string, timeout?: number, env?: NodeJS.ProcessEnv }} options
  * @returns {Promise<string>}
  */
-function run(command, commandArgs, { cwd, timeout = 10 * 60_000 }) {
+function run(command, commandArgs, { cwd, timeout = 10 * 60_000, env = {} }) {
   console.log(`$ ${command} ${commandArgs.join(" ")}`);
   return new Promise((resolve, reject) => {
     const child = spawn(command, commandArgs, {
       cwd,
-      env: childEnv,
+      env: { ...childEnv, ...env },
       stdio: ["ignore", "pipe", "inherit"],
-      detached: true,
+      // npm and npx are .cmd scripts on Windows, which has no process groups.
+      detached: !windows,
+      shell: windows,
     });
     let stdout = "";
     child.stdout.on("data", (chunk) => {
@@ -82,7 +100,8 @@ function run(command, commandArgs, { cwd, timeout = 10 * 60_000 }) {
     });
     const killGroup = () => {
       try {
-        if (child.pid) process.kill(-child.pid, "SIGKILL");
+        if (windows) child.kill("SIGKILL");
+        else if (child.pid) process.kill(-child.pid, "SIGKILL");
       } catch {}
     };
     const timer = setTimeout(() => {
@@ -130,14 +149,18 @@ function withDisplay(command) {
 /**
  * Checks what the fixture's Electron main process reported.
  * @param {string} output
- * @param {"build" | "dev"} mode
+ * @param {"build" | "dev" | "preserve"} mode `preserve` is a build with
+ *   `build.format: "preserve"`
  */
 function assertPagesLoaded(output, mode) {
+  const built = mode !== "dev";
   const lines = output.split("\n");
   const errors = lines.filter((line) => line.startsWith("E2E_ERROR"));
   assert.deepEqual(errors, [], `${mode}: Electron reported errors`);
   assert.ok(
-    lines.some((line) => line.startsWith(`E2E_DONE ${mode} `)),
+    lines.some((line) =>
+      line.startsWith(`E2E_DONE ${built ? "build" : "dev"} `),
+    ),
     `${mode}: Electron did not finish loading the pages`,
   );
   const pages = Object.fromEntries(
@@ -164,11 +187,10 @@ function assertPagesLoaded(output, mode) {
       text: "See https://example.com/publications and /public-ish words.",
       // Links that include the build base only work in a build. Folder
       // links open the folder's index.html, which file:// does not serve.
-      nestedHref:
-        mode === "build"
-          ? "./nested/index.html"
-          : pages["index.html"]?.nestedHref,
-      folderHref: mode === "build" ? "nested/index.html" : "nested/",
+      nestedHref: built
+        ? "./nested/index.html"
+        : pages["index.html"]?.nestedHref,
+      folderHref: built ? "nested/index.html" : "nested/",
       // Asset URLs in client JavaScript: a shared chunk, a web worker and the
       // CSS of a dynamic import.
       scriptAssets: {
@@ -196,12 +218,13 @@ function assertPagesLoaded(output, mode) {
     },
     `${mode}: nested/index.html`,
   );
-  // A folder link followed by a click, with and without the ClientRouter,
-  // and a redirect page that points at a folder.
+  // Folder and page links followed by a click, with and without the
+  // ClientRouter, a redirect page that points at a folder, and redirects
+  // from the Astro config.
   const navigations = lines
     .filter((line) => line.startsWith("E2E_NAVIGATION "))
     .map((line) => JSON.parse(line.slice("E2E_NAVIGATION ".length)));
-  assert.equal(navigations.length, 3, `${mode}: navigations`);
+  assert.equal(navigations.length, 6, `${mode}: navigations`);
   for (const navigation of navigations) {
     assert.equal(
       navigation.reached,
@@ -209,6 +232,74 @@ function assertPagesLoaded(output, mode) {
       `${mode}: from ${navigation.from}`,
     );
   }
+}
+
+/**
+ * Checks a build output without Electron: every relative URL in an `href`,
+ * `src` or `srcset` attribute, the first meta refresh and CSS `url()` points
+ * at a file in the output (`file://` serves no index for a folder), and no
+ * URL is root-relative (the fixture writes none) or uses `\\`. External
+ * URLs, anchors, query-only values and `data:` are skipped, and so are
+ * `<link rel="canonical">` and `rel="alternate"`, which nothing loads.
+ * @param {string} dist
+ * @param {string} label
+ */
+async function assertBuildOutput(dist, label) {
+  const entries = await readdir(dist, { recursive: true, withFileTypes: true });
+  /** @type {string[]} */
+  const problems = [];
+  let checked = 0;
+  for (const entry of entries) {
+    if (!entry.isFile() || !/\.(html|css)$/.test(entry.name)) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    const text = await readFile(file, "utf8");
+    const urls = [...text.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g)].map(
+      (match) => match[2],
+    );
+    if (file.endsWith(".html")) {
+      for (const [tag] of text.matchAll(/<[a-z][^>]*>/gi)) {
+        if (
+          /^<link\b/i.test(tag) &&
+          /\srel=["']?(canonical|alternate)\b/i.test(tag)
+        )
+          continue;
+        const value = (/** @type {string} */ name) =>
+          new RegExp(`\\s${name}=(["'])(.*?)\\1`, "i").exec(tag)?.[2];
+        for (const name of ["href", "src"]) {
+          const url = value(name);
+          if (url !== undefined) urls.push(url);
+        }
+        for (const candidate of value("srcset")?.split(",") ?? [])
+          urls.push(candidate.trim().split(/\s+/)[0]);
+        if (/\shttp-equiv=["']?refresh/i.test(tag)) {
+          const refresh = /^\s*[\d.]+\s*;\s*url=(.*)$/i.exec(
+            value("content") ?? "",
+          );
+          if (refresh) urls.push(refresh[1]);
+        }
+      }
+    }
+    for (const raw of urls) {
+      const url = raw.trim().replaceAll("&amp;", "&");
+      if (!url || /^(?:[a-z][a-z\d+.-]*:|[#?]|\/\/)/i.test(url)) continue;
+      checked++;
+      const where = `${path.relative(dist, file)}: ${raw}`;
+      if (url.startsWith("/") || url.includes("\\")) {
+        problems.push(`${where} (not a relative URL)`);
+        continue;
+      }
+      const target = path.resolve(
+        path.dirname(file),
+        decodeURIComponent(url.replace(/[?#].*$/s, "")),
+      );
+      const stats = await stat(target).catch(() => undefined);
+      if (!stats) problems.push(`${where} (missing)`);
+      else if (stats.isDirectory()) problems.push(`${where} (a folder)`);
+    }
+  }
+  assert.deepEqual(problems, [], `${label}: broken URLs in the build output`);
+  assert.ok(checked > 20, `${label}: only ${checked} URLs checked`);
+  console.log(`${label}: ${checked} URLs in the build output resolve`);
 }
 
 const work = await mkdtemp(path.join(tmpdir(), "astro-electron-e2e-"));
@@ -223,7 +314,7 @@ try {
   const tarball = execFileSync(
     "npm",
     ["pack", "--silent", "--pack-destination", work],
-    { cwd: root, encoding: "utf8" },
+    { cwd: root, encoding: "utf8", shell: windows },
   ).trim();
   const app = path.join(work, "app");
   await cp(path.join(root, "test/fixture"), app, { recursive: true });
@@ -241,40 +332,63 @@ try {
     { cwd: app },
   );
 
-  await run("npx", ["--no-install", "astro", "build"], { cwd: app });
-  // vite-plugin-electron writes a placeholder index.html into the project root
-  // while a Vite build has no HTML entry and removes it afterwards.
-  await assert.rejects(
-    access(path.join(app, "index.html")),
-    "build: vite-plugin-electron's placeholder index.html was left behind",
-  );
-  const [command, ...rest] = withDisplay([
-    "npx",
-    "--no-install",
-    "electron",
-    "--no-sandbox",
-    ".",
-  ]);
-  assertPagesLoaded(
-    await run(command, rest, { cwd: app, timeout: launchTimeout }),
-    "build",
-  );
+  const dist = path.join(app, "dist");
+  const build = async (/** @type {string} */ format) => {
+    await run("npx", ["--no-install", "astro", "build"], {
+      cwd: app,
+      env: { FIXTURE_BUILD_FORMAT: format },
+    });
+    // vite-plugin-electron writes a placeholder index.html into the project
+    // root while a Vite build has no HTML entry and removes it afterwards.
+    await assert.rejects(
+      access(path.join(app, "index.html")),
+      "build: vite-plugin-electron's placeholder index.html was left behind",
+    );
+    await assertBuildOutput(dist, `build (${format})`);
+  };
+  const launchBuilt = async (/** @type {"build" | "preserve"} */ mode) => {
+    const [command, ...rest] = withDisplay([
+      "npx",
+      "--no-install",
+      "electron",
+      "--no-sandbox",
+      ".",
+    ]);
+    assertPagesLoaded(
+      await run(command, rest, {
+        cwd: app,
+        timeout: launchTimeout,
+        env: { E2E_BUILD_FORMAT: mode === "build" ? "directory" : "preserve" },
+      }),
+      mode,
+    );
+  };
 
-  // vite-plugin-electron starts Electron once the dev server listens and
-  // stops the dev server when Electron exits.
-  const port = String(await freePort());
-  const [devCommand, ...devArgs] = withDisplay([
-    "npx",
-    "--no-install",
-    "astro",
-    "dev",
-    "--port",
-    port,
-  ]);
-  assertPagesLoaded(
-    await run(devCommand, devArgs, { cwd: app, timeout: launchTimeout }),
-    "dev",
-  );
+  await build("directory");
+  if (!args["build-only"]) {
+    await launchBuilt("build");
+
+    // vite-plugin-electron starts Electron once the dev server listens and
+    // stops the dev server when Electron exits.
+    const port = String(await freePort());
+    const [devCommand, ...devArgs] = withDisplay([
+      "npx",
+      "--no-install",
+      "astro",
+      "dev",
+      "--port",
+      port,
+    ]);
+    assertPagesLoaded(
+      await run(devCommand, devArgs, { cwd: app, timeout: launchTimeout }),
+      "dev",
+    );
+  }
+
+  // Pages as files (about.html) next to folders with an index.html.
+  await rm(dist, { recursive: true, force: true });
+  await build("preserve");
+  if (!args["build-only"]) await launchBuilt("preserve");
 
   /** @param {string} name */
   const installed = async (name) =>

@@ -7,8 +7,8 @@ Why: Electron loads the build over `file://`, which serves no `index.html` for a
 Scope:
 
 - `href` of `<a>` and `<area>` start tags, and the URL in `<meta http-equiv="refresh">` (Astro's redirect and i18n pages), in route outputs ending in `.html`. Tags are matched with a quote-aware regex and attributes walked in order, so `data-href`, `hreflang` and `href=` inside another value are not touched; the first `href` wins. No HTML parser: it would reformat every page.
-- Left alone: values with a scheme, root-relative (`/`, `//`), `#` or `?` only, a `&` or `\` in the path, `%2F`/`%5C`/`%00`, links leaving the output directory, a link without trailing slash when a page with the folder's name (`about.html`) exists, and pages with a `<base>` element. Query and hash are kept byte for byte, and the path keeps its original encoding.
+- Left alone: values with a scheme, root-relative (`/`, `//`), `#` or `?` only, a `&` or `\` in the path, `%2F`/`%5C`/`%00`, links leaving the output directory, and pages with a `<base>` element. Query and hash are kept byte for byte, and the path keeps its original encoding.
 - Not covered, deliberately: `<iframe src>`, `<form action>`, `<link>`, and URLs built in client JS (`navigate()`, `location.href`); the README says so.
-- Follow-up, recorded and not built: extensionless page links with `build.format: "file"`/`"preserve"` (`./about` → `about.html`, also `404.html`). The existing same-name stat makes it cheap; ship it as a fix when done.
+- Extended after 1.1.2 to page files (`./about` → `about.html`) and config redirects: see `2026-12-12-page-links-and-config-redirects.md`.
 
 Coverage: `test/unit/folder-links.test.js`, and the fixture clicks a folder link (with and without `<ClientRouter />`) and follows a meta refresh to a folder in the built app.

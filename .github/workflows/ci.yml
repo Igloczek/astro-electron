@@ -58,3 +58,25 @@ jobs:
 
       - name: Build and launch the fixture in Electron
         run: scripts/verify --integration ${{ matrix.target }}
+
+  windows:
+    # Windows paths (drive letters, `\` separators): the unit tests and a
+    # fixture build checked without Electron.
+    name: Windows build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Unit tests
+        run: node --experimental-test-module-mocks --test "test/unit/**/*.test.js"
+
+      - name: Build the fixture and check its output
+        run: node scripts/integration.mjs newest --build-only
