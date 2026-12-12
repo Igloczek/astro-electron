@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-12
+
 ### Fixed
 
 - **Links to folders open in a built app.** A link such as `href="nested/"` or `href="/astro-electron/nested/"`, and a `<meta http-equiv="refresh">` redirect to a folder, failed because `file://` does not serve a folder's `index.html`. Links in `<a>`, `<area>` and redirect pages of the built HTML that point at a folder with an `index.html` now point at that file, keeping their query and hash. Their URLs, and `location.pathname` after following them, now end in `/index.html`. Links to other sites, `mailto:`, anchors and `build.format: "file"` page links are unchanged.
