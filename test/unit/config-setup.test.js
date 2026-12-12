@@ -10,6 +10,7 @@ test("is named astro-electron and registers its hooks", () => {
   assert.deepEqual(Object.keys(integration.hooks).sort(), [
     "astro:build:done",
     "astro:config:setup",
+    "astro:routes:resolved",
   ]);
 });
 

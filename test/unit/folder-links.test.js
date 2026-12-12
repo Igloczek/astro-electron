@@ -124,14 +124,15 @@ test("links that leave the build output are untouched", async () => {
 
 test("a page with the folder's name wins over the folder", async () => {
   // build.format "file" or "preserve": about.html and about/index.html.
+  // test/unit/page-links.test.js covers links to pages.
   const html = `<a href="./about">page</a><a href="./about/">folder</a>`;
   assert.equal(
     await rewrite(html, { "about.html": "", "about/index.html": "" }),
-    `<a href="./about">page</a><a href="./about/index.html">folder</a>`,
+    `<a href="./about.html">page</a><a href="./about/index.html">folder</a>`,
   );
 });
 
-test('build.format "file" output is unchanged', async () => {
+test('build.format "file" output links to the page files', async () => {
   const read = await build({
     "index.html": `<a href="./nested">n</a><a href="./nested/deeper">d</a>`,
     "nested.html": `<a href="./">home</a>`,
@@ -139,11 +140,14 @@ test('build.format "file" output is unchanged', async () => {
   });
   assert.equal(
     await read("index.html"),
-    `<a href="./nested">n</a><a href="./nested/deeper">d</a>`,
+    `<a href="./nested.html">n</a><a href="./nested/deeper.html">d</a>`,
   );
   // The root folder has an index.html, so "./" from nested.html is a folder link.
   assert.equal(await read("nested.html"), `<a href="./index.html">home</a>`);
-  assert.equal(await read("nested/deeper.html"), `<a href="../nested">n</a>`);
+  assert.equal(
+    await read("nested/deeper.html"),
+    `<a href="../nested.html">n</a>`,
+  );
 });
 
 test("only the href of <a> and <area> start tags is rewritten", async () => {

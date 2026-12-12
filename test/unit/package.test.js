@@ -12,6 +12,8 @@ test("the published package contains only the integration and its docs", () => {
     execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
       cwd: root,
       encoding: "utf8",
+      // npm is a .cmd script on Windows.
+      shell: process.platform === "win32",
     }),
   );
   assert.deepEqual(

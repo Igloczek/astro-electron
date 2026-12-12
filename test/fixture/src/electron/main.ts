@@ -9,6 +9,10 @@ const pages = {
   "index.html": ["chunkAsset", "chunkImage", "workerAsset", "dynamicLoaded"],
   "nested/index.html": ["chunkAsset", "inlineAsset", "inlineImage"],
 };
+// `astro dev` starts Electron with the dev server's URL; a build loads files.
+const devServer = process.env.VITE_DEV_SERVER_URL;
+// A second build writes single-file pages as page.html ("preserve").
+const preserve = process.env.E2E_BUILD_FORMAT === "preserve";
 // Links followed by a click (or a redirect) and the title they lead to.
 const navigations = [
   {
@@ -22,9 +26,22 @@ const navigations = [
     title: "astro-electron transitions next page",
   },
   { from: "old/index.html", title: "astro-electron nested page" },
+  // An extensionless link to a single-file page.
+  {
+    from: "index.html",
+    click: "page-link",
+    title: "astro-electron single-file page",
+  },
+  // Redirects from the Astro config, to a folder and to a single-file page.
+  {
+    from: preserve ? "moved.html" : "moved/index.html",
+    title: "astro-electron nested page",
+  },
+  {
+    from: preserve ? "moved-page.html" : "moved-page/index.html",
+    title: "astro-electron single-file page",
+  },
 ];
-// `astro dev` starts Electron with the dev server's URL; a build loads files.
-const devServer = process.env.VITE_DEV_SERVER_URL;
 
 const fail = (message: string) => {
   console.log(`E2E_ERROR ${message}`);
