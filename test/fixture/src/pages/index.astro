@@ -1,4 +1,6 @@
 ---
+import { Font, Image } from "astro:assets";
+import photo from "../assets/photo.png";
 import "../styles.css";
 ---
 
@@ -6,10 +8,18 @@ import "../styles.css";
   <head>
     <meta charset="utf-8" />
     <title>astro-electron fixture</title>
+    <Font cssVariable="--font-fixture" />
+    <style>
+      #font {
+        font-family: var(--font-fixture);
+      }
+    </style>
   </head>
   <body>
     <h1 id="styled">Home</h1>
     <img id="public-image" src="/public/pixel.svg" alt="" />
+    <Image id="asset-image" src={photo} alt="" width={4} />
+    <p id="font">A</p>
     <a id="nested-link" href="/astro-electron/nested/">Nested</a>
     <p id="text">See https://example.com/publications and /public-ish words.</p>
     <script>

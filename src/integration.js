@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { pathToFileURL } from "url";
 import vitePluginElectron from "vite-plugin-electron/simple";
 
 /**
@@ -89,8 +90,22 @@ export default (integrationConfig) => {
             : (routes ?? []).flatMap((route) => route?.distURL)
         ).filter((url) => url !== undefined);
 
+        // Stylesheets that Vite emits as files (and any copied from `public`)
+        // resolve url() against their own location, not the page's.
+        const stylesheets = (
+          await fs.readdir(dir, { recursive: true, withFileTypes: true })
+        )
+          .filter((entry) => entry.isFile() && entry.name.endsWith(".css"))
+          .map((entry) =>
+            pathToFileURL(path.join(entry.parentPath, entry.name)),
+          );
+        // A prerendered endpoint can output a stylesheet too: rewrite it once.
+        const files = new Map(
+          [...distURLs, ...stylesheets].map((url) => [url.href, url]),
+        );
+
         await Promise.all(
-          distURLs.map(async (url) => {
+          [...files.values()].map(async (url) => {
             const file = await fs.readFile(url, "utf-8");
             const localDir = path.dirname(url.pathname);
             const relativePath = path.relative(localDir, dir.pathname);

@@ -147,3 +147,57 @@ test("only rewrites paths that start with /astro-electron or /public", async () 
 <astro-island props="{&quot;src&quot;:[0,&quot;./a.png&quot;]}"></astro-island>`,
   );
 });
+
+test("rewrites url() in emitted stylesheets relative to each stylesheet", async () => {
+  const css = `.a { background: url(/astro-electron/_astro/bg.png) }
+@font-face { src: url("/public/font.woff2") format("woff2") }
+.b { background: url(https://example.com/public/x.png) }`;
+  const build = await makeBuild({
+    "index.html": page,
+    "_astro/index.css": css,
+    "_astro/fonts/nested.css": css,
+    "theme.css": css,
+  });
+  await runBuildDone(electron(), {
+    dir: build.dir,
+    assets: new Map([["/", [build.urls["index.html"]]]]),
+  });
+  assert.equal(
+    await build.read("_astro/index.css"),
+    `.a { background: url(../_astro/bg.png) }
+@font-face { src: url("../font.woff2") format("woff2") }
+.b { background: url(https://example.com/public/x.png) }`,
+  );
+  assert.match(
+    await build.read("_astro/fonts/nested.css"),
+    /url\(\.\.\/\.\.\/_astro\/bg\.png\)/,
+  );
+  assert.match(await build.read("theme.css"), /url\(\.\/_astro\/bg\.png\)/);
+});
+
+test("leaves other emitted files untouched", async () => {
+  const script = `const base = "/astro-electron/";`;
+  const build = await makeBuild({
+    "index.html": page,
+    "_astro/page.js": script,
+  });
+  await runBuildDone(electron(), {
+    dir: build.dir,
+    assets: new Map([["/", [build.urls["index.html"]]]]),
+  });
+  assert.equal(await build.read("_astro/page.js"), script);
+});
+
+test("a stylesheet that is also route output is rewritten once", async () => {
+  const build = await makeBuild({
+    "theme.css": `.a { background: url(/public/bg.png) }`,
+  });
+  await runBuildDone(electron(), {
+    dir: build.dir,
+    assets: new Map([["/theme.css", [build.urls["theme.css"]]]]),
+  });
+  assert.equal(
+    await build.read("theme.css"),
+    `.a { background: url(./bg.png) }`,
+  );
+});

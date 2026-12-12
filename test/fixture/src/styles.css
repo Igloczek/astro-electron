@@ -1,3 +1,5 @@
 #styled {
   color: rgb(1, 2, 3);
+  /* Larger than Vite's inline limit, so it is emitted as a file. */
+  background-image: url("./assets/noise.png");
 }

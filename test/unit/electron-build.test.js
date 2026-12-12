@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { after, test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { loadIntegration, runBuildDone, runSetup } from "./helpers.js";
 
 const { electron, buildHooks } = await loadIntegration();
+const dist = await mkdtemp(path.join(tmpdir(), "astro-electron-unit-"));
+after(() => rm(dist, { recursive: true, force: true }));
 
 // vite-plugin-electron 1.x builds the Electron entries from its own build
 // plugin, which needs every Vite hook it registers: it decides between ESM and
@@ -30,7 +36,7 @@ test("leaves the Electron build to Vite's closeBundle, not astro:build:done", as
   const integration = electron();
   await runSetup(integration, { command: "build" });
   await runBuildDone(integration, {
-    dir: new URL("file:///nonexistent/"),
+    dir: pathToFileURL(dist + "/"),
     assets: new Map(),
   });
   assert.equal(buildHooks.closeBundle.mock.callCount(), 0);

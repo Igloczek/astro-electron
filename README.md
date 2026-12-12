@@ -146,6 +146,12 @@ For more information on the available configuration options, refer to the [vite-
 Your app will most likely need some static assets like fonts, videos etc. (for images you should use `Image` from `astro:assets`)
 To make them available in Electron you need to explicitly use a `/public` directory in your paths, unlike in a regular Astro project.
 
+## Astro features in a built app
+
+The built app loads its pages from `dist/` over `file://`, without a server. Everything Astro renders at build time works, including `astro:assets` images (`<Image>`, `<Picture>`, `getImage()`, with Sharp or `@astrojs/image-napi`), Astro fonts, stylesheets and the files they reference, scripts with dynamic `import()`, and content collections (also with Astro 7.5's experimental storage drivers and collection metadata).
+
+Features that need a server at runtime do not work in a built app: on-demand rendered pages, server islands (`server:defer` and `serverIslands.routePrefix`), actions, sessions, and images optimized on request by the `/_image` endpoint. They do work in `astro dev`, which runs a server.
+
 ## Building and publishing your Electron app
 
 This integration does not include any building or publishing functionality, it's up to you to choose the best option for your project, but we recommend using [Electron Forge](https://www.electronforge.io/).

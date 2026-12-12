@@ -3,7 +3,8 @@
 //   1. `astro build` and launch Electron on the built files, and
 //   2. `astro dev`, which starts Electron through vite-plugin-electron,
 // and assert that every fixture page loads in the Electron window with its
-// title, styles, scripts, public assets and preload script.
+// title, styles (and the files they reference), scripts, public assets,
+// astro:assets images, Astro fonts and preload script.
 //
 //   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--keep]
 //
@@ -146,6 +147,7 @@ function assertPagesLoaded(output, mode) {
   );
   const loaded = {
     color: "rgb(1, 2, 3)",
+    backgroundLoaded: true,
     scriptRan: "yes",
     imageLoaded: true,
     preload: true,
@@ -156,6 +158,8 @@ function assertPagesLoaded(output, mode) {
       page: "index.html",
       title: "astro-electron fixture",
       ...loaded,
+      assetImageLoaded: true,
+      fontLoaded: true,
       text: "See https://example.com/publications and /public-ish words.",
       // Links that include the build base only work in a build.
       nestedHref:
@@ -169,6 +173,8 @@ function assertPagesLoaded(output, mode) {
       page: "nested/index.html",
       title: "astro-electron nested page",
       ...loaded,
+      assetImageLoaded: null,
+      fontLoaded: null,
       text: null,
       nestedHref: null,
     },
