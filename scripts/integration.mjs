@@ -3,8 +3,9 @@
 //   1. `astro build` and launch Electron on the built files, and
 //   2. `astro dev`, which starts Electron through vite-plugin-electron,
 // and assert that every fixture page loads in the Electron window with its
-// title, styles (and the files they reference), scripts, public assets,
-// astro:assets images, Astro fonts and preload script.
+// title, styles (and the files they reference), scripts and the asset URLs
+// they use, public assets, astro:assets images, Astro fonts and preload
+// script, and that folder links and redirects open their page.
 //
 //   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--keep]
 //
@@ -161,9 +162,21 @@ function assertPagesLoaded(output, mode) {
       assetImageLoaded: true,
       fontLoaded: true,
       text: "See https://example.com/publications and /public-ish words.",
-      // Links that include the build base only work in a build.
+      // Links that include the build base only work in a build. Folder
+      // links open the folder's index.html, which file:// does not serve.
       nestedHref:
-        mode === "build" ? "./nested/" : pages["index.html"]?.nestedHref,
+        mode === "build"
+          ? "./nested/index.html"
+          : pages["index.html"]?.nestedHref,
+      folderHref: mode === "build" ? "nested/index.html" : "nested/",
+      // Asset URLs in client JavaScript: a shared chunk, a web worker and the
+      // CSS of a dynamic import.
+      scriptAssets: {
+        chunkAsset: true,
+        chunkImage: true,
+        workerAsset: true,
+        dynamicLoaded: "rgb(4, 5, 6)",
+      },
     },
     `${mode}: index.html`,
   );
@@ -177,9 +190,25 @@ function assertPagesLoaded(output, mode) {
       fontLoaded: null,
       text: null,
       nestedHref: null,
+      folderHref: null,
+      // A script small enough to be inlined into the page.
+      scriptAssets: { chunkAsset: true, inlineAsset: true, inlineImage: true },
     },
     `${mode}: nested/index.html`,
   );
+  // A folder link followed by a click, with and without the ClientRouter,
+  // and a redirect page that points at a folder.
+  const navigations = lines
+    .filter((line) => line.startsWith("E2E_NAVIGATION "))
+    .map((line) => JSON.parse(line.slice("E2E_NAVIGATION ".length)));
+  assert.equal(navigations.length, 3, `${mode}: navigations`);
+  for (const navigation of navigations) {
+    assert.equal(
+      navigation.reached,
+      navigation.title,
+      `${mode}: from ${navigation.from}`,
+    );
+  }
 }
 
 const work = await mkdtemp(path.join(tmpdir(), "astro-electron-e2e-"));

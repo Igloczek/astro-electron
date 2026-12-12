@@ -4,7 +4,25 @@ import { fileURLToPath } from "node:url";
 import { app, BrowserWindow } from "electron";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const pages = ["index.html", "nested/index.html"];
+// Each page and the asset URLs its client scripts set on <body data-*>.
+const pages = {
+  "index.html": ["chunkAsset", "chunkImage", "workerAsset", "dynamicLoaded"],
+  "nested/index.html": ["chunkAsset", "inlineAsset", "inlineImage"],
+};
+// Links followed by a click (or a redirect) and the title they lead to.
+const navigations = [
+  {
+    from: "index.html",
+    click: "folder-link",
+    title: "astro-electron nested page",
+  },
+  {
+    from: "transitions/index.html",
+    click: "folder-link",
+    title: "astro-electron transitions next page",
+  },
+  { from: "old/index.html", title: "astro-electron nested page" },
+];
 // `astro dev` starts Electron with the dev server's URL; a build loads files.
 const devServer = process.env.VITE_DEV_SERVER_URL;
 
@@ -15,7 +33,17 @@ const fail = (message: string) => {
 
 setTimeout(() => fail("timed out"), 30_000).unref();
 
-const inspect = `(async () => {
+const inspect = (scriptKeys: string[]) => `(async () => {
+  // Client scripts, workers and dynamic imports finish after the load event.
+  const keys = ${JSON.stringify(scriptKeys)};
+  for (let i = 0; i < 100 && keys.some((key) => !document.body.dataset[key]); i++)
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  const loadedURL = (url) => {
+    if (!url) return null;
+    const image = new Image();
+    image.src = url;
+    return loaded(image);
+  };
   const loaded = async (image) => {
     if (!image) return null;
     if (!image.complete) {
@@ -49,6 +77,17 @@ const inspect = `(async () => {
     preload: window.fixturePreload?.loaded === true,
     text: document.getElementById("text")?.textContent ?? null,
     nestedHref: document.getElementById("nested-link")?.getAttribute("href") ?? null,
+    folderHref: document.getElementById("folder-link")?.getAttribute("href") ?? null,
+    scriptAssets: Object.fromEntries(
+      await Promise.all(
+        keys.map(async (key) => [
+          key,
+          key === "dynamicLoaded"
+            ? getComputedStyle(document.getElementById("dynamic")).color
+            : await loadedURL(document.body.dataset[key]),
+        ]),
+      ),
+    ),
   };
 })()`;
 
@@ -65,16 +104,15 @@ app.whenReady().then(async () => {
   );
 
   try {
-    for (const page of pages) {
+    const load = (page: string) =>
+      devServer
+        ? win.loadURL(new URL(page.replace(/index\.html$/, ""), devServer).href)
+        : win.loadFile(path.join(app.getAppPath(), "dist", page));
+
+    for (const [page, scriptKeys] of Object.entries(pages)) {
       const probe = async () => {
-        if (devServer) {
-          await win.loadURL(
-            new URL(page.replace(/index\.html$/, ""), devServer).href,
-          );
-        } else {
-          await win.loadFile(path.join(app.getAppPath(), "dist", page));
-        }
-        return win.webContents.executeJavaScript(inspect);
+        await load(page);
+        return win.webContents.executeJavaScript(inspect(scriptKeys));
       };
       let result;
       try {
@@ -87,6 +125,26 @@ app.whenReady().then(async () => {
         result = await probe();
       }
       console.log(`E2E_PAGE ${JSON.stringify({ page, ...result })}`);
+    }
+    for (const navigation of navigations) {
+      await load(navigation.from);
+      if (navigation.click) {
+        await win.webContents.executeJavaScript(
+          `document.getElementById(${JSON.stringify(navigation.click)}).click()`,
+        );
+      }
+      // A click or a redirect replaces the page (or swaps it, with the
+      // ClientRouter) after the load above resolved.
+      let title = "";
+      for (let i = 0; i < 100 && title !== navigation.title; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        title = await win.webContents
+          .executeJavaScript("document.title")
+          .catch(() => "");
+      }
+      console.log(
+        `E2E_NAVIGATION ${JSON.stringify({ ...navigation, reached: title })}`,
+      );
     }
     console.log(
       `E2E_DONE ${devServer ? "dev" : "build"} electron=${process.versions.electron}`,

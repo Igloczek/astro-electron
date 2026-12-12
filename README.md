@@ -150,6 +150,8 @@ To make them available in Electron you need to explicitly use a `/public` direct
 
 The built app loads its pages from `dist/` over `file://`, without a server. Everything Astro renders at build time works, including `astro:assets` images (`<Image>`, `<Picture>`, `getImage()`, with Sharp or `@astrojs/image-napi`), Astro fonts, stylesheets and the files they reference, scripts with dynamic `import()`, and content collections (also with Astro 7.5's experimental storage drivers and collection metadata).
 
+Links work as in a site: links to a folder (such as `href="nested/"`) and redirect pages that point at one are rewritten to the folder's `index.html`, because `file://` does not serve it for a directory. This covers `<a>` and `<area>` links and `<meta http-equiv="refresh">` in the built HTML, also with `<ClientRouter />`. URLs your scripts build at runtime (`navigate()`, `location.href`) must point at the `index.html` themselves. With `build.format: "file"` or `"preserve"`, link to `about.html`, not `./about`. Asset URLs imported in client scripts (`?url` imports, images, workers) resolve relative to the script.
+
 Features that need a server at runtime do not work in a built app: on-demand rendered pages, server islands (`server:defer` and `serverIslands.routePrefix`), actions, sessions, and images optimized on request by the `/_image` endpoint. They do work in `astro dev`, which runs a server.
 
 ## Building and publishing your Electron app

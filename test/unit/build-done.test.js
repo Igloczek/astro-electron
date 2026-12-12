@@ -54,14 +54,14 @@ test("rewrites base and /public paths to paths relative to each page (Astro 4 ro
     await build.read("index.html"),
     `<link rel="stylesheet" href="./_astro/index.css">
 <script type="module" src="./_astro/page.js"></script>
-<a href="./nested/">Nested</a>
+<a href="./nested/index.html">Nested</a>
 <img src="./logo.png">`,
   );
   assert.equal(
     await build.read("nested/index.html"),
     `<link rel="stylesheet" href="../_astro/index.css">
 <script type="module" src="../_astro/page.js"></script>
-<a href="../nested/">Nested</a>
+<a href="../nested/index.html">Nested</a>
 <img src="../logo.png">`,
   );
   assert.match(
@@ -143,7 +143,7 @@ test("only rewrites paths that start with /astro-electron or /public", async () 
 <p>/public-ish or /astro-electronic words, ./public/x, a/public/b</p>
 <style>.a { background: url(./bg.png) }</style>
 <img srcset="./a.png 1x, ./b.png 2x">
-<a href=".">Home</a><a href="./?q=1">Q</a><a href=".#top">Top</a>
+<a href="./index.html">Home</a><a href="./index.html?q=1">Q</a><a href="./index.html#top">Top</a>
 <astro-island props="{&quot;src&quot;:[0,&quot;./a.png&quot;]}"></astro-island>`,
   );
 });
