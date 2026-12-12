@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+### Changed
+
+- **Astro 7.4.14 and Electron 43.8.4 are now the minimum versions** (peer ranges `astro >=7.4.14` and `electron >=43.8.4`, previously `>=7.4.7` and `>=42.11.16`), because older releases have known security advisories: Astro up to 7.4.13 (GHSA-3285-4h5r-3q5x, GHSA-c335-jqf9-8wmc, GHSA-r7x2-725f-h4m9) and Electron below 43.8.4 (GHSA-296p-m29w-w257, GHSA-xg9c-2ch6-w8pq). Electron 42 has no fixed release. Projects that cannot upgrade yet can stay on `npm install astro-electron@1.0`. Electron 44.0–44.9 and 45.0 also have advisories (GHSA-296p-m29w-w257, GHSA-5q23-9fhh-mfv4) that a minimum version can't exclude: use the latest patch release of your Electron line.
+
 ## 1.0.0 - 2026-12-11
 
 ### Breaking

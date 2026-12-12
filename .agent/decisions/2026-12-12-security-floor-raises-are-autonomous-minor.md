@@ -1,0 +1,9 @@
+# 2026-12-12: Security-only floor raises are decided by agents and ship as a minor release
+
+Decision (maintainer, 2026-12-12): raising a peer floor (or `engines.node`) only to exclude releases with published security advisories is the agents' own call. It is never escalated to the maintainer. It ships at once as a minor release, and `Chief of staff` tells the maintainer in one line afterwards.
+
+Why: the maintainer does not want to be asked about routine security floor raises (the 1.1.0 raise, `2026-12-12-raise-floors-astro-7.4.14-electron-43.8.4.md`, was the last one escalated). Users who cannot upgrade pin the previous minor line, which the README names.
+
+Still the maintainer's decision (bucket 3): narrowing a supported range for any other reason, such as dropping old versions for convenience or because of an API break, and any major release.
+
+How it is applied: `AGENTS.md` ("Who decides what ships", "Releases", "Floor versus advisories") and `.github/triage.md`. The floor rises to the lowest release with no known advisory; affected ranges above the floor are documented, not encoded in the range.
