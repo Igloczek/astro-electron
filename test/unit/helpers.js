@@ -50,13 +50,16 @@ export async function loadIntegration() {
  * Runs `astro:config:setup` the way Astro does and returns every config
  * update the integration made.
  * @param {any} integration
- * @param {{ command?: string, vite?: any }} [options]
+ * @param {{ command?: string, vite?: any, build?: any }} [options]
  */
-export async function runSetup(integration, { command = "build", vite } = {}) {
+export async function runSetup(
+  integration,
+  { command = "build", vite, build = {} } = {},
+) {
   /** @type {any[]} */
   const updates = [];
   await integration.hooks["astro:config:setup"]({
-    config: { vite: vite ?? {}, root: new URL("file:///project/") },
+    config: { vite: vite ?? {}, build, root: new URL("file:///project/") },
     command,
     updateConfig: (/** @type {any} */ update) => {
       updates.push(update);

@@ -13,5 +13,18 @@ import "../../styles.css";
     <script>
       document.body.dataset.scriptRan = "yes";
     </script>
+    <script>
+      import { assetURL } from "../../scripts/asset-url.ts";
+
+      document.body.dataset.chunkAsset = assetURL;
+    </script>
+    <script>
+      // Small enough for Astro to inline into the page.
+      import large from "../../assets/large.svg?url";
+      import picture from "../../assets/inline-script.png";
+
+      document.body.dataset.inlineAsset = large;
+      document.body.dataset.inlineImage = picture.src;
+    </script>
   </body>
 </html>

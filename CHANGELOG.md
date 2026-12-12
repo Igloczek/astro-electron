@@ -4,6 +4,11 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+### Fixed
+
+- **Links to folders open in a built app.** A link such as `href="nested/"` or `href="/astro-electron/nested/"`, and a `<meta http-equiv="refresh">` redirect to a folder, failed because `file://` does not serve a folder's `index.html`. Links in `<a>`, `<area>` and redirect pages of the built HTML that point at a folder with an `index.html` now point at that file, keeping their query and hash. Their URLs, and `location.pathname` after following them, now end in `/index.html`. Links to other sites, `mailto:`, anchors and `build.format: "file"` page links are unchanged.
+- **Asset URLs in client scripts load in a built app.** An asset imported in a client `<script>` (`import url from "./photo.png?url"`, an image imported from `src`, a web worker) or the CSS of a dynamic `import()` pointed at the filesystem root when the script was emitted as its own file. Vite now resolves these URLs relative to the script. Scripts that resolve URLs this way are no longer inlined into the page. In client code, such URLs are now absolute `file://` URLs (`picture.src` was `/astro-electron/_astro/...`). This does not apply when the project sets `build.assetsPrefix`, its own `vite.experimental.renderBuiltUrl` or `vite.build.chunkImportMap`. With Astro's `experimental.incrementalBuild`, rebuild with `--force` after changing `vite.build.assetsInlineLimit`.
+
 ## 1.1.1 - 2026-12-12
 
 ### Fixed

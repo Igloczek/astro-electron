@@ -21,9 +21,26 @@ import "../styles.css";
     <Image id="asset-image" src={photo} alt="" width={4} />
     <p id="font">A</p>
     <a id="nested-link" href="/astro-electron/nested/">Nested</a>
+    <a id="folder-link" href="nested/">Nested (relative)</a>
+    <p id="dynamic">Dynamic</p>
     <p id="text">See https://example.com/publications and /public-ish words.</p>
     <script>
       document.body.dataset.scriptRan = "yes";
+    </script>
+    <script>
+      import { assetURL, imageURL } from "../scripts/asset-url.ts";
+
+      document.body.dataset.chunkAsset = assetURL;
+      document.body.dataset.chunkImage = imageURL;
+      const worker = new Worker(new URL("../scripts/worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.addEventListener("message", (event) => {
+        document.body.dataset.workerAsset = event.data;
+      });
+      import("../components/dynamic.ts").then(() => {
+        document.body.dataset.dynamicLoaded = "yes";
+      });
     </script>
   </body>
 </html>
