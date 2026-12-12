@@ -19,6 +19,7 @@
 // --astro/--electron, or ASTRO_VERSION/ELECTRON_VERSION, override either one. On Linux without a display, Electron runs under xvfb-run.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { realpathSync } from "node:fs";
 import {
   access,
   cp,
@@ -330,7 +331,12 @@ async function assertBuildOutput(dist, label, pages) {
   console.log(`${label}: ${total} URLs in the build output resolve: ${counts}`);
 }
 
-const work = await mkdtemp(path.join(tmpdir(), "astro-electron-e2e-"));
+// The long path: on Windows runners the temporary folder is an 8.3 short
+// path (RUNNER~1), which Vite resolves to the long one, so Astro no longer
+// matches a page's stylesheets to it and pages lose their <link> tags.
+const work = realpathSync.native(
+  await mkdtemp(path.join(tmpdir(), "astro-electron-e2e-")),
+);
 try {
   const nodeVersion = execFileSync("node", ["--version"], {
     encoding: "utf8",
