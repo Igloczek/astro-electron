@@ -67,8 +67,9 @@ the number on record once the release is deleted.
   says they are still testing the older one.
 - **A new stable release does not rebuild an open pull request's alpha.** It stays as is, so testers
   are not chased with builds nobody asked for. A fresh alpha (rebased on the latest stable, the next
-  `<n>`) is built only when the fix changes, a tester or the maintainer asks for one, or the
-  default branch fixed a regression the alpha still carries.
+  `<n>`) is built only when the fix changes, a tester or the maintainer asks for one, the default
+  branch fixed a regression the alpha still carries, or a reporter comment posted after a stable
+  that sorts above the alpha came out says they still run it ([pruning](pruning.md)).
 - **Confirmed:** the pull request merges (the code that merges is the code confirmed:
   [reported-fixes](reported-fixes.md)), the merge commit goes in the ledger (`oss_issue.ts item <N>
   commit original --sha <merge commit>`), and the stable release is cut at once; its alphas are

@@ -53,8 +53,8 @@ settle.
   without a `reporter-confirmed` original gets a nudge (`--why "closed without confirmation"`; the
   run reopens it with an honest reply); `unanswered`, `split-due`, `stale-promise` and `unannounced-prerelease` get a nudge
   with that word as `--why` (the run replies, splits, corrects the promise or announces the alpha, in one line);
-  `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping a build the
-  reporter says they still test; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
+  `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a superseded
+  alpha its reporter said they are still testing; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
   created.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues

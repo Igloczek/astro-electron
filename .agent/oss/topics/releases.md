@@ -59,8 +59,10 @@ short form. Whatever the project's tooling, these hold:
 - An external contributor's merged pull request gets its thank-you with the shipped version
   ([external-prs](external-prs.md)).
 - Run the pre-release prune ([pruning](pruning.md)) until `oss_issue.ts audit` lists no
-  `stale-prerelease` except a build its reporter says they still test; an issue whose announced build was deleted gets a nudge (`--why "build
-  removed"`), and its reply points to the build to use now.
+  `stale-prerelease` except a superseded alpha its reporter said they are still testing; an issue
+  whose announced build was deleted gets a nudge (`--why "build removed"`) only when no marked
+  comment posted after both that build's announcement and the reporter's latest comment saying
+  they still run it names the build to use now, and its reply points to that build.
 - Run `oss_issue.ts audit --since <release day>`. A `post-outside-workflow`, `final-without-gate`
   or `closed-without-gate` finding is a release failure: report it to `Chief of staff` at once,
   and nudge each issue so its run corrects it.
