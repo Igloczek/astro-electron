@@ -14,3 +14,5 @@ Why: issues kept being called fixed, and then the reporter came back again and a
 `publish.yml` picks the npm dist-tag from the tag with `scripts/release-channel.mjs` and refuses stable or beta tags that are not on `master`. The rule lives in `AGENTS.md` ("Fixes for reported issues wait for confirmation", "Releases"); the comment templates and the `awaiting-confirmation` label in `.github/triage.md` ("Verified fixes, alpha releases and confirmation").
 
 Amended the same day: a fix we can verify ourselves with a red-first test (or on a setup we have) skips the alpha and ships stable at once; the alpha path is for fixes we can't reproduce ([hotfix fast path](2026-12-13-hotfix-fast-path-when-verified.md)).
+
+Superseded in part the same day: alpha and beta builds were dropped; a bug we can't reproduce now gets a request for a minimal reproduction instead of an alpha ([no prerelease builds, reproduce first](2026-12-13-no-prerelease-builds-repro-first.md)). The rule against unverified claims stands.

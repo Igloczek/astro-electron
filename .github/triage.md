@@ -14,8 +14,8 @@ Its procedure applies; this file adds what is specific to astro-electron.
 - **Issue forms:** `.github/ISSUE_TEMPLATE/bug.yml` already asks for the versions, where it happens and
   a reproduction; ask only for the fields a reporter left empty or answered vaguely.
 - **Releases:** `gh release list -R Igloczek/astro-electron` and `npm view astro-electron versions`
-  (a version a user names may not exist). Tags are `X.Y.Z` (npm `latest`), `X.Y.Z-beta.N` (npm
-  `beta`) and `X.Y.Z-alpha.<issue>.<build>` (npm `alpha`), no `v`; see `npm view astro-electron dist-tags`.
+  (a version a user names may not exist). Tags are `X.Y.Z`, no `v`, published to npm `latest`; there
+  are no prerelease builds.
 - **Repository:** every writing `gh` command passes `-R Igloczek/astro-electron`, and `gh api`
   writes name `repos/Igloczek/astro-electron/...`.
 
@@ -50,9 +50,9 @@ a fixture case), then the fix.
 ## Labels
 
 `bug`, `enhancement`, `question`, `documentation`, `duplicate`, `invalid`, `wontfix`, plus
-`triaged` once handled, and `awaiting-confirmation` on an issue (and, for an alpha, its fix pull
-request) while we wait for the reporter to confirm an alpha or a verified stable release ("Verified
-fixes, alpha releases and confirmation").
+`triaged` once handled, `needs-repro` on an issue while we wait for a minimal reproduction, and
+`awaiting-confirmation` on an issue while we wait for the reporter to confirm a stable release that
+ships the fix ("Reported bugs: reproduction, fixes and confirmation").
 
 ## Scope
 
@@ -86,13 +86,11 @@ maintainer.
   a new or changed integration option, default, file layout, output or supported range is not
   proposed on GitHub or built before the council agrees.
 - **Shipping:** a build thread proves the change with a red-first test and `scripts/verify`, opens
-  a pull request and hands it to `Chief of staff`. A fix for a user-reported issue or pull request
-  takes one of two paths ("Verified fixes, alpha releases and confirmation" below): when a red-first
-  test reproduces the reported failure (or we verified it on a setup we have), it merges and ships at
-  once as a stable patch and the issue gets the "Fixed in X.Y.Z, verified by …" comment; when it
-  depends on a setup we can't reproduce, it ships only as an alpha from the unmerged branch and
-  merges after the reporter confirms it, then ships at once as a patch with a "Fixed in X.Y.Z"
-  comment. Everything else ships in the Wednesday weekly release. Issues close only after the stable
+  a pull request and hands it to `Chief of staff`. A fix for a user-reported bug is built only once
+  a red-first test reproduces the reported failure ("Reported bugs: reproduction, fixes and
+  confirmation" below); it merges and ships at once as a stable patch and the issue gets the "Fixed
+  in X.Y.Z, verified by …" comment. A bug we can't reproduce gets a reproduction request, not a
+  fix. Everything else ships in the Wednesday weekly release. Issues close only after the stable
   release that ships the fix. When the reporter (or another affected user) then confirms the release
   works, follow "Confirmed fixes and the star request" below.
 - **Follow-ups:** when a reporter confirms a release, reports it still fails, or supplies requested
@@ -104,51 +102,78 @@ maintainer.
   decision, in one or two lines (thread link, issue, result or question). No start messages.
   Settle the triage thread when nothing needs the maintainer.
 
-## Verified fixes, alpha releases and confirmation
+## Reported bugs: reproduction, fixes and confirmation
 
-No release (stable or beta) ships a fix for a specific user-reported issue or pull request until we
-are sure it fixes the reported problem (`AGENTS.md`, "Fixes for reported issues wait for
-confirmation"). Dependabot, internal refactors and work not tied to a user report keep the normal
-flow. The path depends only on whether we can reproduce the failure, never on urgency:
+We fix a user-reported bug only once we can reproduce it, and we never publish prerelease builds or
+builds of unmerged branches (`AGENTS.md`, "Reported bugs: reproduce first, then ship"). Dependabot,
+internal refactors and work not tied to a user report keep the normal flow. The path depends only on
+whether we can reproduce the failure, never on urgency:
 
-- **Verified (fast path).** A red-first test (unit test or fixture case) reproduces the reported
-  failure and passes with the fix, or we verified it on a setup we actually have. The pull request
-  merges once reviewed and green and ships at once as a stable patch, with no alpha. The issue gets
-  the "Fixed, verified" comment below and the `awaiting-confirmation` label, and stays open for the
-  reporter's confirmation.
-- **Unverified (alpha only).** The fix depends on an OS, Electron or Astro version, environment or
-  setup we can't reproduce. Only an alpha is published from the unmerged branch; no merge, no stable
-  and no beta until the reporter confirms. The issue gets the alpha request below.
+- **Reproduced (fast path).** A red-first test (unit test or fixture case) reproduces the reported
+  failure and passes with the fix. The pull request merges once reviewed and green and ships at once
+  as a stable patch. The issue gets the "Fixed, verified" comment below and the
+  `awaiting-confirmation` label, and stays open for the reporter's confirmation.
+- **Not reproduced.** When we can't reproduce it from the report (try the reporter's versions and
+  options in a temporary copy of the fixture first, see "Reproducing"), ask for a minimal
+  reproduction with the comment below and add the `needs-repro` label. Claim nothing and suggest no
+  untested fix. When the reproduction arrives and a test reproduces it, remove `needs-repro` and take
+  the fast path. If their reproduction still doesn't fail for us, say so in a new comment with what
+  we ran, and ask for what differs.
 
-- **Claims.** Without a test that reproduces the reporter's problem, or their confirmation, never
-  write that it is fixed: "This should fix it, but we couldn't verify it on your setup." A hard claim
-  is allowed only when a concrete test reproduces the problem and passes (or we verified it on a setup
-  we have), and the comment names that test (its file and test name) or setup. Either way the comment
-  asks the reporter to confirm and the issue stays open for their answer.
-- **Versions.** `X.Y.Z-alpha.<N>.<build>`: `X.Y.Z` is the version the fix would ship in, `N` the
-  issue (or pull request) number, `build` 1, 2, 3, … for each new alpha of that issue. Builds already
-  published: `npm view astro-electron versions --json | grep -- "-alpha\.<N>\."` and
-  `gh release list -R Igloczek/astro-electron --limit 100 | grep -- "-alpha\.<N>\."`. The build
-  thread publishes it ("Alpha release steps" in `AGENTS.md`); triage never publishes.
-- **Tracking.** The issue carries the `awaiting-confirmation` label while we wait (on the alpha path
-  its fix pull request too). Find every waiting item with
-  `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation` and
-  `gh pr list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the latest request
-  or reminder comment starts the 7-day wait.
-- **Confirmed** (the reporter or another affected user says it works on their setup): remove the
-  label. For an alpha, route the confirmation to `Chief of staff`, which has the pull request merged
-  and released; a confirmation of an alpha does not trigger the star request, their confirmation of
-  the stable release does. For a verified stable release, close the issue and follow "Confirmed fixes
-  and the star request".
-- **Still fails:** keep the label and route the details to the build thread. On the alpha path that
-  means a new build of the same issue and the next alpha request with the new version. After a
-  verified stable release it means our test missed something about their setup: the follow-up is
-  unverified (alpha only) unless a new red-first test captures the difference.
-- **No reply after about 7 days:** post the reminder below once. On the alpha path, then post nothing
-  more and leave the issue and pull request open with the label; the daily sweep lists it, and
-  `Chief of staff` escalates it to the maintainer. Never merge on the assumption that it works. After a verified
-  stable release, about 7 days after the reminder, close the issue with the no-reply close comment
-  below (no escalation: the test is the proof).
+- **Claims.** Never write that a reported bug is fixed, or "should" be fixed, without a concrete test
+  that reproduces the problem and passes with the fix in a published stable release. The comment
+  names that test (its file and test name), asks the reporter to confirm, and the issue stays open for
+  their answer.
+- **Tracking.** Find every waiting item with
+  `gh issue list -R Igloczek/astro-electron --label needs-repro` and
+  `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the latest
+  request or reminder comment starts the 7-day wait.
+- **Confirmed** (the reporter or another affected user says the stable release works on their setup):
+  remove `awaiting-confirmation`, close the issue and follow "Confirmed fixes and the star request".
+- **Still fails** after a release: our test missed something about their setup. Keep the issue open,
+  remove `awaiting-confirmation`, and either capture the difference in a new red-first test (fast
+  path again) or ask for a minimal reproduction (`needs-repro`).
+- **No reply after about 7 days:** post the matching reminder below once. About 7 days after that
+  reminder, close the issue with the matching close comment below. No escalation to the maintainer:
+  for a fix, the test is the proof; for a missing reproduction, there is nothing to act on.
+
+Reproduction request (a new comment; ask only for what the report lacks):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+Thanks for the report. We couldn't reproduce this yet with <what we tried, e.g. "astro 7.5.0 and
+electron 45.7.0 on Linux">, so we can't fix it safely. Could you share a minimal reproduction: a small
+repository (or a StackBlitz project) where it fails, with the exact commands you run, the full error
+output and the versions from `npm ls astro electron vite-plugin-electron astro-electron`? Once we can
+reproduce it, we'll add a test for it and ship the fix.
+```
+
+Reproduction reminder (once, about 7 days after the request with no reply):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+@<login> a friendly reminder: we still need a minimal reproduction (a small repository or a
+StackBlitz project) to look into this. We'll close it as not reproducible in about a week if we can't
+reproduce it by then, and reopen it as soon as you reply with one.
+```
+
+Not reproducible close (about 7 days after that reminder, then close the issue as not planned):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+Closing this as not reproducible for now, since we couldn't reproduce it without a minimal
+reproduction. If it still happens for you, reply here with a small repository (or a StackBlitz
+project) where it fails, and we'll reopen it.
+```
 
 Fixed, verified (a new comment once the stable release is published; replace the version, the test
 and the summary):
@@ -167,30 +192,7 @@ What changed: <one sentence in user language>. If it still fails, please reply w
 output and the versions from `npm ls astro electron astro-electron`.
 ```
 
-When we verified it on a setup we have instead of a test, name that setup ("verified on Windows 11
-with Electron 44.12.2") in place of the test.
-
-Alpha request (a new comment for each build; replace the version and the summary):
-
-```markdown
-<!-- triage-agent -->
-
-> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
-
-This should fix it, but we couldn't verify it on your setup. Please install the test build and let us
-know if it works:
-
-    npm install astro-electron@1.2.0-alpha.60.1
-
-What changed: <one sentence in user language>. If it still fails, please reply with the full error
-output and the versions from `npm ls astro electron astro-electron`. We'll merge and release the fix
-once you confirm it works.
-```
-
-An alpha is only for a fix we could not verify ourselves; when a test reproduces the problem, use the
-verified fast path and its comment instead.
-
-Reminder (once, about 7 days after the latest request with no reply):
+Fix reminder (once, about 7 days after the "Fixed, verified" comment with no reply):
 
 ```markdown
 <!-- triage-agent -->
@@ -198,12 +200,10 @@ Reminder (once, about 7 days after the latest request with no reply):
 > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
 
 @<login> a friendly reminder: when you have a moment, could you try
-`npm install astro-electron@1.2.0-alpha.60.1` and tell us whether it fixes the problem? We're keeping
-this open until we hear it works on your setup.
+`npm install astro-electron@1.2.0` and tell us whether it fixes the problem on your setup?
 ```
 
-After a verified stable release the reminder names `astro-electron@X.Y.Z` instead. Its no-reply close
-(about 7 days after that reminder, then close the issue):
+Fix no-reply close (about 7 days after that reminder, then close the issue):
 
 ```markdown
 <!-- triage-agent -->
@@ -231,9 +231,7 @@ confirmation:
 3. **When.** Only after their confirmation, and only in reply to their first confirmation that counts
    under 2 and 3 (if an agent already replied to that one, post nothing; routing per "Follow-ups"
    still applies). A bug fix counts once they confirm it on the released version that ships it, so
-   the order is: release, "Fixed in X.Y.Z" comment, their confirmation, then this reply. A
-   confirmation of an unreleased branch or an alpha build is a follow-up (route it as above) and does not
-   trigger the ask. A workaround or an answer counts as soon as they confirm it works. Never ask in the
+   the order is: release, "Fixed in X.Y.Z" comment, their confirmation, then this reply. A workaround or an answer counts as soon as they confirm it works. Never ask in the
    fix pull request, the release comment or the "Fixed in X.Y.Z" comment.
 4. **Check, with `LOGIN` set to their exact login.** Asked before, in any issue, pull request or
    discussion of this repository (each prints the comment URL if so):
