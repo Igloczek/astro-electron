@@ -50,7 +50,7 @@ channel has none. There are no betas: the default branch is only ever released a
 ## Announcing it
 
 Record it in the ledger (`item set original --status fix-in-build --version <version>`) and run
-`oss_issue.py nudge N --why "test build <version> is out"`: the issue workflow posts the request
+`oss_issue.ts nudge N --why "test build <version> is out"`: the issue workflow posts the request
 (template in [comments](../templates/comments.md)): the claims wording from [comms](comms.md), the
 version, the pre-release's own page, a link to the FAQ's [test build
 steps](../templates/FAQ.md) (`docs/FAQ.md#install-a-test-build`), and exactly what to test and
@@ -70,10 +70,10 @@ the number on record once the release is deleted.
   `<n>`) is built only when the fix changes, a tester or the maintainer asks for one, or the
   default branch fixed a regression the alpha still carries.
 - **Confirmed:** the pull request merges (the code that merges is the code confirmed:
-  [reported-fixes](reported-fixes.md)), the merge commit goes in the ledger (`oss_issue.py item <N>
+  [reported-fixes](reported-fixes.md)), the merge commit goes in the ledger (`oss_issue.ts item <N>
   commit original --sha <merge commit>`), and the stable release is cut at once; its alphas are
   pruned.
-- **Abandoned or closed fix:** the build nudges the pull request's workflow (`oss_issue.py nudge
+- **Abandoned or closed fix:** the build nudges the pull request's workflow (`oss_issue.ts nudge
   <PR> --why "fix dropped"`), whose reply tells testers to go back to the latest stable release
   (FAQ link); then the pull request is closed and its alphas are pruned.
 - The daily sweep lists every open alpha with its issue, version, the date it was announced and

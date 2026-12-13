@@ -5,19 +5,19 @@ one case an issue about one vacuum's map upload collected five separate problems
 "fixed in" comment; when the reporter confirmed the latest sub-fix on another vacuum, an agent
 posted the final comment, asked for a star and closed the issue, and reopened it 31 seconds later
 because the problem in the title was still unconfirmed. Prose rules did not stop it, so the rules
-below are enforced by a script: `.agent/oss/bin/oss_issue.py`.
+below are enforced by a script: `.agent/oss/bin/oss_issue.ts`.
 
 ## One issue = one problem
 
 The issue is about the problem its reporter opened it for. When a thread surfaces a distinct new
 bug (a regression, a different device's failure, a side finding), open a **separate issue** for it,
-linked both ways and crediting the reporter (the issue workflow does it with `oss_issue.py split`,
+linked both ways and crediting the reporter (the issue workflow does it with `oss_issue.ts split`,
 which marks the item moved and starts the new issue's ledger), and continue there. Never stack another fix and another "fixed in"
 comment onto the original issue.
 
 ## The ledger
 
-Every issue an agent works on has a ledger, created at triage (`oss_issue.py init N`) and stored in
+Every issue an agent works on has a ledger, created at triage (`oss_issue.ts init N`) and stored in
 the project's own repository on the ref `refs/oss-state/issues` (`.agent/state/issues/N.json`; a ref,
 not a branch, so writing it runs no CI). It records:
 
@@ -36,7 +36,7 @@ not a branch, so writing it runs no CI). It records:
 - **the owner**: the workflow run that writes to the issue now, every comment the gate posted, and
   **flags** (a refused gate, a reply the critic rejected) for the sweep.
 
-**Every agent touching the issue reads its ledger first** (`oss_issue.py show N`) and updates it
+**Every agent touching the issue reads its ledger first** (`oss_issue.ts show N`) and updates it
 as things happen: the fix in an alpha or release, the test that reproduces the reporter's case, the
 reporter's confirmation (the script checks the quote is in that comment and by that user).
 
@@ -51,7 +51,7 @@ posted body (and split issue) carries a per-run tag with the hash of its text, w
 to the ledger just before posting: a retried step finds its earlier post instead of posting again,
 and anything else under the run's tag (an agent using `gh`) is refused and flagged `post-mismatch`
 for the maintainer. A reopened issue's earlier close moves to `closedBefore`. Build threads, `Chief of staff` and the
-sweep update the ledger and send news with `oss_issue.py nudge N --why ...` ([issue program](../programs/issue.md));
+sweep update the ledger and send news with `oss_issue.ts nudge N --why ...` ([issue program](../programs/issue.md));
 they never post.
 
 ## The gate
@@ -96,7 +96,7 @@ release that broke a download path nobody tested is what this prevents.
 
 ## The sweep audits it
 
-The daily sweep runs `oss_issue.py audit` and reports every finding: issues closed or given a final
+The daily sweep runs `oss_issue.ts audit` and reports every finding: issues closed or given a final
 comment without a `reporter-confirmed` original, final wording or any marked comment that did not go
 through the gate, a closed ledger on an open issue (a reopen to handle) or the reverse, open issues
 without a ledger, every flag (gate refusals, replies no draft of which passed the critic), a user's

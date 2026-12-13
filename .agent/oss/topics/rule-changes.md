@@ -30,7 +30,7 @@ A `Chief of staff` that receives a new rule, correction or way of working sorts 
 
 ## Drift
 
-The daily sweep runs `python3 .agent/oss/bin/oss_check.py --upstream`. It reports a local edit
+The daily sweep runs `bun .agent/oss/bin/oss_check.ts --upstream`. It reports a local edit
 (the copy no longer matches its own hash), a copy behind upstream (another version is on
 `oss-autopilot`'s default branch), and config or `AGENTS.md` problems. The sweep reports drift to
 `Chief of staff`, which forwards it to the `oss-autopilot` `Chief of staff`; it never fixes the copy

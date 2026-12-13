@@ -51,17 +51,17 @@ short form. Whatever the project's tooling, these hold:
 
 ## After the release
 
-- Every issue the release fixes gets `oss_issue.py nudge N --why "released <tag>"`; its workflow
+- Every issue the release fixes gets `oss_issue.ts nudge N --why "released <tag>"`; its workflow
   posts the next comment in the order of [reported-fixes](reported-fixes.md), through the gate:
   after a confirmed alpha, the [final comment](final-comment.md) that closes it (`final`); after a
   fast-path or npm release, `fixed-in`. An issue the release should fix but nobody confirmed stays
   open, and a release containing a related commit is never by itself a reason to comment.
 - An external contributor's merged pull request gets its thank-you with the shipped version
   ([external-prs](external-prs.md)).
-- Run the pre-release prune ([pruning](pruning.md)) until `oss_issue.py audit` lists no
+- Run the pre-release prune ([pruning](pruning.md)) until `oss_issue.ts audit` lists no
   `stale-prerelease` except a build its reporter says they still test; an issue whose announced build was deleted gets a nudge (`--why "build
   removed"`), and its reply points to the build to use now.
-- Run `oss_issue.py audit --since <release day>`. A `post-outside-workflow`, `final-without-gate`
+- Run `oss_issue.ts audit --since <release day>`. A `post-outside-workflow`, `final-without-gate`
   or `closed-without-gate` finding is a release failure: report it to `Chief of staff` at once,
   and nudge each issue so its run corrects it.
 - Anything the project's release doc adds (for example a tracking issue for upstream reporters).

@@ -2,12 +2,12 @@
 
 Agents post on GitHub through the maintainer's account, so every reader must be able to tell an
 agent apart from the maintainer. Only the issue's workflow run posts, after a fresh critic approved
-the draft, and every comment goes through the gate script (`oss_issue.py post`, `fixed-in`,
+the draft, and every comment goes through the gate script (`oss_issue.ts post`, `fixed-in`,
 `final`, `close`; [issue-ledger](issue-ledger.md), [issue program](../programs/issue.md)). Wording
 for each kind of comment is in [templates/comments.md](../templates/comments.md).
 
 Reporters found the replies tiring: walls of text, the same install steps again and again,
-opinions that changed back and forth. So: **one short reply per burst of activity, only when it
+opinions that changed back and forth. So: **one short, considered reply only when it
 moves the issue, never repeating anything, and linking the FAQ for every routine step.**
 
 ## The marker
@@ -73,7 +73,7 @@ new comment, and only when new evidence changed the position.
 
 About 7 days after the comment that asked the reporter to act (an alpha, a released fix to confirm,
 a request for data or a reproduction) with no answer, the sweep nudges the issue's workflow
-(`oss_issue.py nudge N --why "reminder due"`), which posts one short reminder: what to try
+(`oss_issue.ts nudge N --why "reminder due"`), which posts one short reminder: what to try
 again (with its link) and exactly what to send back. One per alpha, release or request, never a
 second. After that the issue stays open and the daily sweep lists it with its age; what happens
 next is in [escalation](escalation.md). Silence never merges, closes or confirms anything. A user

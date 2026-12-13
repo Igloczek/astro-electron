@@ -18,7 +18,7 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
 
 - Every stable release and tag, and the release marked Latest.
 - The newest alpha of each open fix still waiting for its reporter.
-- An alpha no marked agent comment names yet: nudge its issue (`oss_issue.py nudge N`) so the
+- An alpha no marked agent comment names yet: nudge its issue (`oss_issue.ts nudge N`) so the
   workflow announces it first, and its number stays on record.
 - Numbers are never reused, whatever was deleted ([alphas](alphas.md)).
 

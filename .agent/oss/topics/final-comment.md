@@ -3,7 +3,7 @@
 Every issue we solve ends with one last marked comment. It is posted only after the reporter
 confirmed the fix works **and** the stable release that carries it is out. Nothing is posted after it, and it closes the issue as `completed`.
 
-It is posted **only** by `oss_issue.py final N --release <tag>` (`--no-release` for an answer or
+It is posted **only** by `oss_issue.ts final N --release <tag>` (`--no-release` for an answer or
 workaround), which refuses unless the ledger shows the original problem `reporter-confirmed` and a
 fresh reviewer agent finds nothing in the thread that contradicts it, and which generates the text
 below from the ledger ([issue-ledger](issue-ledger.md)). Never write it by hand.

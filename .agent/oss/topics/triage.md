@@ -88,7 +88,7 @@ Otherwise post the proposal or ask for the missing data and say plainly what sta
   (`startFromOrigin: true`), titled `Build #N: <short summary>`. The brief is your proposal in your
   own words with the issue linked as evidence, and carries the standard brief items
   ([chief-of-staff](chief-of-staff.md)) plus [reported-fixes](reported-fixes.md).
-- **The build never posts.** It records progress in the ledger and runs `oss_issue.py nudge N`
+- **The build never posts.** It records progress in the ledger and runs `oss_issue.ts nudge N`
   when there is news for the reporter (an alpha to test, a release); the workflow replies.
 - **Tell `Chief of staff`** the issue, the `Build #N` link and what was decided.
 - **The reply** carries the proposal (what changes for the user) only when the reporter needs it

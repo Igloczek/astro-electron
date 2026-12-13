@@ -9,7 +9,7 @@ settle.
    origin/<branch>:<path>`, or a fresh worktree), never from a possibly stale working tree:
    `.agent/oss.json`, the project's `AGENTS.md`, `{config.docs.triage}`, and the playbook topics this
    program links to.
-2. `python3 .agent/oss/bin/oss_check.py --upstream` (from that same revision). Any problem it reports
+2. `bun .agent/oss/bin/oss_check.ts --upstream` (from that same revision). Any problem it reports
    (local edit, behind upstream, config or `AGENTS.md` errors) goes into the report as drift
    ([rule-changes](../topics/rule-changes.md)). Never fix `.agent/oss/` by hand.
 3. Read the unsettled threads in this project (`thread_list`, `settled: false`) and their latest
@@ -25,13 +25,13 @@ settle.
   steered.
 - **Issue workflow runs** (`iglo.code workflow list --tag {config.repo} --json`): a paused or failed
   `oss-issue` run is resumed once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
-  and nudged again (`oss_issue.py nudge N`), so no outside comment is dropped. Runs that ended with
+  and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Runs that ended with
   nothing posted because the critic rejected every draft, or with a gate refusal, are listed in the
   report with their reasons (the audit below shows them too).
 - **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): each is
   merged, being fixed, waiting on its alpha's confirmation, waiting on a path decision, or has a
   running owner. A ready one is reviewed and merged now (checks finished green, council record for
-  an API change, `oss_check.py --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
+  an API change, `oss_check.ts --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
   A tester's request for a fresh alpha is fulfilled.
 - **Unreleased changes.** Merged commits on the default branch since the latest stable tag
   (`git log <tag>..origin/<branch>`): any user-facing one with no release and nothing in progress to
@@ -40,7 +40,7 @@ settle.
 - **Fixes waiting for a user.** Open issues labelled `awaiting-confirmation`, every open alpha
   (alpha path or fast-path/npm release), and every ledger whose original problem is not yet
   `reporter-confirmed`. For each: issue, path, version, days since the comment that
-  asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.py nudge N --why
+  asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.ts nudge N --why
   "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: report it for the maintainer
   once ([escalation](../topics/escalation.md)). For npm, also `needs-repro` issues the same way.
 - **Confirmations nobody acted on.** A reporter's confirmation, data or failure report that no thread
@@ -48,7 +48,7 @@ settle.
   next test build).
 - **Issues for the maintainer.** Open `wontfix` issues and issues nothing can move further, listed
   once each as [escalation](../topics/escalation.md) says.
-- **Ledger audit.** `python3 .agent/oss/bin/oss_issue.py audit`: every finding goes into the report
+- **Ledger audit.** `bun .agent/oss/bin/oss_issue.ts audit`: every finding goes into the report
   and gets acted on ([issue-ledger](../topics/issue-ledger.md)): an issue closed or final-commented
   without a `reporter-confirmed` original gets a nudge (`--why "closed without confirmation"`; the
   run reopens it with an honest reply); `unanswered`, `split-due`, `stale-promise` and `unannounced-prerelease` get a nudge
@@ -65,7 +65,7 @@ settle.
   likely cause can be reproduced locally gets a build instead of more waiting.
 - **Dependabot pull requests**, as [external-prs](../topics/external-prs.md) says (the issue
   workflow skips bots).
-- **FAQ.** `python3 .agent/oss/bin/oss_faq.py --check`; a stale `docs/FAQ.md` is regenerated in a
+- **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in a
   small pull request. A question replies keep answering by hand is a FAQ gap: add it to
   `.agent/oss.json` (`faq.extra`) or report it upstream ([rule-changes](../topics/rule-changes.md)).
 - **Pruning** ([pruning](../topics/pruning.md)): `{config.prune}` dry run, read it, then delete.
