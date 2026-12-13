@@ -12,4 +12,4 @@ The style (examples: 0.6.1, 0.6.2, 1.0.0):
 
 Why: the notes are read by users on GitHub and in release notifications; short plain notes match the rest of the project's history, and a link to the tag keeps showing that release's changelog after `master` moves on.
 
-The rule lives in `AGENTS.md`, Releases, step 4.
+The style lives in `RELEASING.md` ("Release notes"); the shared playbook's [releases](../oss/topics/releases.md) defers to the project's release doc for it.

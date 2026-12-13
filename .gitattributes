@@ -1,1 +1,3 @@
 .agent/memory-vectors/** binary -diff
+.agent/oss/** linguist-vendored -text
+docs/FAQ.md linguist-generated -text

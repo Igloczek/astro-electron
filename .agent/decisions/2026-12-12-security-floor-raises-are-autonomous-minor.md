@@ -6,4 +6,4 @@ Why: the maintainer does not want to be asked about routine security floor raise
 
 Still the maintainer's decision (bucket 3): narrowing a supported range for any other reason, such as dropping old versions for convenience or because of an API break, and any major release.
 
-How it is applied: `AGENTS.md` ("Who decides what ships", "Releases", "Floor versus advisories") and `.github/triage.md`. The floor rises to the lowest release with no known advisory; affected ranges above the floor are documented, not encoded in the range.
+How it is applied: the shared playbook's [security](../oss/topics/security.md) ("Floor versus advisories") and [npm channel](../oss/channels/npm.md) (minor for a raised floor). The floor rises to the lowest release with no known advisory; affected ranges above the floor are documented in the README and `.agent/knowledge/supported-version-ranges.md`, not encoded in the range.

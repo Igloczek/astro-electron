@@ -11,4 +11,4 @@ Decision (maintainer, 2026-12-13), replacing the Wednesday weekly release and am
 
 Why: a merged change sitting until Wednesday helps nobody when updating costs users only an install. The star ask belongs with the concrete result (the release with the fix is live) and must stay the last word in the thread, not trail a confirmation as a separate thank-you.
 
-The rule lives in `AGENTS.md` ("Chief of staff", "Communication on GitHub", "Reported bugs: reproduce first, then ship", "Releases"); the flow and templates in `.github/triage.md` ("Reported bugs: reproduction, fixes and confirmation", "The final comment and the star request").
+Since the [playbook adoption](2026-12-13-adopt-oss-autopilot-playbook.md) the rules live in the shared playbook ([releases](../oss/topics/releases.md), [final-comment](../oss/topics/final-comment.md)). The playbook times the star ask differently: see that note.

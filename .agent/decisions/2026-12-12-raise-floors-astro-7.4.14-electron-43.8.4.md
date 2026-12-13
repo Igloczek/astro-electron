@@ -9,6 +9,6 @@ Why: the 1.0.0 floors (`2026-12-11-raise-floors-astro-7.4.7-electron-42.11.16.md
 
 Not excluded by the floor (a `>=` range cannot): Electron 44.0.0–44.9.x (GHSA-296p-m29w-w257, GHSA-5q23-9fhh-mfv4 high for 44.6–44.9, and older 44.x advisories, fixed in 44.10.0) and 45.0.x (fixed in 45.1.0). The README and `supported-version-ranges.md` tell users to stay on the latest patch of their line.
 
-The 1.0.0 raise had missed the Electron advisories because the sweep read only this repository's Dependabot alerts and `npm audit`; since then the sweep also reads the upstream repositories' published advisories (`AGENTS.md`, "Floor versus advisories").
+The 1.0.0 raise had missed the Electron advisories because the sweep read only this repository's Dependabot alerts and `npm audit`; since then the sweep also reads the upstream repositories' published advisories (now the shared playbook's [security](../oss/topics/security.md), "Floor versus advisories").
 
 Why a minor and not a major: the maintainer decided that security-only floor raises ship as minor releases (`2026-12-12-security-floor-raises-are-autonomous-minor.md`). This raise was the last one escalated; it was pending in `Chief of staff` before that rule.

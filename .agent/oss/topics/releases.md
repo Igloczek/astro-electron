@@ -1,0 +1,62 @@
+# Releases
+
+## When a release ships
+
+There is no release cadence and no scheduled release.
+
+- **A stable release ships right after a fix is confirmed.** Confirmed means the reporter confirmed
+  it on its alpha, or, where there is no alpha (the `npm` channel, or a hotfix we proved:
+  [reported-fixes](reported-fixes.md)), our red-first repro test passes. Then the pull request
+  merges, its merge commit is recorded in the issue's ledger (`item <N> commit original --sha`: the
+  gate names a release only if it contains that commit), and the release is cut at once, by the
+  thread that merged it or a release thread `Chief of staff` launches.
+- **Every other merged change users get ships the same way**, right after it merges: our own fixes,
+  features, docs users read with the package, a raised floor, dependency changes users receive.
+- **Changes users don't get need no release of their own** (CI, tooling, tests, dev dependencies,
+  repository-only docs, invisible refactors). They ride along with the next release.
+- **Hold only for work already in progress.** When work on another issue is already in progress and
+  can ship in the same release (a pull request being built or reviewed now that can merge right
+  away), the confirmed or merged change waits for it and both ship together. Never hold for work
+  that hasn't started, nor for an alpha that waits for a user's answer. `Chief of staff` decides a
+  hold; the daily sweep flags every merged user-facing change with no release and nothing in
+  progress to join, and has it released.
+- **No betas.** The default branch is only ever released as stable; never publish a beta or other
+  pre-release of it. The only pre-releases are alphas ([alphas](alphas.md)), on channels that have
+  them. Leftover betas are pruned ([pruning](pruning.md)).
+
+## Version
+
+The channel profile gives the numbering. A major version is always the maintainer's call
+([autonomy](autonomy.md), bucket 3). Every release hand-off states the bump and why.
+
+## Mechanics
+
+The project's own release steps are in `{config.release.doc}`; `{config.release.command}` is the
+short form. Whatever the project's tooling, these hold:
+
+- A release commit sets the version and adds the `CHANGELOG.md` section in user language
+  (`Added` / `Changed` / `Fixed`, crediting reporters and contributors), and passes the full
+  `{config.verify}` and the regression guard `{config.guard}` (real-path tests, changed code
+  covered: [issue-ledger](issue-ledger.md)) before it or its tag is pushed.
+- Check the tag is free (`git ls-remote --tags origin <tag>`): `gh release create` on an existing
+  tag publishes that old commit and no release run follows. Push the tag by name, never `--tags`.
+- **Never move or reuse a pushed tag**, and never reuse a version. Stable tags and releases are
+  never deleted. If a stable release run fails, fix it on the default branch and release the next
+  patch.
+- **Release notes** are short and in user language: what changed for users, no internal jargon, no
+  agent process. Generated notes (a pull request list) are never left in place. Match the style of
+  the project's last hand-written releases; the project's release doc may fix it.
+- **Done** is defined by the channel profile (the published version is visible where users get it,
+  marked Latest where that applies) plus a green default-branch CI after the release. Check it.
+
+## After the release
+
+- Every issue the release fixes gets `oss_issue.py nudge N --why "released <tag>"`; its workflow
+  posts the next comment in the order of [reported-fixes](reported-fixes.md), through the gate:
+  after a confirmed alpha, the [final comment](final-comment.md) that closes it (`final`); after a
+  fast-path or npm release, `fixed-in`. An issue the release should fix but nobody confirmed stays
+  open, and a release containing a related commit is never by itself a reason to comment.
+- An external contributor's merged pull request gets its thank-you with the shipped version
+  ([external-prs](external-prs.md)).
+- Run the pre-release prune ([pruning](pruning.md)).
+- Anything the project's release doc adds (for example a tracking issue for upstream reporters).
