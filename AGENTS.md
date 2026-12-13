@@ -37,8 +37,9 @@ Everything else is a maintainer decision ("Who decides what ships").
 - `test/oldest-supported.json`: the oldest Astro and Electron versions CI tests (the floors of the peer ranges).
 - `scripts/integration.mjs`: packs the package, installs it into a temporary copy of the fixture with the requested versions, runs `astro build` + Electron and `astro dev` + Electron (under `xvfb-run` without a display) and checks the results.
 - `scripts/verify`: the single verification entrypoint, used by CI and the publish workflow.
+- `scripts/release-channel.mjs`: validates a release tag and maps it to its npm dist-tag (`latest`, `beta`, `alpha`) for `publish.yml`.
 - `.agent/`: project memory (see "Project memory").
-- `.github/workflows/`: `ci.yml` (static checks plus the oldest/newest fixture matrix), `codeql.yml`, and `publish.yml` (npm trusted publishing from an `X.Y.Z` tag).
+- `.github/workflows/`: `ci.yml` (static checks plus the oldest/newest fixture matrix), `codeql.yml`, and `publish.yml` (npm trusted publishing from an `X.Y.Z`, `X.Y.Z-beta.N` or `X.Y.Z-alpha.<issue>.<build>` tag).
 
 ## Local checks
 
@@ -62,7 +63,8 @@ Every push must be green locally first: run the full `scripts/verify` on the exa
 - Behaviour that depends on Astro, Electron or vite-plugin-electron needs coverage in the fixture, not only in unit tests: the unit tests use a fake vite-plugin-electron.
 - Keep test files independent: no shared temporary paths or global state across files.
 - Update `CHANGELOG.md` (`Unreleased`) with every user-visible change, and the README when the public API or setup changes.
-- Releases are tagged `X.Y.Z` without a `v` prefix, matching `package.json`'s version.
+- Releases are tagged `X.Y.Z` (or `X.Y.Z-beta.N`, `X.Y.Z-alpha.<issue>.<build>`) without a `v` prefix, matching `package.json`'s version.
+- A pull request for a user-reported issue or pull request is merged only after the reporter confirmed its alpha ("Fixes for reported issues wait for confirmation").
 
 ## Chief of staff
 
@@ -70,7 +72,7 @@ A standing pinned thread titled `Chief of staff` owns day-to-day delivery for th
 
 The machinery around it (scheduled and webhook tasks in this project):
 
-- **`Chief of staff (daily sweep)`**, daily at 09:30: open issues and pull requests, `master` CI, threads still running, the upstream watch, security alerts and the supported floor ("Dependencies, security and upstream"), and notes missing from project memory ("Project memory").
+- **`Chief of staff (daily sweep)`**, daily at 09:30: open issues and pull requests (with every `awaiting-confirmation` item, its alpha, and whether a reminder or an escalation is due: "Fixes for reported issues wait for confirmation"), `master` CI, threads still running, the upstream watch, security alerts and the supported floor ("Dependencies, security and upstream"), and notes missing from project memory ("Project memory").
 - **`Issue triage (GitHub webhook)`**: one `Triage #N` thread per issue event, following the issue triage agent's procedure and [`.github/triage.md`](.github/triage.md).
 - **`PR review (GitHub webhook)`**: one `PR #N` thread per pull request opened by anyone but the maintainer, Dependabot included.
 - **`Weekly maintenance + release (Wednesday)`**, Wednesdays at 10:00: a refactor round over what merged that week and nearby debt (non-breaking, test-first, no API change without a council) and over stale project notes ("Project memory"), dependency bumps, a security audit, the upstream review, then the weekly release ("Releases").
@@ -78,7 +80,7 @@ The machinery around it (scheduled and webhook tasks in this project):
 Rules:
 
 - **`Chief of staff` delegates every hands-on task.** It writes no code or docs (not even `AGENTS.md`), does no release work, posts no GitHub comments, fixes no CI and runs no investigation or council itself. Each such task runs in its own top-level worktree thread (`thread_launch`) or a scheduled task, never as a `delegate_task` child of `Chief of staff`: stopping that thread kills its children. Every brief includes the report-in step below.
-- **What `Chief of staff` keeps:** reading threads, pull requests, CI and issues; deciding; briefing and steering threads; reviewing hand-offs and each pull request's design and diff; merging a reviewed pull request whose checks pass; settling threads; talking to the maintainer and to the sister project's `Chief of staff`.
+- **What `Chief of staff` keeps:** reading threads, pull requests, CI and issues; deciding; briefing and steering threads; reviewing hand-offs and each pull request's design and diff; merging a reviewed pull request whose checks pass (and, for a user-reported issue, whose alpha the reporter confirmed); settling threads; talking to the maintainer and to the sister project's `Chief of staff`.
 - **Every thread reports in only when it matters.** Each `Triage #N`, `PR #N`, build, worker and sweep thread messages `Chief of staff` (`t3_thread_send`) only when it is finished, blocked, failed or needs a decision, in one or two lines: thread link, issue or pull request, result or question (and the council record for an API change). No start messages, acknowledgements or chatter.
 - **`Chief of staff` follows threads without polling.** It keeps `t3_thread_wait` on the threads it follows so their end wakes it, and acts on what it sees: steers drift from these rules (including an API change without a council), stops duplicated work, merges what is ready, revives a failed thread. Before launching any work it reads the current threads.
 - **Check in on long builds.** A build still running after about 30–35 minutes gets read and steered, or stopped when the work is wasted, instead of waited on.
@@ -123,7 +125,7 @@ The public API is everything a user's project writes or depends on: the integrat
 
 ## Who decides what ships
 
-1. **Agents decide, merge and ship (~99% of work).** Bug fixes, docs, dependency bumps that are safe drop-ins, internal refactors and non-disruptive refinements, proven by red-first tests and `scripts/verify` on the exact head.
+1. **Agents decide, merge and ship (~99% of work).** Bug fixes (for a user-reported issue, once the reporter confirmed the alpha: "Fixes for reported issues wait for confirmation"), docs, dependency bumps that are safe drop-ins, internal refactors and non-disruptive refinements, proven by red-first tests and `scripts/verify` on the exact head.
 2. **Agents decide after a council.** New or changed API ("API changes go through a council") that is additive and non-breaking.
 3. **The maintainer decides (~1%).** Build or propose it, then stop and ask, when a change is breaking, drastically changes UX, risks quality, needs a major version, narrows a supported Astro / Electron / `vite-plugin-electron` range existing users rely on for any reason other than security (dropping old versions for convenience, an API break), or is an API question the council could not settle.
 
@@ -145,9 +147,19 @@ The public API is everything a user's project writes or depends on: the integrat
 
 - **Notify, don't rewrite.** GitHub notifies new comments, not edits. News (a release, a request to test, closing) and any update after someone replied goes in a new comment; never edit a posted comment to add news.
 - **Lead the communication.** Every comment states a concrete result and the next step: what shipped (version), the exact command or config to try, and what to send back. No "an agent is working on it" or "will update when released": if nothing concrete has happened yet, post nothing. The one exception is the thank-you after a confirmed solution below.
-- **Ask for a star once, after a confirmed solution.** When we have solved someone's problem (a released bug fix, an answered question or a working workaround) and they confirm it works, the reply thanks them and, if they have not starred the repository and were never asked before, asks in one short, polite sentence for a ⭐ if the project helped. At most once per person, only after they confirm our fix, answer or workaround solved it (never in the fix pull request or the "Fixed in X.Y.Z" comment), never to the maintainer or a bot, never as a condition for help, and no follow-ups. If they already starred it, just thank them. The procedure and the exact checks are in [`.github/triage.md`](.github/triage.md) ("Confirmed fixes and the star request"). Why: the project is free, and stars are the most visible public sign of its quality and of its support.
+- **Claim only what is verified.** Without a test that reproduces the reporter's problem, or the reporter's confirmation, we never say it is fixed. Write instead: "This should fix it, but we couldn't verify it on your setup. Please install `astro-electron@1.2.0-alpha.60.1` and let us know if it works." A hard claim ("this fixes it") is allowed only when a concrete test reproduces the problem and passes, and the comment names that test. The issue or pull request stays open until the reporter confirms.
+- **Ask for a star once, after a confirmed solution.** When we have solved someone's problem (a bug fix in the confirmed stable release, an answered question or a working workaround) and they confirm it works, the reply thanks them and, if they have not starred the repository and were never asked before, asks in one short, polite sentence for a ⭐ if the project helped. At most once per person, only after they confirm our fix, answer or workaround solved it (never in the fix pull request, an alpha request, a reply to an alpha confirmation, or the "Fixed in X.Y.Z" comment), never to the maintainer or a bot, never as a condition for help, and no follow-ups. If they already starred it, just thank them. The procedure and the exact checks are in [`.github/triage.md`](.github/triage.md) ("Confirmed fixes and the star request"). Why: the project is free, and stars are the most visible public sign of its quality and of its support.
 - **Never merge an external pull request silently.** Post a marked comment thanking the contributor, saying what happened and the version it ships in.
 - Pull request descriptions stay short; hand-offs, reviews and escalations go to `Chief of staff`, not GitHub.
+
+## Fixes for reported issues wait for confirmation
+
+Issues kept getting "fixed" and then reopened by a reporter who still had the problem. So a fix for a specific user-reported issue or pull request is proven on the reporter's setup before it merges.
+
+- **Alpha first.** The fix branch's pull request gets an alpha release built straight from the unmerged branch ("Alpha release steps"), and the issue gets a marked comment in the "Claim only what is verified" style asking the reporter to install it. The issue and the pull request get the `awaiting-confirmation` label.
+- **Merge only after confirmation.** The pull request is not merged until the reporter (or another user with the same problem) confirms the alpha fixes it. A report that it still fails means a new build on the same branch (`.2`, `.3`, …) and a new request. Once confirmed: set the stable version back on the branch, merge, ship the fix through the normal path (a stable patch at once, or a beta first when useful), post "Fixed in X.Y.Z", close the issue, and then the star request applies.
+- **No answer.** After about 7 days without a reply, post one polite reminder (template in [`.github/triage.md`](.github/triage.md)). After that, leave it open: the daily sweep lists it and `Chief of staff` escalates it to the maintainer. Never merge on the assumption that it works.
+- **Not affected:** Dependabot, internal refactors, and anything not tied to a user-reported issue keep the normal flow (merge when reviewed and green, ship stable).
 
 ## No red CI
 
@@ -157,16 +169,26 @@ The public API is everything a user's project writes or depends on: the integrat
 
 This is an npm library: updating costs users nothing beyond an install, so fixes ship as soon as they are ready.
 
-- **User-facing bug fixes ship at once.** A merged fix for a bug a user reported, or one that breaks users, is released right away as a patch. The issue gets a new marked comment with the version, `npm install astro-electron@X.Y.Z`, and what to report back if it still fails.
+- **Channels.** npm `alpha` (`X.Y.Z-alpha.<issue>.<build>`): an unmerged fix for one user-reported issue or pull request, for the reporter to confirm ("Fixes for reported issues wait for confirmation"). npm `beta` (`X.Y.Z-beta.N`): only what is already on `master` and known to work, when a wider test before stable is useful. npm `latest` (`X.Y.Z`): stable releases, as below. `publish.yml` picks the dist-tag from the tag (`scripts/release-channel.mjs`), and refuses a stable or beta tag that is not on `master`.
+- **User-facing bug fixes ship at once.** A merged fix for a bug a user reported (merged after the reporter confirmed its alpha), or one that breaks users, is released right away as a patch. The issue gets a new marked comment with the version, `npm install astro-electron@X.Y.Z`, and what to report back if it still fails.
 - **Security-only floor raises ship at once as a minor release,** decided by agents ("Floor versus advisories"), with a one-line note to `Chief of staff` afterwards.
 - **Everything else ships in the Wednesday weekly release:** dependency bumps, refactors, features and docs. Minor when it contains a feature or a security-only floor raise, patch otherwise. Major only with the maintainer's approval (bucket 3). No release when nothing merged.
 - **Release steps:**
   1. One commit that turns `CHANGELOG.md`'s `Unreleased` section into `## X.Y.Z - YYYY-MM-DD` and sets the `package.json` `version`.
   2. `scripts/verify` on that commit, then push it to `master`.
-  3. Tag `X.Y.Z` (no `v`: `publish.yml` rejects anything else) and push the tag by name (`git push origin X.Y.Z`, never `--tags`).
+  3. Tag `X.Y.Z` (no `v`: `publish.yml` rejects it) and push the tag by name (`git push origin X.Y.Z`, never `--tags`).
   4. `gh release create X.Y.Z -R Igloczek/astro-electron` with short notes in user language, in the style of 0.6.2 and 1.0.0: an optional one-line lead ending in a colon, plain `- ` bullets saying what changed for the user (upgrade advice for a breaking release is a bullet too), then `See [CHANGELOG.md](https://github.com/Igloczek/astro-electron/blob/X.Y.Z/CHANGELOG.md).` linking the tag, without an anchor. No bold, no headings. A single small change gets one plain sentence, as in 0.6.1.
   5. The tag runs `.github/workflows/publish.yml`, which publishes with npm trusted publishing.
   6. Done means `npm view astro-electron version` shows `X.Y.Z` and `master` CI is green.
+- **Alpha release steps** (on the fix branch, never on `master`):
+  1. `X.Y.Z` is the version the fix would ship in (normally the next patch or minor), `N` the issue or pull request number, and the build starts at 1 and counts up for each new alpha of that issue: `1.2.0-alpha.60.1`, `1.2.0-alpha.60.2`, … (dots, so `.10` sorts after `.2`). `npm view astro-electron versions --json` shows the builds already published. The branch must contain the current `publish.yml`: the tag runs the workflow file of the tagged commit.
+  2. One commit on the fix branch that sets the `package.json` `version` to the alpha version (`CHANGELOG.md` stays in `Unreleased`).
+  3. `scripts/verify` on that commit, clean tree, then push the branch.
+  4. Tag it and push the tag by name: `git tag 1.2.0-alpha.60.1 && git push origin 1.2.0-alpha.60.1`. `publish.yml` runs the full checks and publishes with `npm publish --tag alpha`, so `latest` is untouched.
+  5. `gh release create 1.2.0-alpha.60.1 -R Igloczek/astro-electron --prerelease --verify-tag --title 1.2.0-alpha.60.1 --notes "..."`, with one plain sentence: the fix and the issue it is for.
+  6. Done means `npm view astro-electron dist-tags` shows the alpha under `alpha` and `latest` unchanged. Then post the alpha request on the issue (template in [`.github/triage.md`](.github/triage.md)) and add the `awaiting-confirmation` label to the issue and the pull request.
+  7. Before the final merge, a commit sets `package.json`'s `version` back to the released version on `master`; the normal release steps then set the stable version.
+- **Beta releases** follow the release steps from `master` with `X.Y.Z-beta.N` (`N` from 1), no `CHANGELOG.md` section, and `gh release create ... --prerelease`.
 - **Close fixed issues only after the release that ships the fix,** with a new marked "Fixed in X.Y.Z" comment (what was verified, and that replying with a problem on that version reopens it). Never close an issue silently.
 
 ## Dependencies, security and upstream

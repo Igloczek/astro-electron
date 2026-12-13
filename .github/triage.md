@@ -14,7 +14,8 @@ Its procedure applies; this file adds what is specific to astro-electron.
 - **Issue forms:** `.github/ISSUE_TEMPLATE/bug.yml` already asks for the versions, where it happens and
   a reproduction; ask only for the fields a reporter left empty or answered vaguely.
 - **Releases:** `gh release list -R Igloczek/astro-electron` and `npm view astro-electron versions`
-  (a version a user names may not exist). Tags are `X.Y.Z`, no `v`.
+  (a version a user names may not exist). Tags are `X.Y.Z` (npm `latest`), `X.Y.Z-beta.N` (npm
+  `beta`) and `X.Y.Z-alpha.<issue>.<build>` (npm `alpha`), no `v`; see `npm view astro-electron dist-tags`.
 - **Repository:** every writing `gh` command passes `-R Igloczek/astro-electron`, and `gh api`
   writes name `repos/Igloczek/astro-electron/...`.
 
@@ -49,7 +50,8 @@ a fixture case), then the fix.
 ## Labels
 
 `bug`, `enhancement`, `question`, `documentation`, `duplicate`, `invalid`, `wontfix`, plus
-`triaged` once handled.
+`triaged` once handled, and `awaiting-confirmation` on an issue and its fix pull request while an
+alpha waits for the reporter ("Alpha releases and confirmation").
 
 ## Scope
 
@@ -83,12 +85,14 @@ maintainer.
   a new or changed integration option, default, file layout, output or supported range is not
   proposed on GitHub or built before the council agrees.
 - **Shipping:** a build thread proves the change with a red-first test and `scripts/verify`, opens
-  a pull request and hands it to `Chief of staff`. A fix for a bug a user reported ships at once as
-  a patch release; the issue then gets a new marked comment with the version,
-  `npm install astro-electron@X.Y.Z` and what to report back. Everything else ships in the
-  Wednesday weekly release. Issues close only after the release that ships the fix, with a new
-  marked "Fixed in X.Y.Z" comment. When the reporter (or another affected user) then confirms the
-  release works, follow "Confirmed fixes and the star request" below.
+  a pull request and hands it to `Chief of staff`. A fix for a user-reported issue or pull request
+  first ships as an alpha from the unmerged branch and waits for the reporter's confirmation
+  ("Alpha releases and confirmation" below). Once confirmed, it merges and ships at once as a patch
+  release; the issue then gets a new marked "Fixed in X.Y.Z" comment with
+  `npm install astro-electron@X.Y.Z` and what to report back, and closes. Everything else ships in
+  the Wednesday weekly release. Issues close only after the stable release that ships the fix. When
+  the reporter (or another affected user) then confirms the release works, follow "Confirmed fixes
+  and the star request" below.
 - **Follow-ups:** when a reporter confirms a release, reports it still fails, or supplies requested
   data, route the verified facts (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff`.
@@ -98,9 +102,71 @@ maintainer.
   decision, in one or two lines (thread link, issue, result or question). No start messages.
   Settle the triage thread when nothing needs the maintainer.
 
+## Alpha releases and confirmation
+
+A fix for a specific user-reported issue or pull request is not "fixed" until the reporter says so
+(`AGENTS.md`, "Fixes for reported issues wait for confirmation"). Dependabot, internal refactors and
+work not tied to a user report keep the normal flow.
+
+- **Claims.** Without a test that reproduces the reporter's problem, or their confirmation, never
+  write that it is fixed: "This should fix it, but we couldn't verify it on your setup." A hard claim
+  is allowed only when a concrete test reproduces the problem and passes, and the comment names that
+  test (its file and test name). Either way the issue stays open until the reporter confirms.
+- **Versions.** `X.Y.Z-alpha.<N>.<build>`: `X.Y.Z` is the version the fix would ship in, `N` the
+  issue (or pull request) number, `build` 1, 2, 3, … for each new alpha of that issue. Builds already
+  published: `npm view astro-electron versions --json | grep -- "-alpha\.<N>\."` and
+  `gh release list -R Igloczek/astro-electron --limit 100 | grep -- "-alpha\.<N>\."`. The build
+  thread publishes it ("Alpha release steps" in `AGENTS.md`); triage never publishes.
+- **Tracking.** The issue and the fix pull request carry the `awaiting-confirmation` label while an
+  alpha waits. Find every waiting item with
+  `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation` and
+  `gh pr list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the latest alpha
+  request or reminder comment starts the 7-day wait.
+- **Confirmed** (the reporter or another affected user says the alpha works on their setup): remove
+  the label and route the confirmation to `Chief of staff`, which has the pull request merged and
+  released. A confirmation of an alpha does not trigger the star request; their confirmation of the
+  stable release does.
+- **Still fails:** keep the label, route the details to the build thread for a new build of the same
+  issue, and post the next alpha request with the new version.
+- **No reply after about 7 days:** post the reminder below once. After that post nothing more and
+  leave the issue and pull request open with the label; the daily sweep lists it and `Chief of staff`
+  escalates it to the maintainer. Never merge on the assumption that it works.
+
+Alpha request (a new comment for each build; replace the version and the summary):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+This should fix it, but we couldn't verify it on your setup. Please install the test build and let us
+know if it works:
+
+    npm install astro-electron@1.2.0-alpha.60.1
+
+What changed: <one sentence in user language>. If it still fails, please reply with the full error
+output and the versions from `npm ls astro electron astro-electron`. We'll merge and release the fix
+once you confirm it works.
+```
+
+When a concrete test reproduces the problem, the first sentence may instead say "This fixes the
+problem reproduced by `<test file>` ("<test name>"), but we couldn't verify it on your setup."
+
+Reminder (once, about 7 days after the latest request with no reply):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+@<login> a friendly reminder: when you have a moment, could you try
+`npm install astro-electron@1.2.0-alpha.60.1` and tell us whether it fixes the problem? We're keeping
+this open until we hear it works on your setup.
+```
+
 ## Confirmed fixes and the star request
 
-When we have solved someone's problem (a bug fix in a released version, an answered question or a
+When we have solved someone's problem (a bug fix in a stable release, an answered question or a
 working workaround) and they confirm it works ("works now", "thanks, all good"), reply once to that
 confirmation:
 
@@ -115,7 +181,7 @@ confirmation:
    under 2 and 3 (if an agent already replied to that one, post nothing; routing per "Follow-ups"
    still applies). A bug fix counts once they confirm it on the released version that ships it, so
    the order is: release, "Fixed in X.Y.Z" comment, their confirmation, then this reply. A
-   confirmation of an unreleased branch or build is a follow-up (route it as above) and does not
+   confirmation of an unreleased branch or an alpha build is a follow-up (route it as above) and does not
    trigger the ask. A workaround or an answer counts as soon as they confirm it works. Never ask in the
    fix pull request, the release comment or the "Fixed in X.Y.Z" comment.
 4. **Check, with `LOGIN` set to their exact login.** Asked before, in any issue, pull request or
