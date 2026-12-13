@@ -2,7 +2,7 @@
 
 Run by the `oss-retro` workflow in oss-autopilot, Mondays 08:00 Europe/Warsaw, over the last 7 days
 of all consumer projects. Its job: find what went wrong, fix the system that let it happen, and
-check that last week's fixes worked. The data was collected by `scripts/retro_collect.py` into
+check that last week's fixes worked. The data was collected by `scripts/retro_collect.ts` into
 `week.json` (every agent comment with its text, reopenings, releases published and deleted,
 ledgers, `oss-issue` runs with critic verdicts) and `metrics.json` (this week, deltas against last
 week, and last week's changes).
@@ -43,7 +43,7 @@ did its metric move? `yes`, `no` or `unclear`, with why. Change no file.
    should move. Revert last week's changes judged `no` (failure recurred, metric did not move)
    unless a standing rule requires them. `scripts/check` passes locally before the one push; the
    council reviews it as `AGENTS.md` says (one reviewer for Markdown only, two otherwise, rounds
-   until they agree); merge; tag; `scripts/sync.py install`, `pr --all`, `merge --all`.
+   until they agree); merge; tag; `scripts/sync.ts install`, `pr --all`, `merge --all`.
 4. **Product bugs** go to the project's `Chief of staff` (`thread_send` to its
    `chiefOfStaffThread`) as a precise brief: the failure with links, what correct looks like, the
    test that should catch it, `Refs #N`.

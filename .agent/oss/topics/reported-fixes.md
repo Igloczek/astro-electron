@@ -62,7 +62,7 @@ users never get builds of unmerged branches.
 Every path ends with one [final comment](final-comment.md), and nothing is posted after it. Wording
 is in [templates/comments.md](../templates/comments.md). Each step updates the issue's ledger, and
 only the issue's workflow posts, through the gate ([issue-ledger](issue-ledger.md)); a build or
-release reaches it with `oss_issue.py nudge N`: `fix-in-build` with the alpha or release,
+release reaches it with `oss_issue.ts nudge N`: `fix-in-build` with the alpha or release,
 `test-passing` with the test that reproduces the reporter's case, `reporter-confirmed` with their
 exact words; `fixed-in` and `final` refuse until the ledger allows them.
 

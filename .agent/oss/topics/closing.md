@@ -2,7 +2,7 @@
 
 An issue closes when its reporter confirms, or when the maintainer decides. The maintainer may close
 anything. An agent closes an issue in only these cases, each with a new short marked comment, never
-silently, and only through the gate script (`oss_issue.py close` or `final`,
+silently, and only through the gate script (`oss_issue.ts close` or `final`,
 [issue-ledger](issue-ledger.md)):
 
 1. **It makes no sense here**: spam or off-topic, which includes a report about another project (label `invalid`, closed as
@@ -30,7 +30,7 @@ Closing a pull request is not covered by these rules.
 `Fixes #N`, `Closes #N`, `Resolves #N` and every other form, in any case, close the issue on merge,
 and GitHub reads prose too ("merging this closed #130" counts). Agents write `Refs #N` in pull
 request titles and bodies, commit messages and squash-merge messages. After opening a pull request
-and before every merge, `python3 .agent/oss/bin/oss_check.py --pr <n> --message-file <squash
+and before every merge, `bun .agent/oss/bin/oss_check.ts --pr <n> --message-file <squash
 message>` passes: it fails on a closing keyword in the title, body, commits or squash message and on
 any issue GitHub links to close. A reviewer rewrites each keyword to `Refs #N` before merging.
 

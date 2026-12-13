@@ -46,7 +46,7 @@ of this copy.
 
 Comment wording lives in [templates/comments.md](templates/comments.md). Each project's
 `docs/FAQ.md` is generated from [templates/FAQ.md](templates/FAQ.md) and its config
-(`bin/oss_faq.py`); replies link its anchors instead of repeating routine steps.
+(`bin/oss_faq.ts`); replies link its anchors instead of repeating routine steps.
 
 ## Channel profiles
 
@@ -60,8 +60,8 @@ The project's `channel` picks one:
 
 What the workflows and scheduled tasks run. Each scheduled task's prompt only names its program.
 
-- [issue](programs/issue.md): the `oss-issue` workflow's steps, one run per burst of activity on an
-  issue or pull request (started by the `oss-github` webhook workflow or a `nudge`).
+- [issue](programs/issue.md): the `oss-issue` workflow's steps, one active run per issue or pull
+  request (started immediately by the `oss-github` webhook workflow or a `nudge`).
 - [sweep](programs/sweep.md): the daily `Chief of staff` sweep.
 - [maintenance](programs/maintenance.md): refactor, memory, dependency, security and upstream rounds;
   weekly or inside the daily sweep, per `{config.maintenance}`.
@@ -69,11 +69,11 @@ What the workflows and scheduled tasks run. Each scheduled task's prompt only na
 
 ## Scripts
 
-Standard library Python, run from the project root.
+Self-contained Bun + TypeScript (zero runtime dependencies), run from the project root.
 
-- `bin/oss_issue.py`: the per-issue ledger and the gate every agent comment, final comment and close
+- `bin/oss_issue.ts`: the per-issue ledger and the gate every agent comment, final comment and close
   goes through ([issue-ledger](topics/issue-ledger.md)); `nudge N --why ...` hands news to the
   issue's workflow run.
-- `bin/oss_faq.py`: renders `docs/FAQ.md` (`--check` for drift).
-- `bin/oss_check.py`: checks this copy against its hash and upstream, the config against the
-  schema, the FAQ and the size of `AGENTS.md`: `python3 .agent/oss/bin/oss_check.py --upstream`.
+- `bin/oss_faq.ts`: renders `docs/FAQ.md` (`--check` for drift).
+- `bin/oss_check.ts`: checks this copy against its hash and upstream, the config against the
+  schema, the FAQ and the size of `AGENTS.md`: `bun .agent/oss/bin/oss_check.ts --upstream`.

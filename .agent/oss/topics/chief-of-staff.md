@@ -8,7 +8,7 @@ owns day-to-day delivery: it makes sure the job gets done; it does not do the jo
 | Task | Program |
 |---|---|
 | `Chief of staff (daily sweep)`, daily | [sweep](../programs/sweep.md) |
-| The `oss-issue` workflow, one run per burst of activity on an issue or pull request (GitHub webhook → `oss-github`) | [issue](../programs/issue.md) |
+| The `oss-issue` workflow, one active run per issue or pull request (GitHub webhook → `oss-github`) | [issue](../programs/issue.md) |
 | `Weekly maintenance`, when `{config.maintenance}` is `weekly` | [maintenance](../programs/maintenance.md) |
 
 Each task's prompt is a one-liner naming its program; the rules live here, never in prompts. The
