@@ -63,7 +63,8 @@ The published ranges (`peerDependencies`) and the oldest versions CI tests (`tes
 are a maintainer decision when narrowed for any reason other than security: report a request to drop old versions to `Chief of staff`.
 Raising a floor past releases with published security advisories is the agents' own call (`AGENTS.md`, "Floor versus advisories").
 
-Out of scope (answer, point to the right project, and close): server output (`output: "server"`)
+Out of scope (answer and point to the right project; the issue stays open unless it qualifies under
+"Closing issues" below): server output (`output: "server"`)
 and adapters, since Electron loads a static build; package managers other than npm and Yarn Classic
 (README "Installation"); packaging, signing, auto-update and
 installers (Electron Forge, electron-builder); general Electron app code (IPC, windows, security
@@ -90,9 +91,9 @@ maintainer.
   a red-first test reproduces the reported failure ("Reported bugs: reproduction, fixes and
   confirmation" below); it merges and ships at once as a stable patch and the issue gets the "Fixed
   in X.Y.Z, verified by …" comment. A bug we can't reproduce gets a reproduction request, not a
-  fix. Everything else ships in the Wednesday weekly release. Issues close only after the stable
-  release that ships the fix. When the reporter (or another affected user) then confirms the release
-  works, follow "Confirmed fixes and the star request" below.
+  fix. Everything else ships in the Wednesday weekly release. A fixed issue closes only after the
+  stable release that ships the fix, once the reporter (or another affected user) confirms the release
+  works; then follow "Confirmed fixes and the star request" below.
 - **Follow-ups:** when a reporter confirms a release, reports it still fails, or supplies requested
   data, route the verified facts (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff`.
@@ -126,16 +127,17 @@ whether we can reproduce the failure, never on urgency:
   their answer.
 - **Tracking.** Find every waiting item with
   `gh issue list -R Igloczek/astro-electron --label needs-repro` and
-  `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the latest
-  request or reminder comment starts the 7-day wait.
+  `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the request
+  or "Fixed, verified" comment starts the 7-day wait for the one reminder.
 - **Confirmed** (the reporter or another affected user says the stable release works on their setup):
   remove `awaiting-confirmation`, close the issue and follow "Confirmed fixes and the star request".
 - **Still fails** after a release: our test missed something about their setup. Keep the issue open,
   remove `awaiting-confirmation`, and either capture the difference in a new red-first test (fast
   path again) or ask for a minimal reproduction (`needs-repro`).
-- **No reply after about 7 days:** post the matching reminder below once. About 7 days after that
-  reminder, close the issue with the matching close comment below. No escalation to the maintainer:
-  for a fix, the test is the proof; for a missing reproduction, there is nothing to act on.
+- **No reply after about 7 days:** post the matching reminder below once. After that the issue
+  stays open with its label (`needs-repro` or `awaiting-confirmation`) and the daily sweep lists it.
+  No timed close and no escalation to the maintainer: for a fix, the test is the proof; for a missing
+  reproduction, there is nothing to act on.
 
 Reproduction request (a new comment; ask only for what the report lacks):
 
@@ -159,20 +161,8 @@ Reproduction reminder (once, about 7 days after the request with no reply):
 > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
 
 @<login> a friendly reminder: we still need a minimal reproduction (a small repository or a
-StackBlitz project) to look into this. We'll close it as not reproducible in about a week if we can't
-reproduce it by then, and reopen it as soon as you reply with one.
-```
-
-Not reproducible close (about 7 days after that reminder, then close the issue as not planned):
-
-```markdown
-<!-- triage-agent -->
-
-> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
-
-Closing this as not reproducible for now, since we couldn't reproduce it without a minimal
-reproduction. If it still happens for you, reply here with a small repository (or a StackBlitz
-project) where it fails, and we'll reopen it.
+StackBlitz project) to look into this. Once we can reproduce it, we'll add a test for it and ship
+the fix.
 ```
 
 Fixed, verified (a new comment once the stable release is published; replace the version, the test
@@ -203,17 +193,19 @@ Fix reminder (once, about 7 days after the "Fixed, verified" comment with no rep
 `npm install astro-electron@1.2.0` and tell us whether it fixes the problem on your setup?
 ```
 
-Fix no-reply close (about 7 days after that reminder, then close the issue):
+## Closing issues
 
-```markdown
-<!-- triage-agent -->
+Agents close an issue only when:
 
-> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+- the reporter (or another affected user) confirms our fix, answer or workaround solved it (for a bug
+  fix, on the stable release that ships it): remove `awaiting-confirmation`, close it, and follow
+  "Confirmed fixes and the star request" below;
+- it makes no sense: spam, off-topic or not about this project (label `invalid`), or a duplicate
+  (label `duplicate`, with a marked comment linking the original).
 
-Closing this, since `<test file>` ("<test name>") still covers the problem and 1.2.0 ships the fix.
-If it still happens for you on 1.2.0 or later, reply here with the full error output and the versions
-from `npm ls astro electron astro-electron`, and we'll reopen it.
-```
+Nothing closes on a timer or for lack of a reply. Every other close (out-of-scope requests, stale
+`needs-repro` or `awaiting-confirmation` issues) is the maintainer's decision; agents leave the issue
+open and the daily sweep lists it.
 
 ## Confirmed fixes and the star request
 

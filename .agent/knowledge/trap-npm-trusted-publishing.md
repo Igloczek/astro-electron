@@ -7,3 +7,5 @@ Releases publish from `.github/workflows/publish.yml` with npm trusted publishin
 - The workflow only runs for tags in the form `X.Y.Z` (no `v`, no prerelease suffix), checks the tag matches `package.json`'s `version` and is on `master`, and publishes with plain `npm publish` (dist-tag `latest`). npm refuses to publish a prerelease version without `--tag`, which is one more guard: this package publishes no prereleases.
 
 The npm package's trusted-publisher setting must name this repository and `publish.yml`; renaming the workflow file breaks publishing. The setting binds the repository and the workflow file (and an environment, if one is set; none is), not a branch; the "on `master`" check in the workflow is what keeps other commits from publishing.
+
+Agents have only this trusted-publishing path, no npm token: they cannot run `npm unpublish`, `npm deprecate` or `npm dist-tag rm`. Any npm cleanup is done by the maintainer by hand ([decision](../decisions/2026-12-13-close-only-junk-npm-cleanup-is-manual.md)).

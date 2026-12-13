@@ -1,0 +1,11 @@
+# 2026-12-13: Agents close only junk; npm cleanup is manual
+
+Decision (maintainer, 2026-12-13), amending [the hotfix fast path](2026-12-13-hotfix-fast-path-when-verified.md) and [no prerelease builds, reproduce first](2026-12-13-no-prerelease-builds-repro-first.md):
+
+- **No timed closing.** Agents never close an issue on a timer or for lack of a reply. After the one reminder (about 7 days after the request or the "Fixed in X.Y.Z" comment), a `needs-repro` issue stays open with `needs-repro`, and a shipped fix nobody has confirmed stays open with `awaiting-confirmation`. The daily sweep lists them; silence is still not escalated.
+- **What agents close.** An issue closes when the reporter (or another affected user) confirms our fix, answer or workaround solved it (a bug fix on the stable release that ships it), or when it makes no sense: spam, off-topic, not about this project, or a duplicate. Every other close, including out-of-scope requests, is the maintainer's decision.
+- **npm cleanup is the maintainer's.** Agents only have npm trusted publishing (`npm publish` from `publish.yml`), so they can't run `npm unpublish`, `npm deprecate` or `npm dist-tag rm`. The daily sweep still checks npm versions and dist-tags; a prerelease version or a dist-tag other than `latest` is escalated through the `Chief of staff` thread and the maintainer removes it by hand. Agents may still delete GitHub pre-releases and their tags. Stable versions are never deleted.
+
+Why: an issue closed on a timer looks resolved when it may not be, and the earlier npm cleanup steps named commands agents have no credentials for.
+
+The rule lives in `AGENTS.md` ("Reported bugs: reproduce first, then ship", "Releases"); the flow and templates in `.github/triage.md` ("Reported bugs: reproduction, fixes and confirmation", "Closing issues").
