@@ -1,6 +1,7 @@
 ## What changed
 
-<!-- Describe the behaviour change and why it is needed. -->
+<!-- Describe the behaviour change and why it is needed. Link an issue with `Refs #N`, not
+`Fixes #N` or `Closes #N`: an issue stays open until the release that ships the fix is confirmed. -->
 
 ## Verification
 

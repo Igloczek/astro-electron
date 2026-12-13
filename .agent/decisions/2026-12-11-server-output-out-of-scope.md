@@ -5,3 +5,5 @@ Decision: astro-electron supports Astro's static output only. `output: "server"`
 Why: Electron loads the built site from `dist/` over `file://`; there is no server process to render routes. Running a Node server inside Electron is a different architecture that users can build themselves in `main.ts`.
 
 What the integration does guarantee since 0.6.2: a route without an output file (server-rendered) is skipped in `astro:build:done` instead of crashing the build.
+
+Amended 2026-12-13: agents answer these requests but no longer close them; closing an out-of-scope request is the maintainer's decision ([close only junk](2026-12-13-close-only-junk-npm-cleanup-is-manual.md)).
