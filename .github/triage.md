@@ -50,8 +50,9 @@ a fixture case), then the fix.
 ## Labels
 
 `bug`, `enhancement`, `question`, `documentation`, `duplicate`, `invalid`, `wontfix`, plus
-`triaged` once handled, and `awaiting-confirmation` on an issue and its fix pull request while an
-alpha waits for the reporter ("Alpha releases and confirmation").
+`triaged` once handled, and `awaiting-confirmation` on an issue (and, for an alpha, its fix pull
+request) while we wait for the reporter to confirm an alpha or a verified stable release ("Verified
+fixes, alpha releases and confirmation").
 
 ## Scope
 
@@ -86,13 +87,14 @@ maintainer.
   proposed on GitHub or built before the council agrees.
 - **Shipping:** a build thread proves the change with a red-first test and `scripts/verify`, opens
   a pull request and hands it to `Chief of staff`. A fix for a user-reported issue or pull request
-  first ships as an alpha from the unmerged branch and waits for the reporter's confirmation
-  ("Alpha releases and confirmation" below). Once confirmed, it merges and ships at once as a patch
-  release; the issue then gets a new marked "Fixed in X.Y.Z" comment with
-  `npm install astro-electron@X.Y.Z` and what to report back, and closes. Everything else ships in
-  the Wednesday weekly release. Issues close only after the stable release that ships the fix. When
-  the reporter (or another affected user) then confirms the release works, follow "Confirmed fixes
-  and the star request" below.
+  takes one of two paths ("Verified fixes, alpha releases and confirmation" below): when a red-first
+  test reproduces the reported failure (or we verified it on a setup we have), it merges and ships at
+  once as a stable patch and the issue gets the "Fixed in X.Y.Z, verified by …" comment; when it
+  depends on a setup we can't reproduce, it ships only as an alpha from the unmerged branch and
+  merges after the reporter confirms it, then ships at once as a patch with a "Fixed in X.Y.Z"
+  comment. Everything else ships in the Wednesday weekly release. Issues close only after the stable
+  release that ships the fix. When the reporter (or another affected user) then confirms the release
+  works, follow "Confirmed fixes and the star request" below.
 - **Follow-ups:** when a reporter confirms a release, reports it still fails, or supplies requested
   data, route the verified facts (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff`.
@@ -102,35 +104,71 @@ maintainer.
   decision, in one or two lines (thread link, issue, result or question). No start messages.
   Settle the triage thread when nothing needs the maintainer.
 
-## Alpha releases and confirmation
+## Verified fixes, alpha releases and confirmation
 
-A fix for a specific user-reported issue or pull request is not "fixed" until the reporter says so
-(`AGENTS.md`, "Fixes for reported issues wait for confirmation"). Dependabot, internal refactors and
-work not tied to a user report keep the normal flow.
+No release (stable or beta) ships a fix for a specific user-reported issue or pull request until we
+are sure it fixes the reported problem (`AGENTS.md`, "Fixes for reported issues wait for
+confirmation"). Dependabot, internal refactors and work not tied to a user report keep the normal
+flow. The path depends only on whether we can reproduce the failure, never on urgency:
+
+- **Verified (fast path).** A red-first test (unit test or fixture case) reproduces the reported
+  failure and passes with the fix, or we verified it on a setup we actually have. The pull request
+  merges once reviewed and green and ships at once as a stable patch, with no alpha. The issue gets
+  the "Fixed, verified" comment below and the `awaiting-confirmation` label, and stays open for the
+  reporter's confirmation.
+- **Unverified (alpha only).** The fix depends on an OS, Electron or Astro version, environment or
+  setup we can't reproduce. Only an alpha is published from the unmerged branch; no merge, no stable
+  and no beta until the reporter confirms. The issue gets the alpha request below.
 
 - **Claims.** Without a test that reproduces the reporter's problem, or their confirmation, never
   write that it is fixed: "This should fix it, but we couldn't verify it on your setup." A hard claim
-  is allowed only when a concrete test reproduces the problem and passes, and the comment names that
-  test (its file and test name). Either way the issue stays open until the reporter confirms.
+  is allowed only when a concrete test reproduces the problem and passes (or we verified it on a setup
+  we have), and the comment names that test (its file and test name) or setup. Either way the comment
+  asks the reporter to confirm and the issue stays open for their answer.
 - **Versions.** `X.Y.Z-alpha.<N>.<build>`: `X.Y.Z` is the version the fix would ship in, `N` the
   issue (or pull request) number, `build` 1, 2, 3, … for each new alpha of that issue. Builds already
   published: `npm view astro-electron versions --json | grep -- "-alpha\.<N>\."` and
   `gh release list -R Igloczek/astro-electron --limit 100 | grep -- "-alpha\.<N>\."`. The build
   thread publishes it ("Alpha release steps" in `AGENTS.md`); triage never publishes.
-- **Tracking.** The issue and the fix pull request carry the `awaiting-confirmation` label while an
-  alpha waits. Find every waiting item with
+- **Tracking.** The issue carries the `awaiting-confirmation` label while we wait (on the alpha path
+  its fix pull request too). Find every waiting item with
   `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation` and
-  `gh pr list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the latest alpha
-  request or reminder comment starts the 7-day wait.
-- **Confirmed** (the reporter or another affected user says the alpha works on their setup): remove
-  the label and route the confirmation to `Chief of staff`, which has the pull request merged and
-  released. A confirmation of an alpha does not trigger the star request; their confirmation of the
-  stable release does.
-- **Still fails:** keep the label, route the details to the build thread for a new build of the same
-  issue, and post the next alpha request with the new version.
-- **No reply after about 7 days:** post the reminder below once. After that post nothing more and
-  leave the issue and pull request open with the label; the daily sweep lists it and `Chief of staff`
-  escalates it to the maintainer. Never merge on the assumption that it works.
+  `gh pr list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the latest request
+  or reminder comment starts the 7-day wait.
+- **Confirmed** (the reporter or another affected user says it works on their setup): remove the
+  label. For an alpha, route the confirmation to `Chief of staff`, which has the pull request merged
+  and released; a confirmation of an alpha does not trigger the star request, their confirmation of
+  the stable release does. For a verified stable release, close the issue and follow "Confirmed fixes
+  and the star request".
+- **Still fails:** keep the label and route the details to the build thread. On the alpha path that
+  means a new build of the same issue and the next alpha request with the new version. After a
+  verified stable release it means our test missed something about their setup: the follow-up is
+  unverified (alpha only) unless a new red-first test captures the difference.
+- **No reply after about 7 days:** post the reminder below once. On the alpha path, then post nothing
+  more and leave the issue and pull request open with the label; the daily sweep lists it, and
+  `Chief of staff` escalates it to the maintainer. Never merge on the assumption that it works. After a verified
+  stable release, about 7 days after the reminder, close the issue with the no-reply close comment
+  below (no escalation: the test is the proof).
+
+Fixed, verified (a new comment once the stable release is published; replace the version, the test
+and the summary):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+Fixed in 1.2.0, verified by `test/unit/example.test.js` ("<test name>"), which reproduces the problem
+you reported and passes with the fix. Please confirm it works on your setup:
+
+    npm install astro-electron@1.2.0
+
+What changed: <one sentence in user language>. If it still fails, please reply with the full error
+output and the versions from `npm ls astro electron astro-electron`.
+```
+
+When we verified it on a setup we have instead of a test, name that setup ("verified on Windows 11
+with Electron 44.12.2") in place of the test.
 
 Alpha request (a new comment for each build; replace the version and the summary):
 
@@ -149,8 +187,8 @@ output and the versions from `npm ls astro electron astro-electron`. We'll merge
 once you confirm it works.
 ```
 
-When a concrete test reproduces the problem, the first sentence may instead say "This fixes the
-problem reproduced by `<test file>` ("<test name>"), but we couldn't verify it on your setup."
+An alpha is only for a fix we could not verify ourselves; when a test reproduces the problem, use the
+verified fast path and its comment instead.
 
 Reminder (once, about 7 days after the latest request with no reply):
 
@@ -162,6 +200,19 @@ Reminder (once, about 7 days after the latest request with no reply):
 @<login> a friendly reminder: when you have a moment, could you try
 `npm install astro-electron@1.2.0-alpha.60.1` and tell us whether it fixes the problem? We're keeping
 this open until we hear it works on your setup.
+```
+
+After a verified stable release the reminder names `astro-electron@X.Y.Z` instead. Its no-reply close
+(about 7 days after that reminder, then close the issue):
+
+```markdown
+<!-- triage-agent -->
+
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+
+Closing this, since `<test file>` ("<test name>") still covers the problem and 1.2.0 ships the fix.
+If it still happens for you on 1.2.0 or later, reply here with the full error output and the versions
+from `npm ls astro electron astro-electron`, and we'll reopen it.
 ```
 
 ## Confirmed fixes and the star request

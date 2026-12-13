@@ -11,4 +11,6 @@ Decision (maintainer, 2026-12-13): a fix for a specific user-reported issue or p
 
 Why: issues kept being called fixed, and then the reporter came back again and again saying it still did not work.
 
-`publish.yml` picks the npm dist-tag from the tag with `scripts/release-channel.mjs` and refuses stable or beta tags that are not on `master`. The rule lives in `AGENTS.md` ("Fixes for reported issues wait for confirmation", "Releases"); the comment templates and the `awaiting-confirmation` label in `.github/triage.md` ("Alpha releases and confirmation").
+`publish.yml` picks the npm dist-tag from the tag with `scripts/release-channel.mjs` and refuses stable or beta tags that are not on `master`. The rule lives in `AGENTS.md` ("Fixes for reported issues wait for confirmation", "Releases"); the comment templates and the `awaiting-confirmation` label in `.github/triage.md` ("Verified fixes, alpha releases and confirmation").
+
+Amended the same day: a fix we can verify ourselves with a red-first test (or on a setup we have) skips the alpha and ships stable at once; the alpha path is for fixes we can't reproduce ([hotfix fast path](2026-12-13-hotfix-fast-path-when-verified.md)).
