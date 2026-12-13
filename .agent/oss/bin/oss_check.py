@@ -2,10 +2,13 @@
 """Check a project's vendored OSS autopilot playbook, its config and its AGENTS.md.
 
 Usage: python3 .agent/oss/bin/oss_check.py [--root PATH] [--upstream] [--json]
+       python3 .agent/oss/bin/oss_check.py --pr N [--message-file F]   (before every merge)
 
   --root      the project checkout (default: the git top level of the current directory)
   --upstream  also compare the vendored copy with the playbook on oss-autopilot's default branch
   --json      print the result as JSON
+  --pr N      check pull request N closes no issue: no closing keyword in its title, body, commits or the
+              squash message (--message-file), and GitHub links no issue to close (standing rule 7)
 
 Exit status: 0 all good, 1 problems found, 2 a check could not run (fails closed).
 Standard library only. Shared by the upstream lint (scripts/lint.py).
@@ -35,6 +38,13 @@ MANIFEST = "VERSION.json"
 AGENTS_CAP = 6144
 ALPHA_CHANNELS = {"ha", "py-asset"}
 IGNORED_PARTS = {"__pycache__"}
+
+
+# GitHub's closing keywords, in any case, before an issue reference (#N, owner/repo#N or an issue URL).
+CLOSING = re.compile(
+    r"(?<![a-z])(close[sd]?|fix(e[sd])?|resolve[sd]?)(?![a-z])[*_]*(:[*_]*\s*|[*_]*\s+)[*_]*(#\d+|[\w.-]+/[\w.-]+#\d+|https://github\.com/[\w.-]+/[\w.-]+/issues/\d+)",
+    re.IGNORECASE,
+)
 
 
 class CheckError(Exception):
@@ -222,6 +232,31 @@ def check_project(root: Path, upstream: bool) -> dict[str, Any]:
     return result
 
 
+def closing_problems(pr: dict[str, Any], message: str = "") -> list[str]:
+    """Why merging PR (gh pr view --json title,body,commits,closingIssuesReferences) would close an issue."""
+    problems = []
+    linked = [f"#{i['number']}" for i in pr.get("closingIssuesReferences") or []]
+    if linked:
+        problems.append(f"GitHub will close {', '.join(linked)} on merge: unlink it and write `Refs #N`")
+    texts = [("title", pr.get("title") or ""), ("body", pr.get("body") or ""), ("squash message", message)]
+    texts += [
+        (f"commit {c.get('oid', '')[:7]}", f"{c.get('messageHeadline', '')}\n{c.get('messageBody', '')}")
+        for c in pr.get("commits") or []
+        if not message  # a squash merge lands only its message, not the branch's commits
+    ]
+    for where, text in texts:
+        found = CLOSING.search(text)
+        if found:
+            problems.append(f"the {where} says {found.group(0)!r}: write `Refs #N` (issues close on the reporter's confirmation)")
+    return problems
+
+
+def check_pr(root: Path, n: int, message: str) -> list[str]:
+    repo = load_json(root / CONFIG_PATH)["repo"]
+    pr = gh_json(["pr", "view", str(n), "-R", repo, "--json", "title,body,commits,closingIssuesReferences"])
+    return closing_problems(pr, message)
+
+
 def git_root() -> Path:
     try:
         out = subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True, capture_output=True, text=True)
@@ -235,8 +270,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path)
     parser.add_argument("--upstream", action="store_true")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--pr", type=int)
+    parser.add_argument("--message-file", type=Path)
     args = parser.parse_args(argv)
     root = (args.root or git_root()).resolve()
+    if args.pr is not None:
+        try:
+            message = args.message_file.read_text(encoding="utf-8") if args.message_file else ""
+            problems = check_pr(root, args.pr, message)
+        except (CheckError, OSError, KeyError) as exc:
+            print(f"oss_check: could not check #{args.pr}: {exc}")
+            return 2
+        for problem in problems:
+            print(f"oss_check: #{args.pr}: {problem}")
+        if not problems:
+            print(f"oss_check: #{args.pr} closes no issue")
+        return 1 if problems else 0
     try:
         result = check_project(root, args.upstream)
     except CheckError as exc:

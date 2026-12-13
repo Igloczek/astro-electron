@@ -59,6 +59,9 @@ the number on record once the release is deleted.
 
 ## After it is out
 
+- **One untested build at a time.** While the reporter has not answered the announced alpha, cut a
+  newer one only when it is broken or lacks what they need to test, and say which in the comment;
+  other changes wait for their answer.
 - **A newer alpha** gets its own new comment with its own page and link, saying the previous one is
   no longer available (superseded alphas are deleted: [pruning](pruning.md)), unless the reporter
   says they are still testing the older one.

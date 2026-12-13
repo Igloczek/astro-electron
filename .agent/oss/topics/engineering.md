@@ -7,7 +7,11 @@
 - Requirements and commands are in the project's `AGENTS.md` and `CONTRIBUTING.md`.
   `{config.verify}` is the one full verification entrypoint.
 - Pull request titles, bodies, commit messages and squash-merge messages reference an issue as
-  `Refs #N`, never with a closing keyword ([closing](closing.md)).
+  `Refs #N`, never with a closing keyword ([closing](closing.md)); `oss_check.py --pr N` checks it
+  before every merge.
+- A change to which client, session or helper sends a request to an outside service (headers,
+  auth, URL, method) needs a test of the request as sent, against a fake as strict as the real
+  service: a signed download that the real storage refuses with session headers must fail the test.
 
 ## Every bug improves the test suite
 
