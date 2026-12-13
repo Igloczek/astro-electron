@@ -31,7 +31,7 @@ settle.
 - **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): each is
   merged, being fixed, waiting on its alpha's confirmation, waiting on a path decision, or has a
   running owner. A ready one is reviewed and merged now (checks finished green, council record for
-  an API change, `Refs #N` only, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
+  an API change, `oss_check.py --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
   A tester's request for a fresh alpha is fulfilled.
 - **Unreleased changes.** Merged commits on the default branch since the latest stable tag
   (`git log <tag>..origin/<branch>`): any user-facing one with no release and nothing in progress to
@@ -51,7 +51,10 @@ settle.
 - **Ledger audit.** `python3 .agent/oss/bin/oss_issue.py audit`: every finding goes into the report
   and gets acted on ([issue-ledger](../topics/issue-ledger.md)): an issue closed or final-commented
   without a `reporter-confirmed` original gets a nudge (`--why "closed without confirmation"`; the
-  run reopens it with an honest reply); ledgers are brought in line with the thread; missing ones are
+  run reopens it with an honest reply); `unanswered`, `split-due`, `stale-promise` and `unannounced-prerelease` get a nudge
+  with that word as `--why` (the run replies, splits, corrects the promise or announces the alpha, in one line);
+  `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping a build the
+  reporter says they still test; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
   created.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues

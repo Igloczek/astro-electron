@@ -30,8 +30,9 @@ Closing a pull request is not covered by these rules.
 `Fixes #N`, `Closes #N`, `Resolves #N` and every other form, in any case, close the issue on merge,
 and GitHub reads prose too ("merging this closed #130" counts). Agents write `Refs #N` in pull
 request titles and bodies, commit messages and squash-merge messages. After opening a pull request
-and before merging it, check `gh pr view <n> -R {config.repo} --json closingIssuesReferences` is
-empty; a reviewer rewrites any closing keyword to `Refs #N` before merging.
+and before every merge, `python3 .agent/oss/bin/oss_check.py --pr <n> --message-file <squash
+message>` passes: it fails on a closing keyword in the title, body, commits or squash message and on
+any issue GitHub links to close. A reviewer rewrites each keyword to `Refs #N` before merging.
 
 ## Earlier closures
 

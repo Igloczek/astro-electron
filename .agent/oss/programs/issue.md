@@ -64,6 +64,8 @@ Actions, in order of preference:
   ([reported-fixes](../topics/reported-fixes.md)): name the release tag.
 - `close`: spam, off-topic (a report about another project included), or a duplicate (with `duplicateOf`), as
   [closing](../topics/closing.md) allows. Nothing else is closed.
+- A `split due` nudge: the original is confirmed and another item is still open. Understand
+  returns that item in `newProblems`, so it gets its own issue before `final`.
 - `reply`: one comment that moves the issue: a question we need answered, a test build to try, a
   verified finding, a decision. Name `claimBasis` (a ledger item) when it states a result.
 

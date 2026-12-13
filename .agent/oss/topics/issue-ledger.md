@@ -65,7 +65,9 @@ or `gh issue close` directly. Every agent comment carries the marker `<!-- triag
   excluded), when it spells out steps that belong in `docs/FAQ.md` instead of linking them, when the
   thread changed since the run read it, when it claims a result ("fixed", "resolved", "confirmed",
   "is live", ...) without an item that is `test-passing` (and the comment names the test) or
-  `reporter-confirmed`, and when it carries the final wording or a star.
+  `reporter-confirmed`, when it carries the final wording or a star, when it promises a date or a
+  cadence, and when it @-mentions more than two users or anyone who never wrote in the thread
+  (every mention notifies; credit by name).
 - `fixed-in N --release TAG`: the "Fixed in X.Y.Z, verified by `<test>`, please confirm" comment of
   the fast path and the `npm` channel. Refused unless the original problem is `test-passing` (or
   confirmed) and the tag is a published stable release. Generated from the ledger.
@@ -77,7 +79,10 @@ or `gh issue close` directly. Every agent comment carries the marker `<!-- triag
   the confirming comment or after it contradicts it; anything else, including a reviewer that
   cannot run, refuses. The comment text is generated from the ledger: it quotes the reporter's
   confirmation and names exactly what was confirmed. If the thread changed during the review, it
-  refuses and you run it again.
+  refuses and you run it again. The reviewer refuses while a question we asked the reporter about
+  the problem is unanswered, or when the confirmation answers something other than the acceptance
+  check. If the reporter confirmed and then closed the issue themselves, `final` still posts the
+  comment and closes nothing; any other closed issue is refused.
 - `close N --reason spam|off-topic|duplicate`: the only other way an agent closes.
 
 A refusal means: do not post. Fix the ledger with what is true, or wait for the reporter.
@@ -94,4 +99,10 @@ release that broke a download path nobody tested is what this prevents.
 The daily sweep runs `oss_issue.py audit` and reports every finding: issues closed or given a final
 comment without a `reporter-confirmed` original, final wording or any marked comment that did not go
 through the gate, a closed ledger on an open issue (a reopen to handle) or the reverse, open issues
-without a ledger, and every flag (gate refusals, replies no draft of which passed the critic).
+without a ledger, every flag (gate refusals, replies no draft of which passed the critic), a user's
+comment unanswered for 2 hours (`unanswered`), a confirmed original with other items still open
+(`split-due`), our latest reply promising a date (`stale-promise`), and pre-releases pruning should
+have removed (`stale-prerelease`: a beta once a stable of its version or later is out, a superseded alpha, an alpha of an issue closed as not
+planned or closed with the stable release that carries its fix; an alpha no comment names yet is
+`unannounced-prerelease`, to announce; an unreadable one is an `audit-error`; neither is pruned). `final` records in the ledger, before posting, whether it
+closes the issue or the reporter already did (`finalMode`); a retried step follows it.

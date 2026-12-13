@@ -46,6 +46,8 @@ with the longer header stay as they are.
   new evidence changes it; then the reply names that evidence.
 - **Say only what you checked.** A diagnosis verified in the code, docs or releases can be stated
   plainly; an inferred one is "most likely", with the check that tells.
+- **Mention only people in the thread**, at most two: every @-mention notifies. Credit others by
+  name without the @.
 - Link users to the GitHub release of the exact version, never to `latest` for anything but the
   stable release.
 
