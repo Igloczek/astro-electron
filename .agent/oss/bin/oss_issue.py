@@ -50,6 +50,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -60,7 +61,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import oss_check
 
 STATE_REF = "refs/oss-state/issues"
+# A stable interface: consumers' release and prune scripts find agent comments by it (lint pins it).
 MARKER = "<!-- triage-agent -->"
+# Any of these makes a `gh api` call a write (or possibly one): never retried.
+WRITE_FLAGS = {"-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"}
+# Network failures worth another try for a read (not 404s, not permission errors).
+TRANSIENT = re.compile(
+    r"timeout|timed out|EOF|connection (reset|refused)|TLS handshake|dial tcp|no such host|network is unreachable|HTTP 5\d\d", re.I
+)
 FINAL_TAG = "<!-- oss:final -->"
 FIXED_IN_TAG = "<!-- oss:fixed-in -->"
 FAQ_PATH = "docs/FAQ.md"
@@ -141,13 +149,25 @@ class GitHub:
         self.repo = repo
 
     def _gh(self, args: list[str], stdin: str | None = None) -> str:
-        try:
-            out = subprocess.run(["gh", *args], input=stdin, check=True, capture_output=True, text=True, timeout=120)
-        except subprocess.CalledProcessError as exc:
-            raise Broken(f"gh {' '.join(args[:3])}: {exc.stderr.strip()[:300]}") from exc
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise Broken(f"gh {' '.join(args[:3])}: {exc}") from exc
-        return out.stdout
+        # Reads are retried on network errors (a dropped connection is common, and one lost read would
+        # fail the whole step); writes never are: a retried write could post twice.
+        read = stdin is None and not WRITE_FLAGS.intersection(args)
+        for attempt in range(3 if read else 1):
+            try:
+                timeout = 120 if attempt == 0 else 60
+                return subprocess.run(["gh", *args], input=stdin, check=True, capture_output=True, text=True, timeout=timeout).stdout
+            except subprocess.CalledProcessError as exc:
+                if read and attempt < 2 and TRANSIENT.search(exc.stderr or ""):
+                    time.sleep(2 + 4 * attempt)
+                    continue
+                raise Broken(f"gh {' '.join(args[:3])}: {exc.stderr.strip()[:300]}") from exc
+            except subprocess.TimeoutExpired as exc:
+                if read and attempt < 2:
+                    continue
+                raise Broken(f"gh {' '.join(args[:3])}: {exc}") from exc
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise Broken(f"gh {' '.join(args[:3])}: {exc}") from exc
+        raise Broken(f"gh {' '.join(args[:3])}: no attempt left")
 
     def _api(self, path: str, paginate: bool = False) -> Any:
         args = ["api", path] + (["--paginate", "--slurp"] if paginate else [])
@@ -845,8 +865,11 @@ class Gate:
             end = (r.get("endedAt") or (now() if r.get("status") in LIVE_RUN else r.get("updatedAt") or start))[:19] + "Z"
             if not any(start <= t <= end for t in times):
                 continue
-            steps = (self.runs.run(r["runId"]) or {}).get("steps", [])
-            snap = next((st for st in steps if st.get("name") == "snapshot" and st.get("startedAt")), None)
+            shown = self.runs.run(r["runId"])
+            if shown is None:  # can't tell when its agents started: count the whole run
+                out.append((start, end))
+                continue
+            snap = next((st for st in shown.get("steps", []) if st.get("name") == "snapshot" and st.get("startedAt")), None)
             if snap is not None:  # no snapshot step: no agent of that run ever ran
                 out.append((snap["startedAt"][:19] + "Z", end))
         return out
@@ -930,7 +953,7 @@ class Gate:
             closer = ((issue.get("closed_by") or {}).get("login") or "").lower()
             if issue.get("state") == "closed" and closer == self.config["maintainer"].lower() and not self.closed_by_gate(ledger, issue):
                 raise Refused(f"#{n} was closed by the maintainer by hand: only they reopen it")
-            if issue.get("state") == "closed" and closer == ledger["reporter"].lower():
+            if issue.get("state") == "closed" and closer == ledger["reporter"].lower() and not self.closed_by_gate(ledger, issue):
                 raise Refused(f"#{n} was closed by its reporter: ask them, or open a new issue for anyone else's problem")
             self.gh.set_state(n, "open")
 
@@ -1121,9 +1144,9 @@ class Gate:
                     original["status"] != "reporter-confirmed"
                     or original.get("evidence", {}).get("by", "").lower() != ledger["reporter"].lower()
                 ):
-                    raise Refused(
-                        f"#{n}: the original problem is not confirmed by the reporter; not closing"
-                    )  # a retried step: the comment is out; finish the rest
+                    raise Refused(f"#{n}: the original problem is not confirmed by the reporter; not closing")
+                # A retried step: the comment is out, finish the rest. A reply that came in since does not stop
+                # the close: the final comment is already public, and the reporter's reply reopens it.
                 self.finish_final(n, who, tag, earlier["html_url"], "⭐" in (earlier.get("body") or ""))
                 return earlier["html_url"]
         ledger, issue, comments, digest = self.final_checks(n, who, tag, dry_run)

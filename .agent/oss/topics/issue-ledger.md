@@ -57,7 +57,8 @@ they never post.
 ## The gate
 
 All agent comments and closes on an issue go through the script; never through `gh issue comment`
-or `gh issue close` directly.
+or `gh issue close` directly. Every agent comment carries the marker `<!-- triage-agent -->`; it never changes
+(release and prune scripts count alpha announcements by it).
 
 - `post N --body-file F`: intermediate comments ("please test this build", questions, reminders),
   after the workflow's critic approved them. Refused when over 120 words (links and quotes
