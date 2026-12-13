@@ -207,6 +207,10 @@ Nothing closes on a timer or for lack of a reply. Every other close (out-of-scop
 `needs-repro` or `awaiting-confirmation` issues) is the maintainer's decision; agents leave the issue
 open and the daily sweep lists it.
 
+Issues closed before this rule (2026-12-13) stay closed: don't reopen or re-audit them. Reopen one only
+when its reporter replies that it still fails. Any check for wrongly closed issues looks only at
+closures from 2026-12-13 on.
+
 Pull requests and commits link an issue with `Refs #N`, never `Fixes`, `Closes` or `Resolves #N`
 (or their variants), which would close it on merge. A reviewer rewrites any closing keyword in a pull
 request body or squash commit message to `Refs #N` before merging.
