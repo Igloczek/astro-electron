@@ -12,6 +12,17 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
 - **Betas**: every beta, once a stable release of its version or a later one is out. No new betas
   are made ([releases](releases.md)). Betas built from pull request heads, from before alphas
   existed, count as alphas.
+- **A build its reporter still runs after a stable that sorts above it came out** (semver:
+  `1.2.0-beta.3` and `1.2.0-alpha.60.1` both sort below `1.2.0`; a reporter comment posted after
+  that stable's release says they still run it) is replaced, then deleted:
+  - its fix is in that stable (the ledger's merge commit is an ancestor of the stable's tag): delete
+    it, then nudge the issue (`oss_issue.ts nudge N --why "build removed"`) only when no marked
+    comment posted after the reporter's latest comment saying they still run it names that stable;
+    the run may answer `nothing`;
+  - its fix's pull request is still open: cut a fresh alpha ([alphas](alphas.md), versioned and
+    announced as there); the old build then goes as a superseded alpha;
+  - its fix was dropped or its pull request closed: as [alphas](alphas.md) says for an abandoned
+    fix (`--why "fix dropped"`), then delete it.
 - **Pre-release tags without a release** (for example from a failed run).
 
 ## What stays
