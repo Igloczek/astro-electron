@@ -59,6 +59,7 @@ Every push must be green locally first: run the full `scripts/verify` on the exa
 ## Working rules
 
 - Code changes go through a PR. Fix a bug by adding a failing test first, then the fix.
+- Link issues with `Refs #N` in pull request bodies and commit messages, never a closing keyword (`Fixes`, `Closes`, `Resolves` and their variants): GitHub would close the issue on merge, before a release and before the reporter confirms. A reviewer rewrites any closing keyword in a pull request body, and in the squash commit message, to `Refs #N` before merging.
 - Behaviour that depends on Astro, Electron or vite-plugin-electron needs coverage in the fixture, not only in unit tests: the unit tests use a fake vite-plugin-electron.
 - Keep test files independent: no shared temporary paths or global state across files.
 - Update `CHANGELOG.md` (`Unreleased`) with every user-visible change, and the README when the public API or setup changes.

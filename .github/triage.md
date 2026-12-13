@@ -63,8 +63,8 @@ The published ranges (`peerDependencies`) and the oldest versions CI tests (`tes
 are a maintainer decision when narrowed for any reason other than security: report a request to drop old versions to `Chief of staff`.
 Raising a floor past releases with published security advisories is the agents' own call (`AGENTS.md`, "Floor versus advisories").
 
-Out of scope (answer and point to the right project; the issue stays open unless it qualifies under
-"Closing issues" below): server output (`output: "server"`)
+Out of scope (answer, point to the right project and add the `wontfix` label; the issue stays open
+unless it qualifies under "Closing issues" below): server output (`output: "server"`)
 and adapters, since Electron loads a static build; package managers other than npm and Yarn Classic
 (README "Installation"); packaging, signing, auto-update and
 installers (Electron Forge, electron-builder); general Electron app code (IPC, windows, security
@@ -206,6 +206,10 @@ Agents close an issue only when:
 Nothing closes on a timer or for lack of a reply. Every other close (out-of-scope requests, stale
 `needs-repro` or `awaiting-confirmation` issues) is the maintainer's decision; agents leave the issue
 open and the daily sweep lists it.
+
+Pull requests and commits link an issue with `Refs #N`, never `Fixes`, `Closes` or `Resolves #N`
+(or their variants), which would close it on merge. A reviewer rewrites any closing keyword in a pull
+request body or squash commit message to `Refs #N` before merging.
 
 ## Confirmed fixes and the star request
 
