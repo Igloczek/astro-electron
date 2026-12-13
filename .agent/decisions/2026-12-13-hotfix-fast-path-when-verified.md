@@ -10,3 +10,5 @@ Issue lifecycle: after a verified stable release, the issue stays open until the
 Why: the alpha rule stopped premature "fixed" claims, but made every hotfix wait on a reporter even when our own test already proves the fix. Releasing only what is proven, by our test or by the reporter, keeps both speed and trust.
 
 The rule lives in `AGENTS.md` ("Fixes for reported issues wait for confirmation", "Claim only what is verified", "Releases"); the flow and templates in `.github/triage.md` ("Verified fixes, alpha releases and confirmation").
+
+Superseded in part the same day: the unverified (alpha) path was replaced by a request for a minimal reproduction, and a follow-up after a release that still fails takes a new red-first test or that request ([no prerelease builds, reproduce first](2026-12-13-no-prerelease-builds-repro-first.md)). The verified fast path and its no-reply handling stand.

@@ -3,11 +3,8 @@ name: Publish to npm
 on:
   push:
     tags:
-      # Stable X.Y.Z, X.Y.Z-beta.N and X.Y.Z-alpha.<issue>.<build>.
-      # scripts/release-channel.mjs validates the exact format.
+      # Stable X.Y.Z only; "Check tag" validates the exact format.
       - "[0-9]+.[0-9]+.[0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+"
-      - "[0-9]+.[0-9]+.[0-9]+-alpha.[0-9]+.[0-9]+"
 
 permissions:
   contents: read
@@ -23,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history, to check that stable and beta tags are on master.
+          # Full history, to check that the tag is on master.
           fetch-depth: 0
 
       - uses: actions/setup-node@v7
@@ -41,22 +38,23 @@ jobs:
           node --version
           npm --version
 
-      - name: Choose npm dist-tag
-        id: channel
+      - name: Check tag
         run: |
           PACKAGE_VERSION="$(node -p "require('./package.json').version")"
-          CHANNEL="$(node scripts/release-channel.mjs "${GITHUB_REF_NAME}" "${PACKAGE_VERSION}")"
-          echo "channel=${CHANNEL}" >> "$GITHUB_OUTPUT"
-          echo "Publishing ${PACKAGE_VERSION} with npm dist-tag ${CHANNEL}."
+          if ! [[ "${GITHUB_REF_NAME}" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} must be X.Y.Z with no prefix or suffix."
+            exit 1
+          fi
+          if [ "${GITHUB_REF_NAME}" != "${PACKAGE_VERSION}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${PACKAGE_VERSION}."
+            exit 1
+          fi
 
-      # Alpha builds come from an unmerged fix branch. Stable and beta
-      # releases only ship what is already on master.
-      - name: Ensure stable and beta tags are on master
-        if: steps.channel.outputs.channel != 'alpha'
+      - name: Ensure the tag is on master
         run: |
           git fetch --no-tags origin master
           if ! git merge-base --is-ancestor "${GITHUB_SHA}" FETCH_HEAD; then
-            echo "::error::${GITHUB_REF_NAME} is not on master. Only alpha tags (X.Y.Z-alpha.<issue>.<build>) may point at an unmerged branch."
+            echo "::error::${GITHUB_REF_NAME} is not on master. Releases ship only what is on master."
             exit 1
           fi
 
@@ -84,4 +82,4 @@ jobs:
           fi
 
       - name: Publish package
-        run: npm publish --tag "${{ steps.channel.outputs.channel }}"
+        run: npm publish
