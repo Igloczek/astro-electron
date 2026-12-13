@@ -32,7 +32,7 @@ Everything a user's project writes or depends on; changing any of it goes throug
 - `scripts/integration.mjs`: packs the package, installs it into a temporary copy of the fixture with the requested versions, runs `astro build` + Electron and `astro dev` + Electron (under `xvfb-run` without a display) and checks the results.
 - `scripts/verify`: the single verification entrypoint, used by CI and the publish workflow.
 - `scripts/guard [<base-ref>]`: the regression guard before a release: changed `src/` lines must run in the unit tests (node:test coverage), then the fixture on the newest and oldest versions (the real-path tests).
-- `RELEASING.md`: release steps and release-notes style. `.github/triage.md`: triage facts. `docs/FAQ.md`: generated from `.agent/oss.json` (`python3 .agent/oss/bin/oss_faq.py`), never edited by hand.
+- `RELEASING.md`: release steps and release-notes style. `.github/triage.md`: triage facts. `docs/FAQ.md`: generated from `.agent/oss.json` (`bun .agent/oss/bin/oss_faq.ts`), never edited by hand.
 - `.github/workflows/`: `ci.yml` (static checks, the oldest/newest fixture matrix, a Windows build), `codeql.yml`, and `publish.yml` (npm trusted publishing from an `X.Y.Z` tag on `master`).
 
 ## Local checks
@@ -55,4 +55,4 @@ scripts/guard origin/master             # regression guard (--coverage-only skip
 - Behaviour that depends on Astro, Electron or vite-plugin-electron needs coverage in the fixture, not only in unit tests: the unit tests use a fake vite-plugin-electron. A red-first test is a unit test in `test/unit/` for the integration's own logic, or a fixture case when the bug lives in the real build or dev flow.
 - Keep test files independent: no shared temporary paths or global state across files.
 - Update `CHANGELOG.md` (`Unreleased`) with every user-visible change, and the README when the public API or setup changes.
-- `.agent/oss/` and `docs/FAQ.md` are excluded from Prettier, oxlint, the typecheck and the npm package; `python3 .agent/oss/bin/oss_check.py --upstream` checks them.
+- `.agent/oss/` and `docs/FAQ.md` are excluded from Prettier, oxlint, the typecheck and the npm package; `bun .agent/oss/bin/oss_check.ts --upstream` checks them.
