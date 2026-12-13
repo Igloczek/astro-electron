@@ -89,11 +89,13 @@ maintainer.
 - **Shipping:** a build thread proves the change with a red-first test and `scripts/verify`, opens
   a pull request and hands it to `Chief of staff`. A fix for a user-reported bug is built only once
   a red-first test reproduces the reported failure ("Reported bugs: reproduction, fixes and
-  confirmation" below); it merges and ships at once as a stable patch and the issue gets the "Fixed
-  in X.Y.Z, verified by …" comment. A bug we can't reproduce gets a reproduction request, not a
-  fix. Everything else ships in the Wednesday weekly release. A fixed issue closes only after the
-  stable release that ships the fix, once the reporter (or another affected user) confirms the release
-  works; then follow "Confirmed fixes and the star request" below.
+  confirmation" below); it merges and ships at once as a stable patch and the issue gets the release
+  comment. A bug we can't reproduce gets a reproduction request, not a fix. Every other
+  merged change users get from the package (`src/`, runtime dependencies, peer ranges, `engines`,
+  packaged files) also ships right after merge; there is no weekly release (`AGENTS.md`,
+  "Releases"). A fixed issue closes only after the stable release that ships the fix, once the
+  reporter (or another affected user) confirms the release works, and then closes with no further
+  comment ("The final comment and the star request" below).
 - **Follow-ups:** when a reporter confirms a release, reports it still fails, or supplies requested
   data, route the verified facts (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff`.
@@ -112,8 +114,9 @@ whether we can reproduce the failure, never on urgency:
 
 - **Reproduced (fast path).** A red-first test (unit test or fixture case) reproduces the reported
   failure and passes with the fix. The pull request merges once reviewed and green and ships at once
-  as a stable patch. The issue gets the "Fixed, verified" comment below and the
-  `awaiting-confirmation` label, and stays open for the reporter's confirmation.
+  as a stable patch. Right after the release, the issue gets the release comment below (the final
+  comment, with the star ask where it applies) and the `awaiting-confirmation` label, and stays open
+  for the reporter's confirmation.
 - **Not reproduced.** When we can't reproduce it from the report (try the reporter's versions and
   options in a temporary copy of the fixture first, see "Reproducing"), ask for a minimal
   reproduction with the comment below and add the `needs-repro` label. Claim nothing and suggest no
@@ -128,13 +131,16 @@ whether we can reproduce the failure, never on urgency:
 - **Tracking.** Find every waiting item with
   `gh issue list -R Igloczek/astro-electron --label needs-repro` and
   `gh issue list -R Igloczek/astro-electron --label awaiting-confirmation`. The date of the request
-  or "Fixed, verified" comment starts the 7-day wait for the one reminder.
+  or release comment starts the 7-day wait for the one reminder.
 - **Confirmed** (the reporter or another affected user says the stable release works on their setup):
-  remove `awaiting-confirmation`, close the issue and follow "Confirmed fixes and the star request".
+  remove `awaiting-confirmation` and close the issue as completed
+  (`gh issue close <number> -R Igloczek/astro-electron --reason completed`) without posting another
+  comment, so the release comment and its star ask stay last.
 - **Still fails** after a release: our test missed something about their setup. Keep the issue open,
   remove `awaiting-confirmation`, and either capture the difference in a new red-first test (fast
   path again) or ask for a minimal reproduction (`needs-repro`).
-- **No reply after about 7 days:** post the matching reminder below once. After that the issue
+- **No reply after about 7 days:** post the matching reminder below once; skip the fix reminder when
+  the release comment carried a star ask, so the ask stays the last comment. After that the issue
   stays open with its label (`needs-repro` or `awaiting-confirmation`) and the daily sweep lists it.
   No timed close and no escalation to the maintainer: for a fix, the test is the proof; for a missing
   reproduction, there is nothing to act on.
@@ -165,24 +171,35 @@ StackBlitz project) to look into this. Once we can reproduce it, we'll add a tes
 the fix.
 ```
 
-Fixed, verified (a new comment once the stable release is published; replace the version, the test
-and the summary):
+Release comment (a new comment right after the stable release is published; this is the final
+comment in the thread). Replace every `1.2.0`, `<login>`, the test and the summary. Keep the
+`star-ask` marker and the ⭐ paragraph only when the checks in "The final comment and the star
+request" allow an ask; otherwise delete both:
 
 ```markdown
 <!-- triage-agent -->
 
 > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
 
-Fixed in 1.2.0, verified by `test/unit/example.test.js` ("<test name>"), which reproduces the problem
-you reported and passes with the fix. Please confirm it works on your setup:
+<!-- star-ask: <login> -->
 
-    npm install astro-electron@1.2.0
+@<login> the release with your fix is live:
+[1.2.0](https://github.com/Igloczek/astro-electron/releases/tag/1.2.0). Install it with:
 
-What changed: <one sentence in user language>. If it still fails, please reply with the full error
-output and the versions from `npm ls astro electron astro-electron`.
+    npm i astro-electron@1.2.0
+
+Verified by `test/unit/example.test.js` ("<test name>"), which reproduces the problem you reported
+and passes with the fix. What changed: <one sentence in user language>.
+
+Please confirm it works on your setup. If it still fails, reply with the full error output and the
+versions from `npm ls astro electron vite-plugin-electron astro-electron`.
+
+If the project is useful to you, a ⭐ on [the repository](https://github.com/Igloczek/astro-electron)
+would be much appreciated: it helps others find it and shows that it's actively maintained.
 ```
 
-Fix reminder (once, about 7 days after the "Fixed, verified" comment with no reply):
+Fix reminder (once, about 7 days after the release comment with no reply, and only when that
+comment carried no star ask):
 
 ```markdown
 <!-- triage-agent -->
@@ -190,7 +207,8 @@ Fix reminder (once, about 7 days after the "Fixed, verified" comment with no rep
 > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
 
 @<login> a friendly reminder: when you have a moment, could you try
-`npm install astro-electron@1.2.0` and tell us whether it fixes the problem on your setup?
+[1.2.0](https://github.com/Igloczek/astro-electron/releases/tag/1.2.0) (`npm i astro-electron@1.2.0`)
+and tell us whether it fixes the problem on your setup?
 ```
 
 ## Closing issues
@@ -198,8 +216,9 @@ Fix reminder (once, about 7 days after the "Fixed, verified" comment with no rep
 Agents close an issue only when:
 
 - the reporter (or another affected user) confirms our fix, answer or workaround solved it (for a bug
-  fix, on the stable release that ships it): remove `awaiting-confirmation`, close it, and follow
-  "Confirmed fixes and the star request" below;
+  fix, on the stable release that ships it): for a fix, remove `awaiting-confirmation` and close it
+  as completed with no further comment; for an answer or a workaround, post the final thank-you
+  from "The final comment and the star request" below and close it;
 - it makes no sense: spam, off-topic or not about this project (label `invalid`), or a duplicate
   (label `duplicate`, with a marked comment linking the original).
 
@@ -215,26 +234,32 @@ Pull requests and commits link an issue with `Refs #N`, never `Fixes`, `Closes` 
 (or their variants), which would close it on merge. A reviewer rewrites any closing keyword in a pull
 request body or squash commit message to `Refs #N` before merging.
 
-## Confirmed fixes and the star request
+## The final comment and the star request
 
-When we have solved someone's problem (a bug fix in a stable release, an answered question or a
-working workaround) and they confirm it works ("works now", "thanks, all good"), reply once to that
-confirmation:
+The star ask, when there is one, is always the last comment in the thread, and it is asked at most
+once per person.
 
-1. **Who.** The person confirming their own problem is solved: the reporter, or another user who said
-   in the thread that they had the same problem. No ask for the maintainer (`Igloczek`), a bot
-   (`gh api "users/$LOGIN" --jq .type` prints `Bot`), or a confirmation made on someone else's behalf.
-2. **What counts.** Our fix, answer or workaround solved it, and they say so plainly. A problem they
-   solved themselves or that stopped reproducing, a partial confirmation ("mostly works, but…",
-   handled as a follow-up), a "thanks" that does not say it works, or a merged contribution does not
-   count.
-3. **When.** Only after their confirmation, and only in reply to their first confirmation that counts
-   under 2 and 3 (if an agent already replied to that one, post nothing; routing per "Follow-ups"
-   still applies). A bug fix counts once they confirm it on the released version that ships it, so
-   the order is: release, "Fixed in X.Y.Z" comment, their confirmation, then this reply. A workaround or an answer counts as soon as they confirm it works. Never ask in the
-   fix pull request, the release comment or the "Fixed in X.Y.Z" comment.
-4. **Check, with `LOGIN` set to their exact login.** Asked before, in any issue, pull request or
-   discussion of this repository (each prints the comment URL if so):
+- **Bug fix:** the release ships before the reporter confirms, so the release comment ("Reported
+  bugs: reproduction, fixes and confirmation" above) is the final comment and carries the ask. When
+  they confirm, close the issue as completed with no further comment. If it still fails, follow
+  "Still fails" above.
+- **Answer or workaround (no release):** when they confirm it works ("works now", "thanks, all
+  good"), post the final thank-you below, with the ask where it applies, and close the issue.
+
+1. **Who.** The person whose problem it is: the reporter, or another user who said in the thread
+   that they had the same problem. No star ask for the maintainer (`Igloczek`), a bot
+   (`gh api "users/$LOGIN" --jq .type` prints `Bot`), or someone confirming on another's behalf. One
+   comment per person, starting with `@<login>`; never ask a group.
+2. **What counts for an answer or workaround.** Our answer or workaround solved it, and they say so
+   plainly. A problem they solved themselves or that stopped reproducing, a partial confirmation
+   ("mostly works, but…", handled as a follow-up), a "thanks" that does not say it works, or a merged
+   contribution does not count. Reply only to their first confirmation that counts (if an agent
+   already replied to that one, post nothing; routing per "Follow-ups" still applies).
+3. **Never elsewhere.** No star ask at confirmation time for a bug fix, in the fix pull request, the
+   release notes or a reproduction request.
+4. **Check, with `LOGIN` set to their exact login,** before writing the release comment or the
+   thank-you. Asked before, in any issue, pull request or discussion of this repository (each prints
+   the comment URL if so):
 
    ```sh
    gh api repos/Igloczek/astro-electron/issues/comments --paginate \
@@ -255,23 +280,23 @@ confirmation:
    `gh api graphql` must stay a POST (with `-X GET` it returns the schema, not the query result). Run
    the marker check again right before posting: another run may have just asked.
 
-5. **Reply.** The run handling the confirming comment posts the reply, also on a closed issue (do not
-   reopen it); routing the confirmation per "Follow-ups" still applies. One comment per person,
-   starting with `@<login>`; never ask a group. If they were never asked and have not starred the
-   repository, thank them and ask once, with the hidden marker carrying their exact login so the
-   check above finds it:
+5. **Ask or not.** Only if they were never asked and have not starred the repository, keep the hidden
+   `<!-- star-ask: <login> -->` marker (their exact login, so the check above finds it) and the ⭐
+   paragraph; otherwise delete both. Help never depends on a star; never repeat the ask, follow up on
+   it, or edit an earlier comment to add it.
 
-   ```markdown
-   <!-- triage-agent -->
+Final thank-you for a confirmed answer or workaround (then close the issue; on an issue that is
+already closed, post it without reopening):
 
-   > 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
+```markdown
+<!-- triage-agent -->
 
-   <!-- star-ask: <login> -->
+> 🤖 **AI agent reply.** This is automated delivery, not the maintainer. They may check this issue later.
 
-   @<login> glad it's working, thanks for confirming! If the project is useful to you, a ⭐ on the repo
-   would be much appreciated: it helps others find it and shows that it's actively maintained.
-   ```
+<!-- star-ask: <login> -->
 
-   Replace both `<login>` with their login. If they already starred it or were asked before, just thank
-   them, with no marker and no mention of stars. Help never depends on a star; never repeat the ask,
-   follow up on it, or edit an earlier comment to add it.
+@<login> glad it's working, thanks for confirming!
+
+If the project is useful to you, a ⭐ on [the repository](https://github.com/Igloczek/astro-electron)
+would be much appreciated: it helps others find it and shows that it's actively maintained.
+```

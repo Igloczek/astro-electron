@@ -11,3 +11,5 @@ Decision (maintainer, 2026-12-13), amending [the hotfix fast path](2026-12-13-ho
 Why: an issue closed on a timer looks resolved when it may not be, and the earlier npm cleanup steps named commands agents have no credentials for.
 
 The rule lives in `AGENTS.md` ("Reported bugs: reproduce first, then ship", "Releases"); the flow and templates in `.github/triage.md` ("Reported bugs: reproduction, fixes and confirmation", "Closing issues").
+
+Superseded in part the same day: for a bug fix the star request is no longer a reply at confirmation time but part of the release comment ("the release with your fix is live", release page link, install command), and the confirmation closes the issue with no further comment, and every merged change users get ships right after merge instead of in a Wednesday weekly release ([release at once, star ask last](2026-12-13-release-at-once-star-ask-last.md)).

@@ -12,3 +12,5 @@ Why: an npm package is easy for us to test, so a bug we can reproduce is proven 
 The rule lives in `AGENTS.md` ("Reported bugs: reproduce first, then ship", "Claim only what is verified", "Releases"); the flow, labels and templates in `.github/triage.md` ("Reported bugs: reproduction, fixes and confirmation").
 
 Amended the same day: no timed closes (after the one reminder, issues stay open with `needs-repro` or `awaiting-confirmation`), and npm cleanup is escalated to the maintainer, since agents only have trusted publishing and cannot unpublish, deprecate or remove dist-tags ([close only junk, npm cleanup is manual](2026-12-13-close-only-junk-npm-cleanup-is-manual.md)).
+
+Superseded in part the same day: for a bug fix the star request is no longer a reply at confirmation time but part of the release comment ("the release with your fix is live", release page link, install command), and the confirmation closes the issue with no further comment, and every merged change users get ships right after merge instead of in a Wednesday weekly release ([release at once, star ask last](2026-12-13-release-at-once-star-ask-last.md)).
