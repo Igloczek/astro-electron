@@ -14,3 +14,5 @@ The rule lives in `AGENTS.md` ("Fixes for reported issues wait for confirmation"
 Superseded in part the same day: the unverified (alpha) path was replaced by a request for a minimal reproduction, and a follow-up after a release that still fails takes a new red-first test or that request ([no prerelease builds, reproduce first](2026-12-13-no-prerelease-builds-repro-first.md)). The verified fast path and its no-reply handling stand.
 
 Amended the same day: issues no longer close after a reminder with no reply; they stay open with `awaiting-confirmation` ([close only junk, npm cleanup is manual](2026-12-13-close-only-junk-npm-cleanup-is-manual.md)).
+
+Superseded in part the same day: for a bug fix the star request is no longer a reply at confirmation time but part of the release comment ("the release with your fix is live", release page link, install command), and the confirmation closes the issue with no further comment, and every merged change users get ships right after merge instead of in a Wednesday weekly release ([release at once, star ask last](2026-12-13-release-at-once-star-ask-last.md)).

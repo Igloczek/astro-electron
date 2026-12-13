@@ -16,3 +16,5 @@ Why: issues kept being called fixed, and then the reporter came back again and a
 Amended the same day: a fix we can verify ourselves with a red-first test (or on a setup we have) skips the alpha and ships stable at once; the alpha path is for fixes we can't reproduce ([hotfix fast path](2026-12-13-hotfix-fast-path-when-verified.md)).
 
 Superseded in part the same day: alpha and beta builds were dropped; a bug we can't reproduce now gets a request for a minimal reproduction instead of an alpha ([no prerelease builds, reproduce first](2026-12-13-no-prerelease-builds-repro-first.md)). The rule against unverified claims stands.
+
+Superseded in part the same day: for a bug fix the star request is no longer a reply at confirmation time but part of the release comment ("the release with your fix is live", release page link, install command), and the confirmation closes the issue with no further comment, and every merged change users get ships right after merge instead of in a Wednesday weekly release ([release at once, star ask last](2026-12-13-release-at-once-star-ask-last.md)).

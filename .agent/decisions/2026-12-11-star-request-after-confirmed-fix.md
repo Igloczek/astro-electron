@@ -12,4 +12,6 @@ Guardrails:
 
 Why: the project is free, and stars are the most visible public sign of its quality and of its support.
 
-The rule lives in `AGENTS.md` ("Communication on GitHub"); the procedure and exact commands in `.github/triage.md` ("Confirmed fixes and the star request").
+The rule lives in `AGENTS.md` ("Communication on GitHub"); the procedure and exact commands in `.github/triage.md` ("The final comment and the star request"; the section was named "Confirmed fixes and the star request" before 2026-12-13).
+
+Superseded in part on 2026-12-13: for a bug fix the ask is no longer a reply at confirmation time. It goes in the release comment posted right after the release ("the release with your fix is live", release page link, install command, verifying test), and when the reporter confirms, the issue closes with no further comment so the ask stays last. A confirmed answer or workaround still gets one final thank-you with the ask ([release at once, star ask last](2026-12-13-release-at-once-star-ask-last.md)). The once-per-person, marker, stargazer and who-counts guardrails stand.
