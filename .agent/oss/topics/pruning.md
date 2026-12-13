@@ -1,0 +1,48 @@
+# Zero clutter: pruning temporary versions
+
+The release list shows only what someone may still install. Every obsolete temporary version is
+deleted, the GitHub release **and** its tag together. Stable releases are never deleted.
+
+## What goes
+
+- **Alphas of a resolved issue**: all of an issue's alphas once its fix is merged and shipped in a
+  stable release, or the fix is abandoned or its pull request closed without merging.
+- **Superseded alphas**: an older alpha once a marked comment announced a newer one for the same
+  issue, unless the reporter said after that they are still testing the older one.
+- **Betas**: every beta, once a stable release of its version or a later one is out. No new betas
+  are made ([releases](releases.md)). Betas built from pull request heads, from before alphas
+  existed, count as alphas.
+- **Pre-release tags without a release** (for example from a failed run).
+
+## What stays
+
+- Every stable release and tag, and the release marked Latest.
+- The newest alpha of each open fix still waiting for its reporter.
+- An alpha no marked agent comment names yet: nudge its issue (`oss_issue.py nudge N`) so the
+  workflow announces it first, and its number stays on record.
+- Numbers are never reused, whatever was deleted ([alphas](alphas.md)).
+
+## How
+
+- Use the project's prune tool when it has one, `{config.prune}`: run its dry run, read every line
+  against these rules, then let it delete. Without one, delete by hand:
+  `gh release delete <tag> -R {config.repo} --yes --cleanup-tag`, or for a tag without a release
+  `gh api -X DELETE repos/{config.repo}/git/refs/tags/<tag>`.
+- **Delete nothing when GitHub can't answer**: a failed lookup keeps everything.
+- A deletion cannot be undone, so an agent reads the list first. Never touch a stable tag.
+- **On npm, agents cannot clean up**: they only have trusted publishing (`npm publish` from the
+  publish workflow). An npm pre-release version, deprecation or dist-tag other than `latest` is
+  escalated with the exact commands ([npm](../channels/npm.md), [escalation](escalation.md)).
+
+## When
+
+- Right after each stable release, by the thread that ships it (a release workflow may do part of
+  it: check its log).
+- When an issue's fix is released, dropped or its pull request closed, by the thread that does it.
+- In the daily sweep, as a backstop, which reports exactly which tags it deleted.
+
+## Other clutter
+
+- Duplicate agent comments with no reply between them are merged ([comms](comms.md)).
+- Finished threads settle and their clean worktrees are removed
+  ([chief-of-staff](chief-of-staff.md)).

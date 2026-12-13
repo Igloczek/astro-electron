@@ -1,0 +1,77 @@
+# Alphas from unmerged branches
+
+An alpha is a test build for one user's report, built from the fix's **unmerged** branch, so the
+reporter can try it on their own setup before anything merges ([reported-fixes](reported-fixes.md)).
+Alphas exist only on channels with `alphas: true` in their profile (`ha`, `py-asset`); the `npm`
+channel has none. There are no betas: the default branch is only ever released as stable
+([releases](releases.md)).
+
+## Version
+
+`X.Y.Z-alpha.<issue>.<n>`, tagged `{config.tagPrefix}X.Y.Z-alpha.<issue>.<n>`, for example
+`1.2.0-alpha.60.1`, then `1.2.0-alpha.60.2`.
+
+- `X.Y.Z` is the version the fix would ship as: the next version after the latest stable release
+  under the channel's numbering (the channel profile says which). Open pre-releases never decide
+  the stable version.
+- `<issue>` is the issue number, or the pull request number when the report is the pull request
+  itself (it must be open).
+- `<n>` counts that issue's alphas from 1 and only it grows for a later build. It never restarts,
+  not when `X.Y.Z` moves after a new stable release (`1.3.0-alpha.80.2`, then `1.4.0-alpha.80.3`),
+  and not when earlier alphas were deleted. The next `<n>` comes after every number still tagged for
+  the issue **and** every number a marked agent comment on the issue names, so a deleted alpha's
+  number never comes back. Never edit or delete those comments.
+- Alphas of different issues have no order. Semver sorts the dot-separated numbers numerically
+  (`.10` after `.2`).
+
+## Cutting one
+
+- **Review first.** `Chief of staff` reviews the pull request as it would for a merge (the alpha
+  replaces the merge, not the review), API changes have their council, and its checks are green.
+  An alpha is no way around the council.
+- **From a branch in this repository, up to date with the default branch**, whose release tooling
+  is the default branch's: changes to release workflows and scripts go to the default branch first.
+- **An external contributor's pull request is never tagged as is**: push its reviewed commits to a
+  branch in this repository (crediting them); that branch's pull request is the one the alpha is
+  cut from and the one that merges. Their pull request stays open until then and is closed with a
+  marked thank-you afterwards ([external-prs](external-prs.md)).
+- **An alpha changes no file**: no version bump and no changelog section on the branch, so merging
+  the fix leaves nothing to undo. The version comes from the tag.
+- Run `{config.verify}` and the regression guard `{config.guard}` ([issue-ledger](issue-ledger.md))
+  on the exact head, check the tag is free (`git ls-remote --tags origin
+  <tag>`), then cut it with `{config.alpha.command}`: push the tag by name and publish a GitHub
+  **pre-release that is never Latest** (`--prerelease --latest=false`). Check the published asset
+  carries the change and the alpha's version.
+- If an alpha's release run fails, bring the branch up to date and cut the next `<n>`: the failed
+  tag counts, is never moved and its number is never reused.
+- An alpha that changes stored state, files or remote data says in its comment whether going back
+  to the latest stable release is safe, checked.
+
+## Announcing it
+
+Record it in the ledger (`item set original --status fix-in-build --version <version>`) and run
+`oss_issue.py nudge N --why "test build <version> is out"`: the issue workflow posts the request
+(template in [comments](../templates/comments.md)): the claims wording from [comms](comms.md), the
+version, the pre-release's own page, a link to the FAQ's [test build
+steps](../templates/FAQ.md) (`docs/FAQ.md#install-a-test-build`), and exactly what to test and
+report back. Label the issue `awaiting-confirmation`. The comment always names the version: it keeps
+the number on record once the release is deleted.
+
+## After it is out
+
+- **A newer alpha** gets its own new comment with its own page and link, saying the previous one is
+  no longer available (superseded alphas are deleted: [pruning](pruning.md)), unless the reporter
+  says they are still testing the older one.
+- **A new stable release does not rebuild an open pull request's alpha.** It stays as is, so testers
+  are not chased with builds nobody asked for. A fresh alpha (rebased on the latest stable, the next
+  `<n>`) is built only when the fix changes, a tester or the maintainer asks for one, or the
+  default branch fixed a regression the alpha still carries.
+- **Confirmed:** the pull request merges (the code that merges is the code confirmed:
+  [reported-fixes](reported-fixes.md)), the merge commit goes in the ledger (`oss_issue.py item <N>
+  commit original --sha <merge commit>`), and the stable release is cut at once; its alphas are
+  pruned.
+- **Abandoned or closed fix:** the build nudges the pull request's workflow (`oss_issue.py nudge
+  <PR> --why "fix dropped"`), whose reply tells testers to go back to the latest stable release
+  (FAQ link); then the pull request is closed and its alphas are pruned.
+- The daily sweep lists every open alpha with its issue, version, the date it was announced and
+  whether the reminder went out ([sweep](../programs/sweep.md)).

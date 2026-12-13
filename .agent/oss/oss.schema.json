@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Igloczek/oss-autopilot/playbook/oss.schema.json",
+  "title": "OSS autopilot project config (.agent/oss.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "repo",
+    "defaultBranch",
+    "channel",
+    "package",
+    "tagPrefix",
+    "maintainer",
+    "verify",
+    "guard",
+    "release",
+    "faq",
+    "prune",
+    "maintenance",
+    "docs",
+    "upstream"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "description": "owner/name on GitHub"
+    },
+    "defaultBranch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "ha",
+        "npm",
+        "py-asset"
+      ]
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "description": "npm package name, the released asset's file name, or the Home Assistant domain"
+    },
+    "tagPrefix": {
+      "type": "string",
+      "enum": [
+        "",
+        "v"
+      ],
+      "description": "Prefix of release tags: 'v' for v1.2.3, '' for 1.2.3"
+    },
+    "maintainer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GitHub login of the maintainer; agents post through this account"
+    },
+    "verify": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The full local verification command, run before every push"
+    },
+    "guard": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Regression guard run before any alpha or stable release: the real-path tests plus a check that changed code paths are covered. Receives the base ref as its last argument."
+    },
+    "audit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The ecosystem audit command (npm audit, bun audit), if any"
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command",
+        "doc"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short form of how a stable release is cut"
+        },
+        "doc": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repository path (with optional #anchor) of the full release steps"
+        }
+      }
+    },
+    "alpha": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How an alpha is checked and cut from the unmerged branch"
+        }
+      }
+    },
+    "prune": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The pre-release prune command (dry run), or 'manual'"
+    },
+    "maintenance": {
+      "type": "string",
+      "enum": [
+        "weekly",
+        "daily"
+      ]
+    },
+    "docs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triage"
+      ],
+      "properties": {
+        "triage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "upstream": {
+          "type": "string",
+          "minLength": 1
+        },
+        "security": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "upstream": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "source"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "npm package name or GitHub owner/repo"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "npm",
+              "github"
+            ]
+          },
+          "repo": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+            "description": "GitHub repository for releases and advisories, when name is an npm package"
+          },
+          "advisories": {
+            "type": "boolean"
+          },
+          "nightlies": {
+            "type": "boolean"
+          },
+          "watch": {
+            "type": "string",
+            "description": "What to look for in its changelog"
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agentLogins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Extra logins whose comments count as agent or bot comments"
+        }
+      }
+    },
+    "faq": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "update",
+        "rollback",
+        "diagnostics"
+      ],
+      "description": "Project-specific answers for docs/FAQ.md (Markdown). Generated by `oss_faq.py`; replies link these sections instead of repeating them. {repo} and {package} are filled in.",
+      "properties": {
+        "update": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How a user updates to the latest stable release"
+        },
+        "testBuild": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How a user installs a test build (alpha) of a given version; required for channels with alphas, forbidden for npm"
+        },
+        "rollback": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How a user goes back to a previous version"
+        },
+        "diagnostics": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What to attach to a bug report and how to get it (diagnostics, logs, versions)"
+        },
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "question",
+              "answer"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$"
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "answer": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "More project questions, each with a stable anchor id"
+        }
+      }
+    }
+  }
+}

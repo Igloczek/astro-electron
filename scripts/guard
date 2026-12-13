@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Regression guard, run before every release on the exact commit.
+#
+#   scripts/guard [--coverage-only] [<base-ref>]
+#
+# 1. Changed code is covered: every executable line of src/ that changed since
+#    <base-ref> (default origin/master; committed and uncommitted changes) must
+#    run in the unit tests (node:test coverage).
+# 2. Real-path tests: the Electron fixture (a real Astro build and dev server
+#    loaded in real Electron) with the newest and the oldest supported versions.
+#    --coverage-only skips this part.
+set -euo pipefail
+
+integration=1
+base=""
+for arg in "$@"; do
+  case "$arg" in
+    --coverage-only) integration=0 ;;
+    -h | --help)
+      sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    -*)
+      echo "Unknown option: $arg" >&2
+      exit 2
+      ;;
+    *) base="$arg" ;;
+  esac
+done
+base="${base:-origin/master}"
+
+cd "$(dirname "$0")/.."
+
+if [ ! -d node_modules ]; then
+  echo "Run \`npm ci\` first." >&2
+  exit 1
+fi
+if ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+  echo "Unknown base ref: $base" >&2
+  exit 2
+fi
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/astro-electron-guard.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
+# Changed lines of src/ as "file:line", from a zero-context diff against the base.
+git diff -U0 --no-color --diff-filter=AM "$base" -- src >"$work/diff"
+awk '
+  /^\+\+\+ / { file = substr($2, 3); next }
+  /^@@ / {
+    split($3, range, ",")
+    start = substr(range[1], 2) + 0
+    count = (2 in range) ? range[2] + 0 : 1
+    for (i = 0; i < count; i++) print file ":" (start + i)
+  }
+' "$work/diff" >"$work/changed"
+
+node --experimental-test-module-mocks --experimental-test-coverage \
+  --test-coverage-include='src/**' \
+  --test-reporter=dot --test-reporter-destination=stdout \
+  --test-reporter=lcov --test-reporter-destination="$work/lcov.info" \
+  --test "test/unit/**/*.test.js"
+
+# Executable lines the unit tests never ran, as "file:line".
+awk -v root="$PWD/" '
+  /^SF:/ { file = substr($0, 4); sub("^" root, "", file); gsub(/\\/, "/", file); next }
+  /^DA:/ { split(substr($0, 4), da, ","); if (da[2] + 0 == 0) print file ":" da[1] }
+' "$work/lcov.info" >"$work/uncovered"
+
+missed="$(grep -xFf "$work/uncovered" "$work/changed" || true)"
+if [ -n "$missed" ]; then
+  echo "Changed lines since $base that no unit test runs:" >&2
+  echo "$missed" | sed 's/^/  /' >&2
+  exit 1
+fi
+echo "✓ changed code covered ($(wc -l <"$work/changed" | tr -d ' ') changed lines in src/ since $base)" >&2
+
+[ "$integration" = 1 ] || exit 0
+
+node scripts/integration.mjs newest
+echo "✓ real-path newest" >&2
+node scripts/integration.mjs oldest
+echo "✓ real-path oldest" >&2

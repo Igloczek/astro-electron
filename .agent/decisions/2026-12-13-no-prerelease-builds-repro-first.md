@@ -9,7 +9,7 @@ Decision (maintainer, 2026-12-13), replacing the alpha path of [the alpha rule](
 
 Why: an npm package is easy for us to test, so a bug we can reproduce is proven by our own test, and a bug we can't reproduce should not get a guessed fix shipped to users as a test build. Prerelease builds added versions, tags and labels to clean up without adding proof.
 
-The rule lives in `AGENTS.md` ("Reported bugs: reproduce first, then ship", "Claim only what is verified", "Releases"); the flow, labels and templates in `.github/triage.md` ("Reported bugs: reproduction, fixes and confirmation").
+Since the [playbook adoption](2026-12-13-adopt-oss-autopilot-playbook.md) the rules live in the shared playbook ([npm channel](../oss/channels/npm.md), [reported-fixes](../oss/topics/reported-fixes.md), [comms](../oss/topics/comms.md)); `.github/triage.md` keeps only the project facts (what to ask for, how to reproduce).
 
 Amended the same day: no timed closes (after the one reminder, issues stay open with `needs-repro` or `awaiting-confirmation`), and npm cleanup is escalated to the maintainer, since agents only have trusted publishing and cannot unpublish, deprecate or remove dist-tags ([close only junk, npm cleanup is manual](2026-12-13-close-only-junk-npm-cleanup-is-manual.md)).
 

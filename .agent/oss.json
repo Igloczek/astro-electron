@@ -1,0 +1,74 @@
+{
+  "$schema": "oss/oss.schema.json",
+  "schemaVersion": 1,
+  "repo": "Igloczek/astro-electron",
+  "defaultBranch": "master",
+  "channel": "npm",
+  "package": "astro-electron",
+  "tagPrefix": "",
+  "maintainer": "Igloczek",
+  "verify": "scripts/verify",
+  "guard": "scripts/guard",
+  "audit": "npm audit",
+  "release": {
+    "command": "Release commit (CHANGELOG + package.json version), scripts/verify and scripts/guard, push to master, git push origin X.Y.Z, gh release create X.Y.Z -R Igloczek/astro-electron",
+    "doc": "RELEASING.md"
+  },
+  "prune": "manual",
+  "maintenance": "weekly",
+  "docs": {
+    "triage": ".github/triage.md",
+    "upstream": ".agent/knowledge/supported-version-ranges.md",
+    "security": "SECURITY.md"
+  },
+  "upstream": [
+    {
+      "name": "astro",
+      "source": "npm",
+      "repo": "withastro/astro",
+      "advisories": true,
+      "watch": "Changes to the build output, base handling, astro:build:done, the Vite version and the dev server"
+    },
+    {
+      "name": "electron",
+      "source": "npm",
+      "repo": "electron/electron",
+      "advisories": true,
+      "watch": "Breaking changes (docs/breaking-changes.md), file:// loading, preload and ESM handling, the Node.js version"
+    },
+    {
+      "name": "vite-plugin-electron",
+      "source": "npm",
+      "repo": "electron-vite/vite-plugin-electron",
+      "advisories": true,
+      "watch": "Changes to the simple API, its options and defaults, and how it starts Electron in dev"
+    }
+  ],
+  "faq": {
+    "update": "`npm i {package}@latest` (or `yarn add {package}@latest` with Yarn Classic). Other package managers are not supported: Electron does not install reliably with them.",
+    "rollback": "Install the version you want: `npm i {package}@X.Y.Z` (or `yarn add {package}@X.Y.Z`). The [releases](https://github.com/{repo}/releases) list every version.",
+    "diagnostics": "- the versions from `npm ls astro electron vite-plugin-electron {package}`, your Node.js version, package manager and OS;\n- the `electron(...)` block from `astro.config.*`, and the Astro `output` or adapter if you set one;\n- your `src/electron/` file names (and `main.ts` / `preload.ts` when relevant) and the `main` field of `package.json`;\n- whether it happens in `astro dev`, `astro build`, the built app or only the packaged app (and which packager);\n- the full error output from the terminal and, for a blank window, the Electron DevTools console;\n- best of all, a minimal reproduction: a small repository or StackBlitz project with the exact commands you run.",
+    "extra": [
+      {
+        "id": "blank-window-or-cannot-find-module",
+        "question": "Electron shows its default window or \"Cannot find module\"",
+        "answer": "Electron starts the file named by your `package.json` `main` field. The integration builds `src/electron/main.ts` to `dist-electron/main.js`, so set `\"main\": \"dist-electron/main.js\"`. The preload script is built to `dist-electron/preload.mjs`: reference `preload.mjs` from `main.ts`, not `preload.js` or `preload.ts`. `dist-electron/` is build output and belongs in `.gitignore`."
+      },
+      {
+        "id": "assets-missing-in-the-built-app",
+        "question": "Images, fonts or other files from public/ are missing in the built app",
+        "answer": "The built app loads `dist/` over `file://`, where `/` is the filesystem root. Reference files from `public/` with the `/public` prefix (`/public/font.woff2`, not `/font.woff2`), as the README's \"Static assets\" section describes; use `astro:assets` for images. For `Astro.redirect` in a prerendered page, prefix the path with `import.meta.env.BASE_URL`."
+      },
+      {
+        "id": "pnpm-bun-yarn-berry",
+        "question": "Does it work with pnpm, bun or Yarn Berry?",
+        "answer": "No. Electron downloads its binary in an install script and expects a flat `node_modules`, which works reliably only with npm and Yarn Classic. With other package managers you typically see \"Electron failed to install correctly\". Use npm or Yarn Classic. With npm 11 you may need `\"allowScripts\": { \"electron\": true }` in `package.json`."
+      },
+      {
+        "id": "packaging-and-server-output",
+        "question": "Can it package my app or use server output?",
+        "answer": "No. The integration covers `astro dev` and `astro build` only. Package, sign and auto-update the app with Electron Forge or electron-builder. Electron loads a static build, so `output: \"server\"` and adapters are not supported."
+      }
+    ]
+  }
+}
