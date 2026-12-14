@@ -18,7 +18,9 @@ ledgers and the runs, and the projects' `Chief of staff` sweep reports (`thread_
 - walls of text, repetition, routine steps spelled out instead of the FAQ, several replies where one
   would do, a reply with nothing for the reader;
 - a standing rule broken ([standing-rules](../topics/standing-rules.md)): a star ask out of place,
-  an alpha merged before confirmation, a release held or a beta cut, an obsolete alpha left behind;
+  an alpha merged before confirmation (per [reported-fixes](../topics/reported-fixes.md#proof-and-confirmation):
+  observing the expected fix with nothing broken plus a casual "will check again later" counts as
+  confirmed), a release held or a beta cut, an obsolete alpha left behind;
 - a regression shipped; slow first replies or confirmations that waited on us;
 - runs that posted nothing because the critic rejected every draft (was the critic right?), gate
   refusals, paused or failed runs, sweep findings nobody acted on.
