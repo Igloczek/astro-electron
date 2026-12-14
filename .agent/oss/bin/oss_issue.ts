@@ -1595,7 +1595,10 @@ export class Gate {
       "acceptance check itself: a reply about something else (a manual workaround or prompt that worked, when the " +
       "acceptance check is that it works without one) is not it. If an AGENT comment asked the reporter a question " +
       "about the original problem or the acceptance check and the reporter has not answered it, `not-confirmed`, " +
-      "naming that question. When in doubt, `not-confirmed`.\n\n" +
+      "naming that question. A casual closing remark about checking again later (e.g. 'seems to work, I see it now, " +
+      "will check again during the week') does NOT contradict confirmation when the reporter observed the expected " +
+      "fix and reports nothing still broken; still answer `not-confirmed` if anything remains broken, it only " +
+      "partially works, or they have not tested the actual failing scenario yet. When in doubt, `not-confirmed`.\n\n" +
       'Reply with one JSON object and nothing else: {"verdict": "confirmed" | "not-confirmed", "reasons": ["..."]}\n\n' +
       "=== THREAD ===\n" +
       thread.join("\n\n");

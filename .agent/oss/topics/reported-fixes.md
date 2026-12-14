@@ -18,10 +18,15 @@ merge when reviewed and green, then [releases](releases.md).
   the pull request. A test that only exercises the code path, passes on the default branch, or
   models our guess at their setup does not count. When in doubt, it is not proven.
 - **Confirmed** means an explicit statement from the reporter that the named build or release no
-  longer shows it. Another affected user's word is recorded and helps, but it does not confirm: when
-  only others answer, the sweep lists the issue for the maintainer ([escalation](escalation.md)). A
-  👍, a thanks or silence is not a confirmation. A user who still has the problem on the latest build blocks the
-  merge until it is solved or the maintainer decides.
+  longer shows it. A reporter who reports observing the expected fix with nothing still broken
+  (for example, "seems to work, I see the path now; will check again during the week") counts as
+  confirmed: do not hold the merge or release for a casual promised recheck, because users rarely
+  return if nothing breaks again and shipping a working fix is already strictly better. Still hold
+  if anything remains broken, it only partially works, or the reporter has not tested the actual
+  failing scenario from the issue yet. Another affected user's word is recorded and helps, but it
+  does not confirm: when only others answer, the sweep lists the issue for the maintainer
+  ([escalation](escalation.md)). A 👍, a thanks or silence is not a confirmation. A user who still
+  has the problem on the latest build blocks the merge until it is solved or the maintainer decides.
 
 ## Channels with alphas (`ha`, `py-asset`)
 
