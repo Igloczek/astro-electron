@@ -24,6 +24,11 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
   - its fix was dropped or its pull request closed: as [alphas](alphas.md) says for an abandoned
     fix (`--why "fix dropped"`), then delete it.
 - **Pre-release tags without a release** (for example from a failed run).
+- **A build an open thread was last offered**, when our latest reply there links it: that thread
+  gets the replacement build or one short notice that it was removed (FAQ link, "reply for a fresh
+  build"). This applies to issues and pull requests alike, and is the same for every run:
+  `oss_issue.ts nudge N --why "dead-build-link"`. The audit's `dead-build-link` finding keeps the
+  thread listed until a newer reply replaces the link.
 
 ## What stays
 

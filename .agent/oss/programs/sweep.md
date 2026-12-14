@@ -51,10 +51,12 @@ settle.
 - **Ledger audit.** `bun .agent/oss/bin/oss_issue.ts audit`: every finding goes into the report
   and gets acted on ([issue-ledger](../topics/issue-ledger.md)): an issue closed or final-commented
   without a `reporter-confirmed` original gets a nudge (`--why "closed without confirmation"`; the
-  run reopens it with an honest reply); `unanswered`, `split-due`, `stale-promise` and `unannounced-prerelease` get a nudge
+  run reopens it with an honest reply); `unanswered`, `split-due`, `stale-promise`, `dead-build-link` and `unannounced-prerelease` get a nudge
   with that word as `--why` (the run replies, splits, corrects the promise or announces the alpha, in one line);
   `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a superseded
-  alpha its reporter said they are still testing; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
+  alpha its reporter said they are still testing; `paused-run` is resumed
+  (`iglo.code workflow resume <run>`) or cancelled and nudged; `flag:final-refused` gets its cause fixed (a missing merge commit is
+  recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
   created.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues
