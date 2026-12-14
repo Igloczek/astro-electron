@@ -8,8 +8,12 @@ There is no release cadence and no scheduled release.
   it on its alpha, or, where there is no alpha (the `npm` channel, or a hotfix we proved:
   [reported-fixes](reported-fixes.md)), our red-first repro test passes. Then the pull request
   merges, its merge commit is recorded in the issue's ledger (`item <N> commit original --sha`: the
-  gate names a release only if it contains that commit), and the release is cut at once, by the
-  thread that merged it or a release thread `Chief of staff` launches.
+  gate names a release only if it contains that commit; when it is missing and no `Refs #N` pull
+  request is still open, `final` takes the merged, non-revert `Refs #N` one the release contains if the
+  confirmed build or there being only one identifies it, and otherwise refuses), and the
+  release is cut at once, by the thread that merged it or a release thread `Chief of staff` launches.
+  Then nudge each `Refs #N` issue (`oss_issue.ts nudge N --why "released"`); its run posts the final
+  comment.
 - **Every other merged change users get ships the same way**, right after it merges: our own fixes,
   features, docs users read with the package, a raised floor, dependency changes users receive.
 - **Changes users don't get need no release of their own** (CI, tooling, tests, dev dependencies,

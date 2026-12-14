@@ -12,7 +12,8 @@ below are enforced by a script: `.agent/oss/bin/oss_issue.ts`.
 The issue is about the problem its reporter opened it for. When a thread surfaces a distinct new
 bug (a regression, a different device's failure, a side finding), open a **separate issue** for it,
 linked both ways and crediting the reporter (the issue workflow does it with `oss_issue.ts split`,
-which marks the item moved and starts the new issue's ledger), and continue there. Never stack another fix and another "fixed in"
+which marks the item moved and starts the new issue's ledger), and continue there. Each keeps
+an acceptance check for its own problem only (`split --acceptance --parent-acceptance`). Never stack another fix and another "fixed in"
 comment onto the original issue.
 
 ## The ledger
@@ -28,11 +29,10 @@ not a branch, so writing it runs no CI). It records:
 - **each item's status**: `open` → `fix-in-build <version>` → `test-passing <test>` →
   `reporter-confirmed <comment URL + their exact words>`; or `moved <issue>` / `dropped <reason>`;
 - **the fix commit**: the merged commit on the default branch that carries the fix (`item commit
-  original --sha`, recorded by whoever merges). "Fixed in" and the final comment name a release
-  only if that release contains it, and "Fixed in" is posted once per release;
+  original --sha`, recorded by whoever merges, else by `final` from a merged `Refs #N` pull request).
+  "Fixed in" and the final comment name a release only if it contains it, once per release;
 - **the positions** taken on the issue, each with its evidence; a new position that replaces an
-  earlier one is refused without `--new-evidence` (agents kept changing their opinion with nothing
-  new to show for it);
+  earlier one is refused without `--new-evidence`;
 - **the owner**: the workflow run that writes to the issue now, every comment the gate posted, and
   **flags** (a refused gate, a reply the critic rejected) for the sweep.
 
@@ -81,7 +81,7 @@ or `gh issue close` directly. Every agent comment carries the marker `<!-- triag
   confirmation and names exactly what was confirmed. If the thread changed during the review, it
   refuses and you run it again. The reviewer refuses while a question we asked the reporter about
   the problem is unanswered, or when the confirmation answers something other than the acceptance
-  check. If the reporter confirmed and then closed the issue themselves, `final` still posts the
+  check; on a closed issue it reviews `item set ... reporter-confirmed`. If the reporter confirmed and then closed the issue themselves, `final` still posts the
   comment and closes nothing; any other closed issue is refused.
 - `close N --reason spam|off-topic|duplicate`: the only other way an agent closes.
 
@@ -104,5 +104,6 @@ comment unanswered for 2 hours (`unanswered`), a confirmed original with other i
 (`split-due`), our latest reply promising a date (`stale-promise`), and pre-releases pruning should
 have removed (`stale-prerelease`: a beta once a stable of its version or later is out, a superseded alpha, an alpha of an issue closed as not
 planned or closed with the stable release that carries its fix; an alpha no comment names yet is
-`unannounced-prerelease`, to announce; an unreadable one is an `audit-error`; neither is pruned). `final` records in the ledger, before posting, whether it
+`unannounced-prerelease`, to announce; an unreadable one is an `audit-error`; neither is pruned),
+a deleted build our latest reply links (`dead-build-link`) and a paused run (`paused-run`). `final` records in the ledger, before posting, whether it
 closes the issue or the reporter already did (`finalMode`); a retried step follows it.

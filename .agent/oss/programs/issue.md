@@ -24,7 +24,9 @@ memory ([memory](../topics/memory.md)).
   that they have the same problem (`affected LOGIN --comment URL`), a sub-problem (`item add`).
 - **One issue is one problem.** A distinct new problem in the thread (another bug, a regression of
   something else, another device's failure) is not added to this issue's work: add it as an item and
-  return it in `newProblems` with a short title and body (what, evidence links); the workflow opens
+  return it in `newProblems` with a short title and body (what, evidence links), its own
+  `acceptance` (what the reporter must observe for that problem only) and `parentAcceptance` (this
+  issue's acceptance check restated without it); the workflow opens
   it as its own issue before **decide**, credits the reporter, and marks the item moved; decide and
   draft get the new issue's URL (a refused split is flagged and must not be mentioned).
 - A comment from the maintainer's account made while one of our runs worked on the issue is
@@ -66,6 +68,9 @@ Actions, in order of preference:
   [closing](../topics/closing.md) allows. Nothing else is closed.
 - A `split due` nudge: the original is confirmed and another item is still open. Understand
   returns that item in `newProblems`, so it gets its own issue before `final`.
+- A `dead-build-link` nudge: our latest reply links a build that was deleted. `reply` with the
+  replacement build, or with one line saying it was removed (FAQ link, reply for a fresh build).
+  Never `nothing`: the thread would point at a build that no longer exists.
 - `reply`: one comment that moves the issue: a question we need answered, a test build to try, a
   verified finding, a decision. Name `claimBasis` (a ledger item) when it states a result.
 
