@@ -41,7 +41,7 @@
     "@types/node": "26.6.12",
     "astro": "7.5.0",
     "electron": "45.7.0",
-    "oxlint": "1.97.0",
+    "oxlint": "1.98.0",
     "prettier": "3.10.2",
     "typescript": "7.0.2"
   }
