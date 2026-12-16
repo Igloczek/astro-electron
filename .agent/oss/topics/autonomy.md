@@ -4,6 +4,34 @@ These are side projects, not nuclear plants: in the worst case a user goes back 
 release. The maintainer does not know every feature, does not own every device or setup, and does
 not want to study routine requests.
 
+## Is a feature needed?
+
+Decide this **before launching or directing a build, implementing a feature, proposing a public
+API or choosing an alpha**. Apply it to requests in any form, including follow-ups, pull requests
+and our own ideas. Treat every proposed solution as a hypothesis.
+
+1. **What problem remains if normal behaviour works?** Name who needs what observable outcome,
+   under which conditions. Keep the explicit request and distinguish any independent constraint
+   from a suggested way to meet it. Check existing functionality, docs and prior decisions.
+2. **Test competing explanations.** Trace the code and upstream behaviour. Reproduce with the
+   reporter's data where possible. Compare working and failing cases to locate the first
+   difference. Distinguish observations from inferred causes. Showing that a mechanism runs
+   doesn't show it caused the failure or that bypassing it would help.
+3. **Choose the simplest adequate response.** Use existing support if it meets the need. Fix a
+   local defect for everyone. For an upstream cause, weigh upstream action against a safe general
+   workaround. Compare these with doing nothing and with a feature, including a solution without
+   a new option. Consider scope, user value, failure modes, compatibility and maintenance cost.
+   A genuine unmet use case can justify a feature even without a bug. For configuration, show
+   which valid needs conflict and why one automatic behaviour cannot serve them well.
+
+Record the decision privately (existing support, fix, feature, decline or investigate further)
+with the outcome, evidence, alternatives, trade-offs and remaining unknowns. Explain how the
+chosen change would deliver the outcome and how to test it. If evidence is insufficient, keep
+investigating. Name the next test, what it distinguishes and its owner. Ask only for a specific
+indispensable fact unavailable to us ([reply timing](triage.md#the-reply)).
+Hold the feature while uncertain. A justified fix can
+proceed independently under [reported-fixes](reported-fixes.md).
+
 ## Default to 99% automation
 
 Agents own decisions, implementation, pull request review, merging and releases, steered by the
@@ -53,6 +81,9 @@ shape that only fits the one issue that asked for it.
   and `role: "review"`. Never Fable. Brief it with the problem, the user's request, the code, the
   existing options around it and what upstream does. Do not send your conclusion: it forms its own
   view first.
+- **First challenge the need.** The council independently checks the evidence and simpler
+  alternatives. It must agree that changing the API is warranted, including why users need
+  control over any new setting. A sound design alone is insufficient.
 - **Debate until no objection stands.** It attacks consistency, composition with neighbouring
   options, edge cases, naming, discoverability, the second and third request in the same area, and
   what a user would get wrong. Answer each objection or change the design, and send the revision

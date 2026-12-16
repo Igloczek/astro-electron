@@ -30,7 +30,8 @@ settle.
   report with their reasons (the audit below shows them too).
 - **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): each is
   merged, being fixed, waiting on its alpha's confirmation, waiting on a path decision, or has a
-  running owner. A ready one is reviewed and merged now (checks finished green, council record for
+  running owner. Review and merge ready work now ([need for any feature](../topics/autonomy.md#is-a-feature-needed)
+  verified, checks finished green, council record for
   an API change, `oss_check.ts --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
   A tester's request for a fresh alpha is fulfilled.
 - **Unreleased changes.** Merged commits on the default branch since the latest stable tag
@@ -86,9 +87,10 @@ settle.
 Under [autonomy](../topics/autonomy.md); every hands-on task goes to its own top-level worktree
 thread (`thread_launch`, worktree from the default branch on origin, `startFromOrigin: true`), never
 a `delegate_task` child, briefed as [chief-of-staff](../topics/chief-of-staff.md) says. Fix red CI;
-merge what is ready; release what is due; launch builds for upstream breaks, alerts and in-scope
-requests; nudge due reminders, final comments and wrongly closed issues; prune; settle finished
-threads. The sweep itself never posts on an issue. Escalate only what [escalation](../topics/escalation.md) lists.
+merge what is ready; release what is due; launch builds for upstream breaks, alerts and
+[justified requests](../topics/autonomy.md#is-a-feature-needed). Nudge due reminders, final
+comments and wrongly closed issues. Prune obsolete versions and settle finished threads. The sweep itself never
+posts on an issue. Escalate only what [escalation](../topics/escalation.md) lists.
 
 ## 3. Report and settle
 

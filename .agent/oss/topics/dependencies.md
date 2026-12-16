@@ -27,8 +27,8 @@ where the entry says so).
   `{config.docs.upstream}` say what to look for.
 - When something could affect us, run `{config.verify}` and, where it matters, the project's check
   against that release locally in a scratch worktree.
-- Launch a build thread when a fix is needed, or when a new upstream feature lets the project do
-  something in scope.
+- Launch a build thread for a needed fix or a [justified feature](autonomy.md#is-a-feature-needed)
+  that an upstream change makes possible.
 - Nightlies are read and tested, not released against, unless they announce a break we can prepare
   for.
 - A gate the project waits on (for example an upstream release that unlocks a 1.0.0) is reported to

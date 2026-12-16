@@ -35,14 +35,14 @@ The understand step has made the ledger current ([issue-ledger](issue-ledger.md)
   (the triage doc lists what). Offer the project's report collector when it has one. A
   configuration mistake gets the fix and a link to the docs. When you can see the cause, propose the
   fix (below). When it reproduces, it takes [reported-fixes](reported-fixes.md).
-- **Feature request.** Say whether the project already does it (and how) and whether it is on the
-  roadmap; otherwise propose a solution. Promise nothing.
+- **Feature request.** First [decide whether a feature is needed](autonomy.md#is-a-feature-needed).
+  Apply **The reply** below even when the answer is already available.
 - **Question.** Answer from the docs, with a link.
 - **Out of scope** (the project's `AGENTS.md` says it doesn't matter): a short marked explanation of
   why and what to do instead, label `wontfix`, and leave it open: the maintainer decides whether to
   close it, and the sweep lists it for them.
 - **A problem in an upstream project**: confirm it with the reporter's evidence, then point them to
-  the upstream tracker with what to include. When we can work around it, that is a build.
+  the upstream tracker with what to include. Assess any workaround as below.
 - **Duplicate, spam or off-topic** (a report about another project included): close it as [closing](closing.md) says.
 - **Leaked credential** (a real, live-looking secret, not a placeholder or an expired signed URL):
   the investigate step edits it out of their text at once (the one edit of someone else's text a
@@ -68,32 +68,46 @@ Label with the project's labels and add `triaged` once handled (the investigate 
 `awaiting-confirmation` (an alpha or a released fix waits for the reporter), `needs-repro` (npm: we
 asked for a minimal reproduction), `wontfix`, `duplicate`, `invalid`.
 
-## Propose a solution
-
-For every bug whose cause you found and every feature request, work out a concrete solution: read
-the code involved, decide what changes for the user and where in the code, and what you considered
-instead. The reporter's proposal is a candidate, not the answer.
-
-**Decide it yourself and build it** when the problem is real and clear (verified in the code,
-reproduced, or a concrete need the project does not already cover), it passes the three conditions
-in [autonomy](autonomy.md), it agrees with the docs, roadmap and recorded decisions, and it fits in
-one pull request. A new or changed API goes through the council before it is proposed on GitHub.
-Otherwise post the proposal or ask for the missing data and say plainly what stands in the way.
-
 ## Build what makes sense
 
-- **One build thread per issue.** Look for `Build #N` (`thread_list`) first; if one exists, send it
-  new verified facts instead of starting another.
+- **Before commissioning work**, apply [autonomy](autonomy.md). Check that the problem is real
+  (verified in code, reproduced or a concrete unmet need). Build only a justified fix or feature
+  that meets the three conditions, agrees with docs, roadmap and recorded decisions and
+  fits in one pull request. Name the user-visible change and where it belongs in the code.
+  Route other decisions to their owner. API changes need council agreement before implementation
+  or public proposal.
+- **One build thread per issue.** On every run, even `unanswered`, look for `Build #N` (`thread_list`).
+  Read the latest work and any pending decisions (`thread_read`). Send new verified facts to
+  the existing owner instead of starting another build.
 - **Start it** with `thread_launch`: a worktree from the default branch on origin
-  (`startFromOrigin: true`), titled `Build #N: <short summary>`. The brief is your proposal in your
-  own words with the issue linked as evidence, and carries the standard brief items
+  (`startFromOrigin: true`), titled `Build #N: <short summary>`. Link the issue as evidence and
+  pass on the decision in your own words with the standard brief items
   ([chief-of-staff](chief-of-staff.md)) plus [reported-fixes](reported-fixes.md).
-- **The build never posts.** It records progress in the ledger and runs `oss_issue.ts nudge N`
-  when there is news for the reporter (an alpha to test, a release); the workflow replies.
+- **Arrange follow-up before deferring.** Include this duty in the brief or check the existing
+  hand-off. The owner (`Chief of staff` if no build) records evidence in the ledger and runs
+  `oss_issue.ts nudge N --why "<outcome or blocker>"` on a decision (including no build), a
+  conclusive experiment, a reporter blocker, a ready test build or a release. Only the workflow
+  replies. If the owner stalled, have `Chief of staff` resume or reassign the work.
 - **Tell `Chief of staff`** the issue, the `Build #N` link and what was decided.
-- **The reply** carries the proposal (what changes for the user) only when the reporter needs it
-  now (a decision they can weigh in on); otherwise nothing is posted until there is something to
-  test. Promise nothing about when or whether it lands.
+
+## The reply
+
+Check the original acceptance against the whole thread. Reassess which symptom drives the
+request. A diagnostic is essential if only the reporter can supply it and it blocks the next
+step on that underlying problem. While we can advance it through a pending decision,
+experiment or test build, default to `nothing`. Status, verified current behaviour, a variation
+on steps already tried or nonblocking diagnostics for a secondary symptom can wait. A request to implement
+something isn't a question about how it works today.
+
+Why now? Ask early only when the next step on the original problem requires a specific fact or
+choice only the reporter can supply. Still answer a direct question, share an actionable result
+already available, act on urgent safety risks and honour required replies. A new verified workaround
+must change the outcome for the reporter. Clarifying how to repeat a failed step doesn't qualify.
+Never promise delivery. Propose an API only after council agreement.
+
+On each nudge, reassess. Give one reply with the substantive result (including a decision against
+building), what to do next and only questions still needed. If a test build is coming and the
+decision alone changes nothing for the reporter, wait for the build.
 
 ## Report
 
