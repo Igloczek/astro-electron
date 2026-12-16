@@ -19,8 +19,9 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
     it, then nudge the issue (`oss_issue.ts nudge N --why "build removed"`) only when no marked
     comment posted after the reporter's latest comment saying they still run it names that stable;
     the run may answer `nothing`;
-  - its fix's pull request is still open: cut a fresh alpha ([alphas](alphas.md), versioned and
-    announced as there); the old build then goes as a superseded alpha;
+  - its fix's pull request is still open: nudge the issue workflow with the reporter's evidence.
+    Only its reviewed handoff can direct a fresh alpha ([alphas](alphas.md)). Keep the old build
+    until the replacement is announced and the old one qualifies as superseded.
   - its fix was dropped or its pull request closed: as [alphas](alphas.md) says for an abandoned
     fix (`--why "fix dropped"`), then delete it.
 - **Pre-release tags without a release** (for example from a failed run).

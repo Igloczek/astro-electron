@@ -27,8 +27,8 @@
  * ledger but never writes to GitHub. Every body carries a per-run tag, so a retried step never posts
  * twice:
  *
- *   oss_issue.ts post N --as WHO --body-file F [--claim-basis ITEM] [--expect-digest D] [--reopen]
- *   oss_issue.ts split N --as WHO --item ID --title TEXT --acceptance TEXT --parent-acceptance TEXT --body-file F
+ *   oss_issue.ts post N --as WHO --body-file F [--claim-basis ITEM] [--expect-digest D] [--reopen] [--credential-warning]
+ *   oss_issue.ts split N --as WHO --item ID --title TEXT --acceptance TEXT --parent-acceptance TEXT --body-file F --expect-digest D
  *   oss_issue.ts fixed-in N --as WHO --release TAG [--dry-run] [--expect-digest D]
  *   oss_issue.ts final N --as WHO (--release TAG | --no-release) [--dry-run] [--expect-digest D]
  *   oss_issue.ts close N --as WHO --reason spam|off-topic|duplicate [--duplicate-of M] --body-file F [--expect-digest D]
@@ -157,7 +157,7 @@ export interface Ledger {
   originalAcceptance?: string;
   items: LedgerItem[];
   positions: Array<{ at: string; by: string; text: string; evidence: string; newEvidence?: string; replaces?: string }>;
-  flags: Array<{ at: string; by: string; kind: string; detail: string }>;
+  flags: Array<{ at: string; by: string; kind: string; detail: string; deliveryRun?: string }>;
   comments: Array<Record<string, unknown>>;
   closed: Record<string, unknown> | null;
   closedBefore?: Array<Record<string, unknown>>;
@@ -205,6 +205,7 @@ export interface PrActivityItem {
   by: string;
   at: string;
   body: string;
+  state?: string;
 }
 
 export interface WorkflowRun {
@@ -493,10 +494,17 @@ export class GitHub implements GitHubClient {
       html_url: string;
       user?: { login?: string };
       submitted_at?: string;
+      state?: string;
       body?: string | null;
     }>;
     for (const r of reviews) {
-      out.push({ url: r.html_url, by: r.user?.login ?? "", at: r.submitted_at ?? "", body: r.body ?? "" });
+      out.push({
+        url: r.html_url,
+        by: r.user?.login ?? "",
+        at: r.submitted_at ?? "",
+        body: r.body ?? "",
+        state: r.state,
+      });
     }
     const comments = this._api(`repos/${this.repo}/pulls/${n}/comments?per_page=100`, true) as Array<{
       html_url: string;
@@ -840,11 +848,16 @@ export class Gate {
     );
   }
 
-  announce(n: number, who: string, cmd: string, text: string): string {
+  announce(n: number, who: string, cmd: string, text: string, credentialWarning = false): string {
     const digest = bodyHash(text);
     const entry = { hash: digest, at: now() };
     const horizon = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 19) + "Z";
     this.write(n, who, `about to post ${cmd}`, (ledger) => {
+      if (credentialWarning) {
+        const due = ledger.flags?.find((f) => f.kind === "credential-warning");
+        if (!due) throw new Refused("no outstanding credential warning");
+        due.deliveryRun = who;
+      }
       const pending: Record<string, { hash: string; at: string }> = {};
       for (const [k, v] of Object.entries(ledger.pending ?? {})) {
         if (v.at >= horizon) pending[k] = v;
@@ -855,10 +868,10 @@ export class Gate {
     return this.runTag(who, cmd, digest);
   }
 
-  deliver(n: number, who: string, cmd: string, body: string): string {
+  deliver(n: number, who: string, cmd: string, body: string, credentialWarning = false): string {
     const earlier = this.tagged(n, who, cmd);
     if (earlier) return earlier.html_url;
-    const tag = this.announce(n, who, cmd, body);
+    const tag = this.announce(n, who, cmd, body, credentialWarning);
     return this.gh.post(n, body.replace(MARKER, `${MARKER}\n${tag}`));
   }
 
@@ -899,6 +912,9 @@ export class Gate {
       this.write(n, who, action, (ledger) => {
         if (ledger.comments.every((c) => c.url !== entry.url)) {
           ledger.comments.push(entry);
+          if (entry.credentialWarning === true) {
+            ledger.flags = (ledger.flags ?? []).filter((f) => f.kind !== "credential-warning");
+          }
         }
         if (closed !== undefined) {
           ledger.closed = closed;
@@ -998,7 +1014,8 @@ export class Gate {
     ];
     if ("pull_request" in issue && issue.pull_request !== undefined) {
       for (const a of this.gh.prActivity(n)) {
-        state.push([a.url, a.at]);
+        // A submitted review can be edited or dismissed without changing submitted_at.
+        state.push([a.url, a.at, a.by, a.body, a.state]);
       }
     }
     const digest = createHash("sha256").update(JSON.stringify(state), "utf8").digest("hex");
@@ -1065,7 +1082,8 @@ export class Gate {
           schema: 1,
           repo: this.repo,
           issue: n,
-          title: issue.title,
+          // The raw title may still contain a credential when understand initializes the ledger.
+          title: problem,
           kind: "pull_request" in issue && issue.pull_request !== undefined ? "pr" : "issue",
           reporter: reporter || issue.user.login,
           affectedUsers: [],
@@ -1215,6 +1233,7 @@ export class Gate {
   flag(n: number, who: string, kind: string, detail: string): Ledger {
     return this.write(n, who, `flag ${kind}`, (ledger) => {
       ledger.flags = ledger.flags ?? [];
+      if (kind === "credential-warning" && ledger.flags.some((f) => f.kind === kind)) return;
       ledger.flags.push({ at: now(), by: who, kind, detail });
     });
   }
@@ -1258,7 +1277,7 @@ export class Gate {
         maintainer: issue.user.login.toLowerCase() === maintainer,
       });
     }
-    const ledger = this.store.read(n);
+    let ledger = this.store.read(n);
     const maintTimes = newAct.filter((a) => a.maintainer === true).map((a) => String(a.at));
     const windows = this.runWindows(n, maintTimes);
     for (const a of newAct) {
@@ -1268,20 +1287,32 @@ export class Gate {
     }
     let claimed = false;
     if (ledger !== null && who) {
-      this.claim(n, who, issue.state === "open");
+      ledger = this.claim(n, who, issue.state === "open");
+      // Delivery may have succeeded before the previous run could record its comment.
+      // Verify its author, run tag and body hash before clearing the outstanding duty.
+      const prior = ledger.flags?.find((f) => f.kind === "credential-warning")?.deliveryRun;
+      const sent = prior && this.tagged(n, prior, "post");
+      if (sent) {
+        ledger = this.record(n, who, "recover warning", {
+          kind: "post",
+          url: sent.html_url,
+          at: sent.created_at,
+          credentialWarning: true,
+        })();
+      }
       claimed = true;
     }
     return {
       digest,
       state: issue.state,
       kind: "pull_request" in issue && issue.pull_request !== undefined ? "pr" : "issue",
-      title: issue.title,
       author: issue.user.login,
       url: issue.html_url,
       labels: (issue.labels ?? []).map((l) => l.name),
       newActivity: newAct,
       lastAgentReplyAt: lastAgent || null,
       hasLedger: ledger !== null,
+      credentialWarning: ledger?.flags?.some((f) => f.kind === "credential-warning") ?? false,
       claimed,
     };
   }
@@ -1382,14 +1413,17 @@ export class Gate {
     claimBasis?: string | null,
     expectDigest?: string | null,
     reopen = false,
+    credentialWarning = false,
   ): string {
     const ledger = this.ledger(n);
     this.requireWriter(ledger, who, "post");
+    const delivered = (url: string) => {
+      const entry = { kind: "post", url, at: now(), ...(credentialWarning ? { credentialWarning } : {}) };
+      this.finish(n, who, [this.record(n, who, "post", entry)]);
+      return url;
+    };
     const earlier = this.tagged(n, who, "post");
-    if (earlier) {
-      this.finish(n, who, [this.record(n, who, "post", { kind: "post", url: earlier.html_url, at: now() })]);
-      return earlier.html_url;
-    }
+    if (earlier) return delivered(earlier.html_url);
     const problems = this.lint(n, body, ledger.kind || "issue");
     if (problems.length > 0) throw new Refused(problems.join("; "));
     const text = body.replace(SOFT_CLAIM, "");
@@ -1434,9 +1468,7 @@ export class Gate {
         current.closed = null;
       });
     }
-    const url = this.deliver(n, who, "post", this.wrap(body));
-    this.finish(n, who, [this.record(n, who, "post", { kind: "post", url, at: now() })]);
-    return url;
+    return delivered(this.deliver(n, who, "post", this.wrap(body), credentialWarning));
   }
 
   split(
@@ -1447,6 +1479,7 @@ export class Gate {
     body: string,
     acceptance: string,
     parentAcceptance: string,
+    expectDigest: string,
   ): string {
     const ledger = this.ledger(n);
     this.requireWriter(ledger, who, "split-\\d+");
@@ -1485,6 +1518,9 @@ export class Gate {
       const content = `${this.header()}\n\n${body.trim()}\n\nSplit from #${n}, reported by @${ledger.reporter}.\n`;
       const text = `${MARKER}\n\n${content}`;
       const tag = this.announce(n, who, cmd, text);
+      if (this.thread(n)[2] !== expectDigest) {
+        throw new Refused("thread-changed: review the updated conversation before splitting");
+      }
       created = this.gh.createIssue(title, text.replace(MARKER, `${MARKER}\n${tag}`));
     } else {
       created = earlier;
@@ -2010,12 +2046,22 @@ export class Gate {
         add(n, "ledger-open-issue-closed", "the issue is closed but the ledger is not");
       }
       for (const f of ledger.flags ?? []) {
-        if (f.at.slice(0, 10) >= since) {
+        if (f.kind !== "credential-warning" && f.kind !== "research-incomplete" && f.at.slice(0, 10) >= since) {
           add(n, `flag:${f.kind}`, f.detail);
         }
       }
     }
 
+    // Nudges and interrupted redactions can leave work without any recent GitHub activity.
+    for (const ledger of Object.values(ledgers)) {
+      const recovery = (ledger.flags ?? []).filter(
+        (f) => f.kind === "credential-warning" || (f.kind === "research-incomplete" && f.at.slice(0, 10) >= since),
+      );
+      if (!recovery.length) continue;
+      const issue = states[ledger.issue] ?? this.gh.issue(ledger.issue);
+      if (issue.labels?.some((l) => l.name === "triage-test")) continue;
+      for (const f of recovery) add(ledger.issue, `flag:${f.kind}`, f.detail);
+    }
     findings.push(...this.stalePrereleases(states, ledgers));
     return findings;
   }
@@ -2394,7 +2440,7 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
       const { pos, vals, flags } = parseOpts(
         rest,
         new Set(["--as", "--body-file", "--claim-basis", "--expect-digest"]),
-        new Set(["--reopen"]),
+        new Set(["--reopen", "--credential-warning"]),
       );
       out = g.post(
         reqInt(pos[0], "issue number"),
@@ -2403,11 +2449,12 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
         vals["--claim-basis"] ?? null,
         vals["--expect-digest"] ?? null,
         flags.has("--reopen"),
+        flags.has("--credential-warning"),
       );
     } else if (cmd === "split") {
       const { pos, vals } = parseOpts(
         rest,
-        new Set(["--as", "--item", "--title", "--body-file", "--acceptance", "--parent-acceptance"]),
+        new Set(["--as", "--item", "--title", "--body-file", "--acceptance", "--parent-acceptance", "--expect-digest"]),
         new Set(),
       );
       out = g.split(
@@ -2418,6 +2465,7 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
         bodyArg(reqVal(vals, "--body-file")),
         vals["--acceptance"] ?? "",
         vals["--parent-acceptance"] ?? "",
+        reqVal(vals, "--expect-digest"),
       );
     } else if (cmd === "fixed-in") {
       const { pos, vals, flags } = parseOpts(
