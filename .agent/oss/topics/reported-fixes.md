@@ -9,7 +9,17 @@ ourselves, never on how urgent it is.
 Work no user reported (Dependabot, refactors, our own fixes and features) keeps the normal flow:
 merge when reviewed and green, then [releases](releases.md).
 
+Apply [the feature decision](autonomy.md#is-a-feature-needed) before choosing a path. The default
+alpha tests a justified change against the reporter's outcome. It cannot establish the need for
+a speculative feature.
+
 ## Proof and confirmation
+
+Check the entire recorded acceptance for the original problem. In `acceptanceProof`, name
+the reproducing test (`test` for `fixed-in`) and cite the reporter's words (`confirmation` for
+`final`). Return null for each missing or partial proof. On an unresolved mismatch return
+both null, alert the owner and arrange a nudge on resolution. Preserve agreed requirements
+until reconciled with the reporter. Never claim a partial result as the whole fix.
 
 - **Proven by us** means a red-first test reproduces the reporter's own failure (the same error,
   status or wrong output, under the conditions their report names, built from their data: their
