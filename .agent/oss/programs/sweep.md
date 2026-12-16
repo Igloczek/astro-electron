@@ -33,7 +33,7 @@ settle.
   running owner. Review and merge ready work now ([need for any feature](../topics/autonomy.md#is-a-feature-needed)
   verified, checks finished green, council record for
   an API change, `oss_check.ts --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
-  A tester's request for a fresh alpha is fulfilled.
+  Route tester requests for a fresh alpha through the issue workflow for reviewed handoff.
 - **Unreleased changes.** Merged commits on the default branch since the latest stable tag
   (`git log <tag>..origin/<branch>`): any user-facing one with no release and nothing in progress to
   join gets released now ([releases](../topics/releases.md)), and any confirmed fix waiting for its
@@ -44,11 +44,15 @@ settle.
   asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.ts nudge N --why
   "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: report it for the maintainer
   once ([escalation](../topics/escalation.md)). For npm, also `needs-repro` issues the same way.
-- **Confirmations nobody acted on.** A reporter's confirmation, data or failure report that no thread
-  handled: route it (merge and release in a build thread; then a nudge for the final comment or the
-  next test build).
+- **Unprocessed reports.** Nudge the issue workflow for unattended confirmations, data or
+  failures. Use its reviewed handoff before directing a build.
 - **Issues for the maintainer.** Open `wontfix` issues and issues nothing can move further, listed
   once each as [escalation](../topics/escalation.md) says.
+- **Incomplete research.** For `flag:research-incomplete` check the named run and later work.
+  For an outstanding gap, assign an investigator to perform the missing check and nudge with
+  results or a verified blocker. Track the owner until then. Never repeat an assignment or
+  send routine nudges (including `unanswered` below) for that unchanged gap. Escalate a stalled
+  recovery to `Chief of staff`.
 - **Ledger audit.** `bun .agent/oss/bin/oss_issue.ts audit`: every finding goes into the report
   and gets acted on ([issue-ledger](../topics/issue-ledger.md)): an issue closed or final-commented
   without a `reporter-confirmed` original gets a nudge (`--why "closed without confirmation"`; the
@@ -59,13 +63,14 @@ settle.
   (`iglo.code workflow resume <run>`) or cancelled and nudged; `flag:final-refused` gets its cause fixed (a missing merge commit is
   recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
   created.
+  For `flag:credential-warning`, nudge immediately if still outstanding and check delivery.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues
   whose reporter says it still fails: nudge them, and the run reopens them as that topic says.
   Confirmed-and-shipped issues still missing their [final comment](../topics/final-comment.md) get a
   nudge (`--why "confirmed and released: final comment due"`).
-- **Open issues and recent comments** with no answer, or a request no thread handles. An issue whose
-  likely cause can be reproduced locally gets a build instead of more waiting.
+- **Open issues and recent comments** with no answer or owner go through the issue workflow.
+  Apply the recovery rule above first.
 - **Dependabot pull requests**, as [external-prs](../topics/external-prs.md) says (the issue
   workflow skips bots).
 - **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in a
@@ -87,8 +92,8 @@ settle.
 Under [autonomy](../topics/autonomy.md); every hands-on task goes to its own top-level worktree
 thread (`thread_launch`, worktree from the default branch on origin, `startFromOrigin: true`), never
 a `delegate_task` child, briefed as [chief-of-staff](../topics/chief-of-staff.md) says. Fix red CI;
-merge what is ready; release what is due; launch builds for upstream breaks, alerts and
-[justified requests](../topics/autonomy.md#is-a-feature-needed). Nudge due reminders, final
+merge what is ready; release what is due; launch builds for upstream breaks and alerts.
+Route incoming requests through the issue workflow. Nudge due reminders, final
 comments and wrongly closed issues. Prune obsolete versions and settle finished threads. The sweep itself never
 posts on an issue. Escalate only what [escalation](../topics/escalation.md) lists.
 

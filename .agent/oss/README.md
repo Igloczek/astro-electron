@@ -30,6 +30,7 @@ of this copy.
 | Engineering: red-first tests, no red CI, `gh` hygiene | [engineering](topics/engineering.md) |
 | Project memory (`iglo.memory`) | [memory](topics/memory.md) |
 | Issue triage | [triage](topics/triage.md) |
+| Checking reports and evaluating alternatives | [investigation](topics/investigation.md) |
 | Reporter comms: short replies, FAQ links, claims, reminders | [comms](topics/comms.md) |
 | Definition of done: the issue ledger and the posting gate | [issue-ledger](topics/issue-ledger.md) |
 | Fixing a user's report: hotfix, alpha or repro request | [reported-fixes](topics/reported-fixes.md) |

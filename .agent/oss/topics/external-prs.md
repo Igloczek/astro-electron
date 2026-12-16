@@ -49,6 +49,6 @@ only in the last comment, after confirmation and release.
 ## Comments on our own pull requests
 
 A review or comment by someone other than the maintainer on one of our pull requests starts the
-issue workflow for that pull request; its investigate step routes it to the thread that owns the
+issue workflow for that pull request; after review its handoff step routes it to the thread that owns the
 pull request (`thread_list`, the `Build #N` that opened it) and the workflow replies only if the
 commenter needs an answer.
