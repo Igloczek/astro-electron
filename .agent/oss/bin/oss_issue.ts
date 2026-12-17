@@ -789,7 +789,7 @@ export class Gate {
   }
 
   header(): string {
-    return `🤖 [AI agent reply](${this.faq("ai-agent-replies")}), not the maintainer.`;
+    return "> 🤖 **AI agent reply.**";
   }
 
   wrap(body: string, ...tags: string[]): string {
