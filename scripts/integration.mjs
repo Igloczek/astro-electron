@@ -70,7 +70,13 @@ const windows = process.platform === "win32";
 // the fixture needs it in the foreground like a developer's terminal.
 /** @type {NodeJS.ProcessEnv} */
 const childEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
-for (const name of ["AI_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT"])
+for (const name of [
+  "AI_AGENT",
+  "CLAUDECODE",
+  "CODEX_SANDBOX",
+  "CODEX_THREAD_ID",
+  "CURSOR_AGENT",
+])
   delete childEnv[name];
 if (args["build-only"]) childEnv.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
