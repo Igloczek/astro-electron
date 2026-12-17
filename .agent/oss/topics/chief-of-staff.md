@@ -23,15 +23,22 @@ is no scheduled release: a release ships when the change it carries is ready
 fixes, investigations and councils. Each runs in its own top-level worktree thread
 (`thread_launch` with a worktree from the default branch on origin, `startFromOrigin: true`) or a
 scheduled task, never as a `delegate_task` child of `Chief of staff`: stopping it would kill its
-children. Running work is never stopped just to move it. (A thread that changes the API still
-spawns its own council reviewer.)
+children. Running work is never stopped just to move it. Send new facts or gaps, such as the
+impact on other users or the public API, back to the investigator without suggesting a design.
+Reassign only when necessary. A thread that changes the API still spawns its own council reviewer.
 
 ## What it keeps
 
 Reading threads, pull requests, CI and issues; deciding; briefing and steering threads; reviewing
 hand-offs and each pull request's design and diff; merging a reviewed pull request whose checks have
 all finished green (and, for a user's report, whose path is met: [reported-fixes](reported-fixes.md));
-settling threads; talking to the maintainer ([escalation](escalation.md)).
+settling threads; talking to the maintainer ([escalation](escalation.md)). `Chief of staff` can
+answer private follow-ups from current, verified findings. It follows the investigation through
+to a result. Before recommending any decision, including a refusal, it ensures a reviewer
+independent of the investigator has checked the current evidence and proposed decision, even
+for private work outside `oss-issue`. Reuse an independent review or API council decision that
+already covers both. While public action is on hold, keep follow-ups private and never
+`nudge` or `resume` a run that could act publicly.
 
 ## Rules for every thread
 
