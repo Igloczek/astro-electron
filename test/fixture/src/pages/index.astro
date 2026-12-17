@@ -48,9 +48,8 @@ import "../styles.css";
       worker.addEventListener("message", (event) => {
         document.body.dataset.workerAsset = event.data;
       });
-      import("../components/dynamic.ts").then(() => {
-        document.body.dataset.dynamicLoaded = "yes";
-      });
+      await import("../components/dynamic.ts");
+      document.body.dataset.dynamicLoaded = "yes";
     </script>
   </body>
 </html>

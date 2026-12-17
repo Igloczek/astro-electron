@@ -19,7 +19,7 @@ test("the published package contains only the integration and its docs", () => {
   assert.deepEqual(
     packed.files
       .map((/** @type {{ path: string }} */ file) => file.path)
-      .sort(),
+      .toSorted(),
     ["README.md", "package.json", "src/integration.js"],
   );
 });

@@ -7,7 +7,7 @@ const { electron, calls } = await loadIntegration();
 test("is named astro-electron and registers its hooks", () => {
   const integration = electron();
   assert.equal(integration.name, "astro-electron");
-  assert.deepEqual(Object.keys(integration.hooks).sort(), [
+  assert.deepEqual(Object.keys(integration.hooks).toSorted(), [
     "astro:build:done",
     "astro:config:setup",
     "astro:routes:resolved",

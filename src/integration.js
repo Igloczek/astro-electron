@@ -167,6 +167,11 @@ async function rewriteLinks(html, context) {
   return result + html.slice(last);
 }
 
+const unquote = (/** @type {string} */ raw) =>
+  /^["']/.test(raw)
+    ? { offset: 1, text: raw.slice(1, -1) }
+    : { offset: 0, text: raw };
+
 /**
  * Where a link start tag keeps its URL: the first `href` of `<a>` and
  * `<area>`, or the URL in a `<meta http-equiv="refresh">`.
@@ -184,10 +189,6 @@ function linkTarget(tag) {
     const start = nameEnd + match.index + match[1].length + match[2].length;
     values.set(name, { start, raw: match[3] });
   }
-  const unquote = (/** @type {string} */ raw) =>
-    /^["']/.test(raw)
-      ? { offset: 1, text: raw.slice(1, -1) }
-      : { offset: 0, text: raw };
   if (!isMeta) {
     const href = values.get("href");
     if (!href) return undefined;
@@ -282,7 +283,7 @@ function relativeClientURLs(config) {
           return projectLimit(file, content);
         }
         if (projectLimit !== undefined) {
-          return content.length < Number(projectLimit);
+          return content.length < projectLimit;
         }
         // Vite's and Astro's default limit.
         return undefined;

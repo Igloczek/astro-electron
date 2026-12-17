@@ -272,10 +272,10 @@ async function assertBuildOutput(dist, label, pages) {
           /\srel=["']?(canonical|alternate)\b/i.test(tag)
         )
           continue;
-        const value = (/** @type {string} */ name) =>
-          new RegExp(`\\s${name}=(["'])(.*?)\\1`, "i").exec(tag)?.[2];
-        for (const name of ["href", "src"]) {
-          const url = value(name);
+        const value = (/** @type {string} */ attribute) =>
+          new RegExp(`\\s${attribute}=(["'])(.*?)\\1`, "i").exec(tag)?.[2];
+        for (const attribute of ["href", "src"]) {
+          const url = value(attribute);
           if (url !== undefined) urls.push(url);
         }
         for (const candidate of value("srcset")?.split(",") ?? [])
@@ -302,11 +302,11 @@ async function assertBuildOutput(dist, label, pages) {
         problems.push(`${where} (not a relative URL)`);
         continue;
       }
-      const target = path.resolve(
+      const assetPath = path.resolve(
         path.dirname(file),
         decodeURIComponent(url.replace(/[?#].*$/s, "")),
       );
-      const stats = await stat(target).catch(() => undefined);
+      const stats = await stat(assetPath).catch(() => undefined);
       if (!stats) problems.push(`${where} (missing)`);
       else if (stats.isDirectory()) problems.push(`${where} (a folder)`);
     }
@@ -316,8 +316,8 @@ async function assertBuildOutput(dist, label, pages) {
   assert.deepEqual(
     Object.keys(checked)
       .filter((name) => name.endsWith(".html"))
-      .sort(),
-    [...pages].sort(),
+      .toSorted(),
+    pages.toSorted(),
     `${label}: pages in the build output (URLs checked per file: ${counts})`,
   );
   const total = Object.values(checked).reduce((sum, count) => sum + count, 0);

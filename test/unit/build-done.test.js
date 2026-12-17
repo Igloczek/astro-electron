@@ -15,10 +15,10 @@ let counter = 0;
 /**
  * Writes the given files into a fresh build directory.
  * @param {Record<string, string>} files
- * @param {string} [name] the build directory's name
+ * @param {string} [directoryName] the build directory's name
  */
-async function makeBuild(files, name = String(counter++)) {
-  const dir = path.join(root, name);
+async function makeBuild(files, directoryName = String(counter++)) {
+  const dir = path.join(root, directoryName);
   /** @type {Record<string, URL>} */
   const urls = {};
   for (const [name, content] of Object.entries(files)) {

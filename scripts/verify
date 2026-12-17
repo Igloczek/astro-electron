@@ -52,7 +52,7 @@ if [ "$mode" = --integration ]; then
 fi
 
 step format npm run format:check
-step lint npx --no-install oxlint --deny-warnings src test scripts
+step lint npx --no-install oxlint --type-aware --deny-warnings src test scripts
 step typecheck npx --no-install tsc -p tsconfig.json
 step "unit tests" node --experimental-test-module-mocks --test "test/unit/**/*.test.js"
 
