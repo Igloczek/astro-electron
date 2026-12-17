@@ -22,7 +22,7 @@ Ask only for what is missing, by name (the full list is the FAQ's
 [What to attach](../docs/FAQ.md#what-to-attach-to-a-bug-report)):
 
 - versions of `astro-electron`, `astro`, `electron` and `vite-plugin-electron` (`npm ls astro
-electron vite-plugin-electron astro-electron`), Node.js, the package manager, and the OS;
+  electron vite-plugin-electron astro-electron`), Node.js, the package manager, and the OS;
 - the `electron(...)` block from `astro.config.*`, and the Astro `output` / adapter if any;
 - the `src/electron/` layout (file names, and `main.ts` / `preload.ts` when relevant) and the
   `package.json` `main` field;
