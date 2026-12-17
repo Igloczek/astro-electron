@@ -353,20 +353,14 @@ export default (integrationConfig) => {
         );
       },
       /**
-       * Astro 5 and newer list each route's output files in `assets`; Astro 4
-       * only passes `routes`, which Astro 6 removed.
-       * @param {{ dir: URL, assets?: Map<string, URL[]>, routes?: { distURL?: URL | URL[] }[] }} options
+       * `assets` lists each route's output files, keyed by route pattern;
+       * Astro leaves out routes without output (server-rendered ones).
+       * @param {{ dir: URL, assets: Map<string, URL[]> }} options
        */
-      "astro:build:done": async ({ dir, assets, routes }) => {
-        // Server-rendered routes have no output file.
-        const distURLs = (
-          assets
-            ? [...assets.values()].flat()
-            : (routes ?? []).flatMap((route) => route?.distURL)
-        ).filter((url) => url !== undefined);
-        // `assets` is keyed by route pattern.
+      "astro:build:done": async ({ dir, assets }) => {
+        const distURLs = [...assets.values()].flat();
         const redirectFiles = new Set(
-          [...(assets ?? [])]
+          [...assets]
             .filter(([pattern]) => redirectPatterns.has(pattern))
             .flatMap(([, urls]) => urls.map((url) => url.href)),
         );
