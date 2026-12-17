@@ -12,13 +12,13 @@ moves the issue, never repeating anything, and linking the FAQ for every routine
 
 ## The marker
 
-Every comment an agent posts starts with the marker and a one-line header linking the FAQ's
-[AI agent replies](../templates/FAQ.md) section; the gate adds both:
+The gate adds the invisible marker and a single quoted line to each new issue or pull request
+reply. Leave one blank line between the header and the reply body.
 
 ```markdown
 <!-- triage-agent -->
 
-🤖 [AI agent reply](https://github.com/{config.repo}/blob/{config.defaultBranch}/docs/FAQ.md#ai-agent-replies), not the maintainer.
+> 🤖 **AI agent reply.**
 ```
 
 A comment the maintainer approved word for word is theirs and carries no marker. Earlier comments
