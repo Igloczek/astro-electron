@@ -23,9 +23,10 @@
     "desktop"
   ],
   "scripts": {
-    "format": "prettier --write .",
+    "format": "oxfmt --write .",
     "test": "scripts/verify --static",
-    "verify": "scripts/verify"
+    "verify": "scripts/verify",
+    "format:check": "oxfmt --check ."
   },
   "dependencies": {
     "vite-plugin-electron": "^1.2.0"
@@ -41,8 +42,9 @@
     "@types/node": "26.6.12",
     "astro": "7.5.0",
     "electron": "45.7.0",
+    "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "prettier": "3.10.2",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2"
   }
 }

@@ -41,6 +41,7 @@ Requirements: Node.js 26 with npm, and `xvfb-run` on Linux without a display.
 
 ```sh
 npm ci --ignore-scripts
+npm run format                          # oxfmt, including the Astro fixture
 scripts/verify                          # everything CI runs: static checks, unit tests, both fixture legs
 scripts/verify --static                 # format, lint, typecheck, unit tests
 scripts/verify --integration oldest     # one fixture leg (newest by default)
@@ -55,4 +56,4 @@ scripts/guard origin/master             # regression guard (--coverage-only skip
 - Behaviour that depends on Astro, Electron or vite-plugin-electron needs coverage in the fixture, not only in unit tests: the unit tests use a fake vite-plugin-electron. A red-first test is a unit test in `test/unit/` for the integration's own logic, or a fixture case when the bug lives in the real build or dev flow.
 - Keep test files independent: no shared temporary paths or global state across files.
 - Update `CHANGELOG.md` (`Unreleased`) with every user-visible change, and the README when the public API or setup changes.
-- `.agent/oss/` and `docs/FAQ.md` are excluded from Prettier, oxlint, the typecheck and the npm package; `bun .agent/oss/bin/oss_check.ts --upstream` checks them.
+- `.agent/oss/` and `docs/FAQ.md` are excluded from oxfmt, oxlint, the typecheck and the npm package; `bun .agent/oss/bin/oss_check.ts --upstream` checks them.

@@ -1,0 +1,5 @@
+{
+  "[javascript][typescript][astro][json][markdown][yaml][css]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  }
+}

@@ -4,6 +4,8 @@ Requirements: Node.js 26 with npm. On Linux without a display, `xvfb-run` (packa
 
 ```sh
 npm ci --ignore-scripts
+npm run format                        # write with oxfmt, including .astro files
+npm run format:check                  # check without writing
 scripts/verify                        # everything CI runs
 scripts/verify --static               # quick loop: format, lint, typecheck, unit tests
 scripts/verify --integration oldest   # the Electron fixture with the oldest supported versions
