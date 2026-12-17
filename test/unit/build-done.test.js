@@ -37,7 +37,7 @@ const page = `<link rel="stylesheet" href="/astro-electron/_astro/index.css">
 <a href="/astro-electron/nested/">Nested</a>
 <img src="/public/logo.png">`;
 
-test("rewrites base and /public paths to paths relative to each page (Astro 4 routes)", async () => {
+test("rewrites base and /public paths to paths relative to each page", async () => {
   const build = await makeBuild({
     "index.html": page,
     "nested/index.html": page,
@@ -45,11 +45,11 @@ test("rewrites base and /public paths to paths relative to each page (Astro 4 ro
   });
   await runBuildDone(electron(), {
     dir: build.dir,
-    routes: [
-      { distURL: build.urls["index.html"] },
-      { distURL: build.urls["nested/index.html"] },
-      { distURL: build.urls["a/b/index.html"] },
-    ],
+    assets: new Map([
+      ["/", [build.urls["index.html"]]],
+      ["/nested", [build.urls["nested/index.html"]]],
+      ["/a/b", [build.urls["a/b/index.html"]]],
+    ]),
   });
   assert.equal(
     await build.read("index.html"),
@@ -71,16 +71,19 @@ test("rewrites base and /public paths to paths relative to each page (Astro 4 ro
   );
 });
 
-test("accepts several output files per route (Astro 5 routes)", async () => {
+test("accepts several output files per route", async () => {
   const build = await makeBuild({
     "index.html": page,
     "nested/index.html": page,
   });
   await runBuildDone(electron(), {
     dir: build.dir,
-    routes: [
-      { distURL: [build.urls["index.html"], build.urls["nested/index.html"]] },
-    ],
+    assets: new Map([
+      [
+        "/[...slug]",
+        [build.urls["index.html"], build.urls["nested/index.html"]],
+      ],
+    ]),
   });
   assert.match(await build.read("index.html"), /href="\.\/_astro\/index\.css"/);
   assert.match(
@@ -93,35 +96,19 @@ test("leaves files that are not route output untouched", async () => {
   const build = await makeBuild({ "index.html": page, "other.html": page });
   await runBuildDone(electron(), {
     dir: build.dir,
-    routes: [{ distURL: build.urls["index.html"] }],
+    assets: new Map([["/", [build.urls["index.html"]]]]),
   });
   assert.equal(await build.read("other.html"), page);
-});
-
-test("rewrites the output Astro 6+ reports in assets", async () => {
-  const build = await makeBuild({
-    "index.html": page,
-    "nested/index.html": page,
-  });
-  await runBuildDone(electron(), {
-    dir: build.dir,
-    assets: new Map([
-      ["/", [build.urls["index.html"]]],
-      ["/nested", [build.urls["nested/index.html"]]],
-    ]),
-  });
-  assert.match(await build.read("index.html"), /href="\.\/_astro\/index\.css"/);
-  assert.match(
-    await build.read("nested/index.html"),
-    /href="\.\.\/_astro\/index\.css"/,
-  );
 });
 
 test("skips routes without output files (server-rendered routes)", async () => {
   const build = await makeBuild({ "index.html": page });
   await runBuildDone(electron(), {
     dir: build.dir,
-    routes: [{ distURL: undefined }, { distURL: build.urls["index.html"] }],
+    assets: new Map([
+      ["/api", []],
+      ["/", [build.urls["index.html"]]],
+    ]),
   });
   assert.match(await build.read("index.html"), /href="\.\/_astro\/index\.css"/);
 });
@@ -136,7 +123,7 @@ test("only rewrites paths that start with /astro-electron or /public", async () 
   const build = await makeBuild({ "index.html": text });
   await runBuildDone(electron(), {
     dir: build.dir,
-    routes: [{ distURL: build.urls["index.html"] }],
+    assets: new Map([["/", [build.urls["index.html"]]]]),
   });
   assert.equal(
     await build.read("index.html"),
