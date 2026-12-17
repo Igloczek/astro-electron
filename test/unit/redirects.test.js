@@ -127,6 +127,7 @@ test('build.format "file" and "preserve": a redirect opens the page file', async
 });
 
 test("redirects that resolve to nothing in the output, or leave the app, are untouched", async () => {
+  /** @type {Record<string, string>} */
   const files = {
     ...pages,
     "missing/index.html": redirectPage("/missing-page"),
@@ -149,10 +150,7 @@ test("redirects that resolve to nothing in the output, or leave the app, are unt
     const file = `${name}/index.html`;
     assert.equal(
       await read(file),
-      files[/** @type {keyof typeof files} */ (file)].replace(
-        "/astro-electron/old/",
-        "../old/",
-      ),
+      files[file].replace("/astro-electron/old/", "../old/"),
       file,
     );
   }

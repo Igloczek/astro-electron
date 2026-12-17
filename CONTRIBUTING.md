@@ -4,10 +4,14 @@ Requirements: Node.js 26 with npm. On Linux without a display, `xvfb-run` (packa
 
 ```sh
 npm ci --ignore-scripts
+npm run format                        # write with oxfmt, including .astro files
+npm run format:check                  # check without writing
 scripts/verify                        # everything CI runs
 scripts/verify --static               # quick loop: format, lint, typecheck, unit tests
 scripts/verify --integration oldest   # the Electron fixture with the oldest supported versions
 ```
+
+The static checks run oxfmt and type-aware oxlint with warnings denied, then run TypeScript separately with `tsc --noEmit` and execute the unit tests.
 
 The fixture packs the package, installs it with Astro and Electron into a temporary app, runs `astro build` and `astro dev`, and checks that every page loads in Electron. `scripts/verify --integration newest --astro <version> --electron <version>` tries other versions.
 

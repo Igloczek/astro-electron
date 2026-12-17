@@ -104,13 +104,21 @@ test("the dev server and the Electron main and preload builds are untouched", as
  */
 async function imagePlugin(options) {
   const { plugins } = await runSetup(electron(), options);
-  return /** @type {any} */ (
-    plugins.find((plugin) => plugin.name === "astro-electron:client-image-urls")
+  const plugin = plugins.find(
+    (candidate) => candidate.name === "astro-electron:client-image-urls",
   );
+  if (!plugin) return undefined;
+  assert.ok(typeof plugin.transform === "function");
+  assert.ok(typeof plugin.applyToEnvironment === "function");
+  return {
+    transform: plugin.transform,
+    applyToEnvironment: plugin.applyToEnvironment,
+  };
 }
 
 test("Astro image URLs in client code go through Vite's file URLs", async () => {
   const plugin = await imagePlugin();
+  assert.ok(plugin);
   // The module Astro generates for `import picture from "./a.png"`.
   const code = `export default {"src":"__ASTRO_ASSET_IMAGE__Ab12$x__","width":2,"height":2,"format":"png"}`;
   assert.equal(
@@ -119,8 +127,13 @@ test("Astro image URLs in client code go through Vite's file URLs", async () => 
   );
 });
 
+const environment = (/** @type {string} */ consumer) => ({
+  config: { consumer },
+});
+
 test("other code and server environments are untouched", async () => {
   const plugin = await imagePlugin();
+  assert.ok(plugin);
   assert.equal(
     plugin.transform(
       `export const a = "/astro-electron/_astro/a.png";`,
@@ -131,9 +144,6 @@ test("other code and server environments are untouched", async () => {
   // Only a whole string literal is an image reference.
   const embedded = `"see __ASTRO_ASSET_IMAGE__Ab12__ here"`;
   assert.equal(plugin.transform(embedded, "a.ts"), null);
-  const environment = (/** @type {string} */ consumer) => ({
-    config: { consumer },
-  });
   assert.equal(plugin.applyToEnvironment(environment("client")), true);
   assert.equal(plugin.applyToEnvironment(environment("server")), false);
 });

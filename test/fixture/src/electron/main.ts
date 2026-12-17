@@ -108,7 +108,8 @@ const inspect = (scriptKeys: string[]) => `(async () => {
   };
 })()`;
 
-app.whenReady().then(async () => {
+async function run() {
+  await app.whenReady();
   const win = new BrowserWindow({
     show: false,
     webPreferences: { preload: path.join(here, "preload.mjs") },
@@ -120,54 +121,52 @@ app.whenReady().then(async () => {
     console.log(`E2E_EVENT did-finish-load ${win.webContents.getURL()}`),
   );
 
-  try {
-    const load = (page: string) =>
-      devServer
-        ? win.loadURL(new URL(page.replace(/index\.html$/, ""), devServer).href)
-        : win.loadFile(path.join(app.getAppPath(), "dist", page));
+  const load = (page: string) =>
+    devServer
+      ? win.loadURL(new URL(page.replace(/index\.html$/, ""), devServer).href)
+      : win.loadFile(path.join(app.getAppPath(), "dist", page));
 
-    for (const [page, scriptKeys] of Object.entries(pages)) {
-      const probe = async () => {
-        await load(page);
-        return win.webContents.executeJavaScript(inspect(scriptKeys));
-      };
-      let result;
-      try {
-        result = await probe();
-      } catch (error) {
-        // Vite reloads the page once after it optimizes dependencies the
-        // dev server discovered on the first request.
-        if (!devServer) throw error;
-        console.log(`E2E_EVENT retrying ${page} after ${error}`);
-        result = await probe();
-      }
-      console.log(`E2E_PAGE ${JSON.stringify({ page, ...result })}`);
+  for (const [page, scriptKeys] of Object.entries(pages)) {
+    const probe = async () => {
+      await load(page);
+      return win.webContents.executeJavaScript(inspect(scriptKeys));
+    };
+    let result;
+    try {
+      result = await probe();
+    } catch (error) {
+      // Vite reloads the page once after it optimizes dependencies the
+      // dev server discovered on the first request.
+      if (!devServer) throw error;
+      console.log(`E2E_EVENT retrying ${page} after ${String(error)}`);
+      result = await probe();
     }
-    for (const navigation of navigations) {
-      await load(navigation.from);
-      if (navigation.click) {
-        await win.webContents.executeJavaScript(
-          `document.getElementById(${JSON.stringify(navigation.click)}).click()`,
-        );
-      }
-      // A click or a redirect replaces the page (or swaps it, with the
-      // ClientRouter) after the load above resolved.
-      let title = "";
-      for (let i = 0; i < 100 && title !== navigation.title; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        title = await win.webContents
-          .executeJavaScript("document.title")
-          .catch(() => "");
-      }
-      console.log(
-        `E2E_NAVIGATION ${JSON.stringify({ ...navigation, reached: title })}`,
+    console.log(`E2E_PAGE ${JSON.stringify({ page, ...result })}`);
+  }
+  for (const navigation of navigations) {
+    await load(navigation.from);
+    if (navigation.click) {
+      await win.webContents.executeJavaScript(
+        `document.getElementById(${JSON.stringify(navigation.click)}).click()`,
       );
     }
+    // A click or a redirect replaces the page (or swaps it, with the
+    // ClientRouter) after the load above resolved.
+    let title = "";
+    for (let i = 0; i < 100 && title !== navigation.title; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      title = await win.webContents
+        .executeJavaScript("document.title")
+        .catch(() => "");
+    }
     console.log(
-      `E2E_DONE ${devServer ? "dev" : "build"} electron=${process.versions.electron}`,
+      `E2E_NAVIGATION ${JSON.stringify({ ...navigation, reached: title })}`,
     );
-    app.exit(0);
-  } catch (error) {
-    fail(String(error));
   }
-});
+  console.log(
+    `E2E_DONE ${devServer ? "dev" : "build"} electron=${process.versions.electron}`,
+  );
+  app.exit(0);
+}
+
+run().catch((error) => fail(String(error)));

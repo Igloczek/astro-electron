@@ -70,7 +70,13 @@ const windows = process.platform === "win32";
 // the fixture needs it in the foreground like a developer's terminal.
 /** @type {NodeJS.ProcessEnv} */
 const childEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
-for (const name of ["AI_AGENT", "CLAUDECODE", "CODEX_SANDBOX", "CURSOR_AGENT"])
+for (const name of [
+  "AI_AGENT",
+  "CLAUDECODE",
+  "CODEX_SANDBOX",
+  "CODEX_THREAD_ID",
+  "CURSOR_AGENT",
+])
   delete childEnv[name];
 if (args["build-only"]) childEnv.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
@@ -272,10 +278,10 @@ async function assertBuildOutput(dist, label, pages) {
           /\srel=["']?(canonical|alternate)\b/i.test(tag)
         )
           continue;
-        const value = (/** @type {string} */ name) =>
-          new RegExp(`\\s${name}=(["'])(.*?)\\1`, "i").exec(tag)?.[2];
-        for (const name of ["href", "src"]) {
-          const url = value(name);
+        const value = (/** @type {string} */ attribute) =>
+          new RegExp(`\\s${attribute}=(["'])(.*?)\\1`, "i").exec(tag)?.[2];
+        for (const attribute of ["href", "src"]) {
+          const url = value(attribute);
           if (url !== undefined) urls.push(url);
         }
         for (const candidate of value("srcset")?.split(",") ?? [])
@@ -302,11 +308,11 @@ async function assertBuildOutput(dist, label, pages) {
         problems.push(`${where} (not a relative URL)`);
         continue;
       }
-      const target = path.resolve(
+      const assetPath = path.resolve(
         path.dirname(file),
         decodeURIComponent(url.replace(/[?#].*$/s, "")),
       );
-      const stats = await stat(target).catch(() => undefined);
+      const stats = await stat(assetPath).catch(() => undefined);
       if (!stats) problems.push(`${where} (missing)`);
       else if (stats.isDirectory()) problems.push(`${where} (a folder)`);
     }
@@ -316,8 +322,8 @@ async function assertBuildOutput(dist, label, pages) {
   assert.deepEqual(
     Object.keys(checked)
       .filter((name) => name.endsWith(".html"))
-      .sort(),
-    [...pages].sort(),
+      .toSorted(),
+    pages.toSorted(),
     `${label}: pages in the build output (URLs checked per file: ${counts})`,
   );
   const total = Object.values(checked).reduce((sum, count) => sum + count, 0);
