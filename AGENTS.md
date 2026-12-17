@@ -55,7 +55,7 @@ scripts/guard origin/master             # regression guard (--coverage-only skip
 
 - Behaviour that depends on Astro, Electron or vite-plugin-electron needs coverage in the fixture, not only in unit tests: the unit tests use a fake vite-plugin-electron. A red-first test is a unit test in `test/unit/` for the integration's own logic, or a fixture case when the bug lives in the real build or dev flow.
 - Type-aware oxlint allows side-effect CSS imports and runner-managed `node:test` calls.
-- Filter `CODEX_THREAD_ID` in the fixture so Astro keeps `astro dev` in the foreground.
+- The fixture runs `astro dev --ignore-lock` so Astro keeps it in the foreground when an AI agent runs it.
 - Keep test files independent: no shared temporary paths or global state across files.
 - Update `CHANGELOG.md` (`Unreleased`) with every user-visible change, and the README when the public API or setup changes.
 - `.agent/oss/` and `docs/FAQ.md` are excluded from oxfmt, oxlint, the typecheck and the npm package; `bun .agent/oss/bin/oss_check.ts --upstream` checks them.

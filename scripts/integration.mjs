@@ -66,18 +66,8 @@ const electronVersion =
 const launchTimeout = Number(process.env.E2E_TIMEOUT_MS || 90_000);
 const windows = process.platform === "win32";
 
-// Astro 7 moves `astro dev` into the background when it detects an AI agent;
-// the fixture needs it in the foreground like a developer's terminal.
 /** @type {NodeJS.ProcessEnv} */
 const childEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" };
-for (const name of [
-  "AI_AGENT",
-  "CLAUDECODE",
-  "CODEX_SANDBOX",
-  "CODEX_THREAD_ID",
-  "CURSOR_AGENT",
-])
-  delete childEnv[name];
 if (args["build-only"]) childEnv.ELECTRON_SKIP_BINARY_DOWNLOAD = "1";
 
 /**
@@ -428,6 +418,10 @@ try {
       "--no-install",
       "astro",
       "dev",
+      // Astro 7 moves `astro dev` into the background when it detects an AI
+      // agent (any of the markers its detector knows); `--ignore-lock` keeps it
+      // in the foreground like a developer's terminal, whoever runs the fixture.
+      "--ignore-lock",
       "--port",
       port,
     ]);
