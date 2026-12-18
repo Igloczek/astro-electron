@@ -38,7 +38,9 @@ to a result. Before recommending any decision, including a refusal, it ensures a
 independent of the investigator has checked the current evidence and proposed decision, even
 for private work outside `oss-issue`. Reuse an independent review or API council decision that
 already covers both. While public action is on hold, keep follow-ups private and never
-`nudge` or `resume` a run that could act publicly.
+`nudge` or `resume` a run that could act publicly, and ask the oss-autopilot `Chief of staff` to
+list the issue as held so the webhook dispatcher stops routing its events (and to unlist it when the
+hold is lifted).
 
 ## Rules for every thread
 

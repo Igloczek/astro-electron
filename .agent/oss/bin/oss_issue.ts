@@ -107,6 +107,29 @@ export const TAG_URL = /\/releases\/tag\/([^\s)\]>"']+)/g;
 export const REGRESSION_WORDS =
   /\b(regression|since (the )?(update|upgrad\w*)|after (the )?(update|upgrad\w*|updating)|stopped working|(broke|broken) (in|by|after|since)|worked (fine )?(in|on|before)|no longer works?|downgrad\w*)\b/i;
 
+// A maintainer's hold on an issue, private to the machine that runs the workflows: while an issue
+// is listed ({"owner/repo#N": "why"}), no run is nudged, resumed or started for it, here or in the
+// webhook dispatcher. A missing file means no holds; an unreadable one is an error, never "no holds".
+// OSS_HOLDS overrides the path (tests).
+export const holdsPath = (): string =>
+  process.env.OSS_HOLDS || join(homedir(), ".local", "state", "oss-autopilot", "holds.json");
+
+export function heldBecause(repo: string, n: number, path = holdsPath()): string | null {
+  if (!existsSync(path)) return null;
+  let holds: unknown;
+  try {
+    holds = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    throw new Broken(`${path} is unreadable: ${String(err)}`);
+  }
+  if (typeof holds !== "object" || holds === null || Array.isArray(holds)) {
+    throw new Broken(`${path} must be a JSON object {"owner/repo#N": "why"}`);
+  }
+  const key = `${repo}#${n}`.toLowerCase();
+  const hit = Object.entries(holds).find(([k]) => k.toLowerCase() === key);
+  return hit ? String(hit[1] || "held") : null;
+}
+
 export class Refused extends Error {
   constructor(message: string) {
     super(message);
@@ -594,6 +617,8 @@ export class Runs implements RunsClient {
   }
 
   nudge(repo: string, n: number, why: string): string {
+    const held = heldBecause(repo, n);
+    if (held) throw new Refused(`${repo}#${n} is on hold (${held}): no run is nudged, resumed or started`);
     const url = `https://github.com/${repo}/issues/${n}`;
     const listOut = this._run(["workflow", "list", "--subject", url, "--json", "--limit", "20"]);
     if (listOut.error || listOut.status !== 0) {
@@ -2102,6 +2127,21 @@ export class Gate {
   // (retro 2026-W51: #135's run sat paused for 5 h after its agent step failed).
   pausedRuns(n: number): Array<{ issue: number | null; url: string; finding: string; detail: string }> {
     const url = `https://github.com/${this.repo}/issues/${n}`;
+    let held: string | null;
+    try {
+      held = heldBecause(this.repo, n);
+    } catch (err) {
+      if (!(err instanceof Broken)) throw err;
+      // Unknown is not "nothing held": say so instead of hiding every paused run.
+      return [
+        {
+          issue: n,
+          url,
+          finding: "holds-unreadable",
+          detail: `${err.message}: resume or nudge no paused run until it is fixed`,
+        },
+      ];
+    }
     try {
       return this.runs
         .about(url)
@@ -2110,7 +2150,9 @@ export class Gate {
           issue: n,
           url,
           finding: "paused-run",
-          detail: `run ${r.runId} is paused on a failed step: \`iglo.code workflow resume ${r.runId}\`, or cancel it and nudge`,
+          detail: held
+            ? `run ${r.runId} is paused and #${n} is on hold (${held}): leave it paused until the maintainer lifts the hold`
+            : `run ${r.runId} is paused on a failed step: \`iglo.code workflow resume ${r.runId}\`, or cancel it and nudge`,
         }));
     } catch (err) {
       if (err instanceof Broken) return [];

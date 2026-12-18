@@ -24,7 +24,7 @@ settle.
 - **Threads.** Failed threads are revived; finished ones are settled; long-running ones are read and
   steered.
 - **Issue workflow runs** (`iglo.code workflow list --tag {config.repo} --json`): a paused or failed
-  `oss-issue` run is resumed once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
+  `oss-issue` run is resumed (unless held) once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
   and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Runs that ended with
   nothing posted because the critic rejected every draft, or with a gate refusal, are listed in the
   report with their reasons (the audit below shows them too).
@@ -60,7 +60,8 @@ settle.
   with that word as `--why` (the run replies, splits, corrects the promise or announces the alpha, in one line);
   `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a superseded
   alpha its reporter said they are still testing; `paused-run` is resumed
-  (`iglo.code workflow resume <run>`) or cancelled and nudged; `flag:final-refused` gets its cause fixed (a missing merge commit is
+  (`iglo.code workflow resume <run>`) or cancelled and nudged;
+  `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused` gets its cause fixed (a missing merge commit is
   recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
   created.
   For `flag:credential-warning`, nudge immediately if still outstanding and check delivery.
