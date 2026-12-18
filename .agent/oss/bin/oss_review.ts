@@ -2,6 +2,7 @@
 import { spawnSync } from "node:child_process";
 import {
   closeSync,
+  linkSync,
   existsSync,
   mkdirSync,
   openSync,
@@ -67,17 +68,38 @@ function pacing<T>(repo: string, update: (r: Pacing) => T): T {
   const lock = path + ".lock";
   const token = `${process.pid}.${Math.random().toString(36).slice(2)}`;
   for (;;) {
+    let fd: number;
     try {
-      const fd = openSync(lock, "wx");
-      writeFileSync(fd, token);
-      closeSync(fd);
-      break;
+      fd = openSync(lock, "wx");
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      if (Date.now() - (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 60_000)
-        rmSync(lock, { force: true });
-      else sleep(25);
+      if (Date.now() - (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 60_000) {
+        // Take the stale lock aside under a name of our own; if another waiter already replaced it with
+        // a fresh one, put that back. (A third gate locking in between, or a filesystem without hard
+        // links, can still lose that fresh lock: rare, and it costs one state update at most.)
+        const aside = `${lock}.${token}.stale`;
+        try {
+          renameSync(lock, aside);
+          if (Date.now() - statSync(aside).mtimeMs <= 60_000) linkSync(aside, lock);
+        } catch (e) {
+          // Gone or restored by someone else: try again. Anything else (permissions) fails the gate.
+          const code = (e as NodeJS.ErrnoException).code;
+          if (code !== "ENOENT" && code !== "EEXIST") throw e;
+          sleep(25);
+        }
+        rmSync(aside, { force: true });
+      } else sleep(25);
+      continue;
     }
+    try {
+      writeFileSync(fd, token);
+    } catch (e) {
+      rmSync(lock, { force: true });
+      throw e;
+    } finally {
+      closeSync(fd);
+    }
+    break;
   }
   try {
     let all: Record<string, Pacing> = {};
@@ -87,8 +109,12 @@ function pacing<T>(repo: string, update: (r: Pacing) => T): T {
     } catch {
       all = {};
     }
-    const r = (all[repo.toLowerCase()] ??= { waiting: {} });
-    if (typeof r.waiting !== "object" || r.waiting === null) r.waiting = {};
+    const key = repo.toLowerCase();
+    if (typeof all[key] !== "object" || all[key] === null || Array.isArray(all[key])) all[key] = { waiting: {} };
+    const r = all[key];
+    if (typeof r.waiting !== "object" || r.waiting === null || Array.isArray(r.waiting)) r.waiting = {};
+    for (const [k, w] of Object.entries(r.waiting))
+      if (typeof w?.first !== "string" || typeof w?.seen !== "string") delete r.waiting[k];
     const out = update(r);
     const tmp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
     writeFileSync(tmp, JSON.stringify(all, null, 2) + "\n");
@@ -109,7 +135,8 @@ function peek(repo: string): Pacing {
   try {
     const all = JSON.parse(readFileSync(pacingPath(), "utf8")) as Record<string, Pacing>;
     const r = all?.[repo.toLowerCase()];
-    return { ...r, waiting: typeof r?.waiting === "object" && r.waiting !== null ? r.waiting : {} };
+    const ok = (x: unknown) => typeof x === "object" && x !== null && !Array.isArray(x);
+    return ok(r) && ok(r.waiting) ? r : { waiting: {} };
   } catch {
     return { waiting: {} };
   }
