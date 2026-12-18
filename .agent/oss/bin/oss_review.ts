@@ -36,8 +36,16 @@ type Target = { repo: string; number: number; head: string; maintainer: string }
 type Result = { state: "pending" | "blocked" | "triage" | "ready"; message: string };
 type Run = (cmd: string, args: string[]) => unknown;
 
+// GitHub answered 404: the thing asked for does not exist (as opposed to a failed call).
+export class NotFound extends Error {}
+// gh's words for a missing path ("gh: Not Found (HTTP 404)"), not for a missing commit
+// ("gh: No commit found for the ref … (HTTP 404)").
+export const notFound = (stderr: string) => /\bNot Found \(HTTP 404\)/.test(stderr);
+
 function run(cmd: string, args: string[]) {
   const out = spawnSync(cmd, args, { encoding: "utf8", timeout: 30000, maxBuffer: 64 * 1024 * 1024 });
+  if (!out.error && out.status !== 0 && cmd === "gh" && notFound(out.stderr ?? ""))
+    throw new NotFound(`${cmd} ${args[0]} failed: not found`);
   if (out.error || out.status !== 0)
     throw new Error(/rate limit/i.test(out.stderr ?? "") ? "GitHub rate limited" : `${cmd} ${args[0]} failed`);
   return JSON.parse(out.stdout);
@@ -509,7 +517,15 @@ export function review(
   // Not refused: its request no longer holds the repository's slot (a refusal keeps it until IN_FLIGHT).
   leave(repo, number, true);
   if (!current()) return blocked("PR changed during review");
-  const config = get(root + "/contents/.coderabbit.yaml?ref=" + head) as { type: string; content?: string };
+  let config: { type: string; content?: string };
+  try {
+    config = get(root + "/contents/.coderabbit.yaml?ref=" + head) as typeof config;
+  } catch (e) {
+    // A branch made before the project adopted the managed configuration (extractor #170).
+    if (e instanceof NotFound)
+      return blocked("the head has no .coderabbit.yaml; update the branch from the default branch");
+    throw e;
+  }
   if (
     config.type !== "file" ||
     !config.content ||
