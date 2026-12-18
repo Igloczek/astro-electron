@@ -2,7 +2,9 @@
 
 Every ready pull request gets CodeRabbit as an additional reviewer, including external,
 dependency and maintenance changes. The playbook sync opens no pull request: it pushes the
-vendored `.agent/oss/` straight to the default branch. Preserve independent review, both council
+vendored `.agent/oss/` straight to the default branch. A leftover `oss-autopilot/sync-*` pull
+request from the old sync gets no review: never run the gate on it; close it unreviewed and report
+it to Chief of staff. Preserve independent review, both council
 approvals wherever required, CI, closing checks and reporter confirmation. A bot never supplies
 a council vote. Never merge by silence, a green check alone or an auto-merge rule.
 
@@ -18,8 +20,8 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    requests do not start conversations. Rerun the same gate during normal PR
    follow-up and sweeps, including after a green rate-limit status. For a confirmed free OSS
    refusal, wait until the printed UTC reset, then rerun the gate at the next follow-up.
-   Sync PRs use the same gate on the next merge pass. The locked workflow can send one
-   additional fixed request per head after reset if no review is active or complete.
+   The locked workflow can send one additional fixed request per head after reset if no
+   review is active or complete.
    Never purchase credits or enable paid usage. Keep the PR open while waiting. Allow
    15 minutes per request, excluding workflow queue time. Report skips, ambiguous refusals,
    repeat limits, failures, missing access or timeouts to Chief of staff and inspect the app

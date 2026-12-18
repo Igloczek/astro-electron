@@ -27,12 +27,13 @@ settle.
   `oss-issue` run is resumed (unless held) once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
   and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Runs that ended with
   nothing posted because the critic rejected every draft, or with a gate refusal, are listed in the
-  report with their reasons (the audit below shows them too).
-- **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): each is
-  merged, being fixed, waiting on its alpha's confirmation, waiting on a path decision, or has a
-  running owner. Apply [CodeRabbit review](../topics/coderabbit.md) to each ready head. Review and merge ready work now ([need for any feature](../topics/autonomy.md#is-a-feature-needed)
-  verified, checks finished green, council record for
-  an API change, `oss_check.ts --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
+  report with their reasons.
+- **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): close a
+  leftover `oss-autopilot/sync-*` one unreviewed; every other one is merged, being fixed, waiting on
+  its alpha's confirmation or a path decision, or has a running owner. Apply
+  [CodeRabbit](../topics/coderabbit.md) to each ready head. Review and merge ready work now ([need for
+  any feature](../topics/autonomy.md#is-a-feature-needed) verified, checks green, council record for
+  an API change, `oss_check.ts --pr N` passing, its [reported-fix path](../topics/reported-fixes.md) met).
   Route tester requests for a fresh alpha through the issue workflow for reviewed handoff.
 - **Unreleased changes.** Merged commits on the default branch since the latest stable tag
   (`git log <tag>..origin/<branch>`): any user-facing one with no release and nothing in progress to
