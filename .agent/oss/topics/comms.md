@@ -47,7 +47,12 @@ with the longer header stay as they are.
 - **Say only what you checked.** A diagnosis verified in the code, docs or releases can be stated
   plainly; an inferred one is "most likely", with the check that tells.
 - **Mention only people in the thread**, at most two: every @-mention notifies. Credit others by
-  name without the @.
+  name without the @. One exception: someone who reported the same problem elsewhere may be
+  mentioned once, ever, in a comment that links their own report and answers it (say what the
+  release or fix changes for them). The gate checks the link's author, refuses anyone the
+  maintainer's account mentioned before anywhere on GitHub (upstream issues included), and records
+  each such mention. Mentioning the same people again, in several places, or to pull them into a
+  thread is spam; a post outside the gate (a release script) names people without the @.
 - Link users to the GitHub release of the exact version, never to `latest` for anything but the
   stable release.
 

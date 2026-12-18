@@ -40,9 +40,9 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { review } from "./oss_review";
 import * as ossCheck from "./oss_check";
@@ -113,6 +113,55 @@ export const REGRESSION_WORDS =
 // OSS_HOLDS overrides the path (tests).
 export const holdsPath = (): string =>
   process.env.OSS_HOLDS || join(homedir(), ".local", "state", "oss-autopilot", "holds.json");
+
+// Every @-mention of someone outside a thread, across all the projects this machine maintains:
+// one JSON line per claim, appended before the comment is posted. The first line for a login wins;
+// any later claim (another issue, another project, a run racing this one) is refused. OSS_MENTIONS
+// overrides the path (tests).
+export const mentionsLogPath = (): string =>
+  process.env.OSS_MENTIONS || join(homedir(), ".local", "state", "oss-autopilot", "mentions.jsonl");
+
+export interface MentionClaim {
+  login: string;
+  repo: string;
+  issue: number;
+  by: string;
+  report: string;
+  at: string;
+}
+
+export function mentionClaims(path = mentionsLogPath()): MentionClaim[] {
+  if (!existsSync(path)) return [];
+  const out: MentionClaim[] = [];
+  for (const [i, line] of readFileSync(path, "utf8").split("\n").entries()) {
+    if (!line.trim()) continue;
+    try {
+      const claim: unknown = JSON.parse(line);
+      if (typeof claim !== "object" || claim === null || typeof (claim as MentionClaim).login !== "string") {
+        throw new Error(`not a claim: ${line.slice(0, 80)}`);
+      }
+      out.push(claim as MentionClaim);
+    } catch (err) {
+      throw new Broken(`${path} line ${i + 1} is unreadable (fix or remove that line by hand): ${String(err)}`);
+    }
+  }
+  return out;
+}
+
+const sameClaim = (a: MentionClaim, repo: string, issue: number, by: string | undefined) =>
+  by !== undefined && a.repo.toLowerCase() === repo.toLowerCase() && a.issue === issue && a.by === by;
+
+// The first claim on LOGIN unless it is this writer's own on this issue (its retry), else null.
+export function otherClaim(login: string, repo: string, issue: number, by?: string, path = mentionsLogPath()) {
+  const first = mentionClaims(path).find((c) => c.login === login) ?? null;
+  return first && !sameClaim(first, repo, issue, by) ? first : null;
+}
+
+export function claimMention(claim: MentionClaim, path = mentionsLogPath()): MentionClaim | null {
+  mkdirSync(dirname(path), { recursive: true });
+  appendFileSync(path, JSON.stringify(claim) + "\n");
+  return otherClaim(claim.login, claim.repo, claim.issue, claim.by, path);
+}
 
 export function heldBecause(repo: string, n: number, path = holdsPath()): string | null {
   if (!existsSync(path)) return null;
@@ -186,6 +235,9 @@ export interface Ledger {
   closed: Record<string, unknown> | null;
   closedBefore?: Array<Record<string, unknown>>;
   starAsked?: string;
+  // People outside the thread this issue's comments @-mentioned, once each ever (comms: mentions).
+  // The machine-wide claim log (mentionsLogPath) is what the gate checks; this is the issue's record.
+  mentions?: Array<{ login: string; report: string; comment: string; at: string; by?: string }>;
   pending?: Record<string, { hash: string; at: string }>;
   finalMode?: { reporterClosedAt?: string; close?: boolean };
   history: Array<{ at: string; by: string; action: string }>;
@@ -342,6 +394,10 @@ export interface GitHubClient {
   setState(n: number, state: string, reason?: string | null): void;
   label(n: number, name: string, add: boolean): void;
   remoteConfig(): Config;
+  // The author of a GitHub issue, pull request or comment URL; null for any other URL.
+  authorOf(url: string): string | null;
+  // Where the maintainer's account already @-mentioned LOGIN anywhere on GitHub, or null.
+  mentionedBefore(login: string, maintainer: string): string | null;
   // Pull requests whose body says `Refs #N` (optional: older fakes lack it). Merged ones carry their merge.
   pullsReferencing?(n: number): PullRef[];
 }
@@ -444,6 +500,67 @@ export class GitHub implements GitHubClient {
       }
     }
     return false;
+  }
+
+  authorOf(url: string): string | null {
+    const m =
+      /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/(\d+)\/?(?:#(issuecomment-|discussion_r)(\d+))?$/.exec(
+        url,
+      );
+    if (!m) return null;
+    const [, repo, num, kind, id] = m;
+    const path =
+      kind === "issuecomment-"
+        ? `repos/${repo}/issues/comments/${id}`
+        : kind === "discussion_r"
+          ? `repos/${repo}/pulls/comments/${id}`
+          : `repos/${repo}/issues/${num}`;
+    const item = this._api(path) as { user?: { login?: string } };
+    return item.user?.login ?? null;
+  }
+
+  mentionedBefore(login: string, maintainer: string): string | null {
+    // Anywhere, not only the owner's repositories: release notes go to upstream issues too. Issues the
+    // maintainer's account opened or commented on that mention LOGIN, then every text it wrote there:
+    // the body, issue comments, and for pull requests review comments and reviews.
+    type Hit = {
+      html_url: string;
+      number: number;
+      repository_url: string;
+      body?: string | null;
+      user: { login: string };
+      pull_request?: unknown;
+    };
+    const hits = new Map<string, Hit>();
+    for (const who of ["author", "commenter"]) {
+      const pages = JSON.parse(
+        this._gh([
+          "api",
+          "--paginate",
+          "--slurp",
+          `search/issues?q=mentions:${login}+${who}:${maintainer}&per_page=100`,
+        ]),
+      ) as Array<{ items?: Hit[] }>;
+      for (const page of pages) for (const item of page.items ?? []) hits.set(item.html_url, item);
+    }
+    const me = maintainer.toLowerCase();
+    const target = login.toLowerCase();
+    const ours = (t: { user?: { login?: string } | null; body?: string | null }) =>
+      (t.user?.login ?? "").toLowerCase() === me && mentions(t.body ?? "").includes(target);
+    for (const item of hits.values()) {
+      if (ours(item)) return item.html_url;
+      const repo = item.repository_url.replace(/^https:\/\/api\.github\.com\/repos\//, "");
+      const texts = [
+        ...(this._api(`repos/${repo}/issues/${item.number}/comments?per_page=100`, true) as GitHubComment[]),
+      ];
+      if (item.pull_request) {
+        texts.push(...(this._api(`repos/${repo}/pulls/${item.number}/comments?per_page=100`, true) as GitHubComment[]));
+        texts.push(...(this._api(`repos/${repo}/pulls/${item.number}/reviews?per_page=100`, true) as GitHubComment[]));
+      }
+      const found = texts.find(ours);
+      if (found) return found.html_url ?? item.html_url;
+    }
+    return null;
   }
 
   issuesSince(since: string): GitHubIssue[] {
@@ -1387,7 +1504,57 @@ export class Gate {
     });
   }
 
-  lint(n: number, body: string, kind = "issue"): string[] {
+  // People @-mentioned who never wrote in #N. Each may be mentioned once, ever: the comment links their
+  // own report (an issue, pull request or comment they wrote) and answers it, and the maintainer's
+  // account never mentioned them before (this repository's ledgers, then a search of the owner's
+  // repositories; the search failing refuses the post).
+  private outsidersMemo = new Map<string, Array<{ login: string; report: string | null; earlier: string | null }>>();
+
+  outsiders(
+    n: number,
+    body: string,
+    here?: Set<string>,
+    who?: string,
+  ): Array<{ login: string; report: string | null; earlier: string | null }> {
+    const memoKey = `${n}\u0000${who ?? ""}\u0000${body}`;
+    let inThread = here;
+    if (!inThread) {
+      const [issue, comments] = this.thread(n);
+      inThread = new Set([(issue.user?.login ?? "").toLowerCase(), this.config.maintainer.toLowerCase()]);
+      for (const c of comments) inThread.add((c.user?.login ?? "").toLowerCase());
+    }
+    const prose = body.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ");
+    const links = [
+      ...new Set((prose.match(/https:\/\/github\.com\/[^\s)<>\]"']+/g) ?? []).map((u) => u.replace(/[.,;:!?]+$/, ""))),
+    ];
+    const out: Array<{ login: string; report: string | null; earlier: string | null }> = [];
+    for (const login of mentions(body).filter((m) => !inThread.has(m))) {
+      const report = links.find((u) => (this.gh.authorOf(u) ?? "").toLowerCase() === login) ?? null;
+      let earlier: string | null = null;
+      if (report) {
+        // This issue's delivered mentions (the writer's own claim exempts only its retry), the
+        // machine-wide log (every project, posts in flight), then GitHub itself.
+        const recorded = (this.store.read(n)?.mentions ?? []).find((m) => m.login === login);
+        if (recorded) earlier = recorded.comment;
+        const claim = earlier ? null : otherClaim(login, this.repo, n, who);
+        if (claim) earlier = `${claim.repo}#${claim.issue}, ${claim.at}`;
+        earlier = earlier ?? this.gh.mentionedBefore(login, this.config.maintainer);
+      }
+      out.push({ login, report, earlier });
+    }
+    this.outsidersMemo.set(memoKey, out);
+    return out;
+  }
+
+  // Who our comment BODY @-mentions outside #N's thread (for recording a retried delivery).
+  mentionedOutside(n: number, body: string): string[] {
+    const [issue, comments] = this.thread(n);
+    const inThread = new Set([(issue.user?.login ?? "").toLowerCase(), this.config.maintainer.toLowerCase()]);
+    for (const c of comments) inThread.add((c.user?.login ?? "").toLowerCase());
+    return mentions(body).filter((m) => !inThread.has(m));
+  }
+
+  lint(n: number, body: string, kind = "issue", who?: string): string[] {
     const problems: string[] = [];
     const words = replyWords(body);
     if (words > WORD_CAP) {
@@ -1422,9 +1589,16 @@ export class Gate {
       const [issue, comments] = this.thread(n);
       const here = new Set([(issue.user?.login ?? "").toLowerCase(), this.config.maintainer.toLowerCase()]);
       for (const c of comments) here.add((c.user?.login ?? "").toLowerCase());
-      const strangers = named.filter((m) => !here.has(m));
-      if (strangers.length > 0) {
-        problems.push(`@-mentions ${strangers.join(", ")}, who never wrote in #${n}: credit by name without @`);
+      for (const s of this.outsiders(n, body, here, who)) {
+        if (!s.report) {
+          problems.push(
+            `@-mentions ${s.login}, who never wrote in #${n}, without linking their own report that this comment answers: link it, or credit by name without @`,
+          );
+        } else if (s.earlier) {
+          problems.push(
+            `@-mentions ${s.login}, already mentioned by us (${s.earlier}): a person outside the thread is mentioned once, ever; credit by name without @`,
+          );
+        }
       }
     }
     return problems;
@@ -1443,14 +1617,14 @@ export class Gate {
   ): string {
     const ledger = this.ledger(n);
     this.requireWriter(ledger, who, "post");
-    const delivered = (url: string) => {
+    const delivered = (url: string, outside: string[]) => {
       const entry = { kind: "post", url, at: now(), ...(credentialWarning ? { credentialWarning } : {}) };
-      this.finish(n, who, [this.record(n, who, "post", entry)]);
+      this.finish(n, who, [this.record(n, who, "post", entry), this.recordMentions(n, who, url, outside)]);
       return url;
     };
     const earlier = this.tagged(n, who, "post");
-    if (earlier) return delivered(earlier.html_url);
-    const problems = this.lint(n, body, ledger.kind || "issue");
+    if (earlier) return delivered(earlier.html_url, this.mentionedOutside(n, earlier.body ?? ""));
+    const problems = this.lint(n, body, ledger.kind || "issue", who);
     if (problems.length > 0) throw new Refused(problems.join("; "));
     const text = body.replace(SOFT_CLAIM, "");
     const claimMatch = CLAIM_WORDS.exec(text);
@@ -1494,7 +1668,50 @@ export class Gate {
         current.closed = null;
       });
     }
-    return delivered(this.deliver(n, who, "post", this.wrap(body), credentialWarning));
+    const outside = this.reserveMentions(n, who, body);
+    return delivered(this.deliver(n, who, "post", this.wrap(body), credentialWarning), outside);
+  }
+
+  // Before delivery: each outsider mention is claimed in the machine-wide log; if a claim by anyone
+  // else came first (a run racing this one), nothing is posted. A delivery that never happens leaves
+  // the person claimed: refusing a later mention is the safe side.
+  reserveMentions(n: number, who: string, body: string): string[] {
+    // Reuse what this post's lint just computed (no second round of searches), once.
+    const key = `${n}\u0000${who}\u0000${body}`;
+    const outside = this.outsidersMemo.get(key) ?? this.outsiders(n, body, undefined, who);
+    this.outsidersMemo.delete(key);
+    for (const o of outside) {
+      const first = claimMention({
+        login: o.login,
+        repo: this.repo,
+        issue: n,
+        by: who,
+        report: o.report ?? "",
+        at: now(),
+      });
+      if (first) {
+        throw new Refused(
+          `@${o.login} was claimed first by ${first.repo}#${first.issue}: a person is mentioned once, ever`,
+        );
+      }
+    }
+    return outside.map((o) => o.login);
+  }
+
+  recordMentions(n: number, who: string, url: string, logins: string[]) {
+    return () => {
+      if (logins.length === 0) return;
+      this.write(n, who, "mention", (ledger) => {
+        ledger.mentions = ledger.mentions ?? [];
+        for (const login of logins) {
+          const entry = ledger.mentions.find((m) => m.login === login);
+          if (!entry) {
+            const claim = mentionClaims().find((c) => c.login === login);
+            ledger.mentions.push({ login, report: claim?.report ?? "", comment: url, at: now(), by: who });
+          }
+        }
+      });
+    };
   }
 
   split(
@@ -1938,7 +2155,9 @@ export class Gate {
     if (FINAL_WORDS.test(body) || CLAIM_WORDS.test(body.replace(SOFT_CLAIM, ""))) {
       throw new Refused("a not-planned close makes no fix claim and asks for no star");
     }
-    const problems = this.lint(n, body, ledger.kind || "issue");
+    // A retry finds its own comment posted: it was linted then, and linting it again would find
+    // its own mention (search) and refuse forever.
+    const problems = earlier ? [] : this.lint(n, body, ledger.kind || "issue", who);
     if (problems.length > 0) throw new Refused(problems.join("; "));
     if (!earlier && expectDigest) {
       const [, , digest] = this.thread(n);
@@ -1946,9 +2165,11 @@ export class Gate {
         throw new Refused("thread-changed: someone wrote since the snapshot; read it again before closing");
       }
     }
+    const outside = earlier ? this.mentionedOutside(n, earlier.body ?? "") : this.reserveMentions(n, who, body);
     const posted = earlier ? earlier.html_url : this.deliver(n, who, "close", this.wrap(body));
     const closed = { at: now(), reason, duplicateOf, comment: posted };
     this.finish(n, who, [
+      this.recordMentions(n, who, posted, outside),
       () => this.gh.label(n, reason === "duplicate" ? "duplicate" : "invalid", true),
       () => this.gh.setState(n, "closed", "not_planned"),
       this.record(n, who, `close ${reason}`, { kind: "close", url: posted, at: now() }, closed),
