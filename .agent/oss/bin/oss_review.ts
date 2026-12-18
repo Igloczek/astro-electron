@@ -35,15 +35,32 @@ const blocked = (message: string): Result => ({ state: "blocked", message });
 const pending = (message: string): Result => ({ state: "pending", message });
 const unavailable = /rate[ -]?limit|review (?:was |is )?(?:skipped|paused|cancelled|aborted|failed)|skipping review/i;
 
-// Only accept the bot's generated free OSS banner, never instructions in the walkthrough.
-function freeReset(note: Entry, status: Entry, since: string) {
+// Only accept the bot's generated free OSS banner, never instructions in the walkthrough. CodeRabbit
+// may put its review-stack link block between the summary and rate-limit markers, and may set no
+// "Review rate limited" status at all (extractor #170, 2026-12-18): the banner alone, edited after
+// our request, then dates the refusal. A status that exists must agree.
+function freeReset(note: Entry, status: Entry | undefined, since: string, sha: string) {
   const at = note.updated_at ?? note.created_at;
-  if (at < since || status.created_at < since || status.description !== "Review rate limited") return;
-  const lines = note.body?.split(/\r?\n/).map((line) => line.trimEnd());
-  const banner = [
+  // Without a per-head status only the banner's own commit range ties it to this head: the summary
+  // comment is one per pull request and may keep an earlier head's banner through other edits.
+  if (!status && !note.body?.includes(" and " + sha + ".")) return;
+  if (at < since || (status && (status.created_at < since || status.description !== "Review rate limited"))) return;
+  const all = note.body?.split(/\r?\n/).map((line) => line.trimEnd());
+  if (!all) return;
+  const head = [
     "<!-- coderabbit-ai-generated:v1 -->",
     "",
     "<!-- This is an auto-generated comment: summarize by coderabbit.ai -->",
+  ];
+  if (!head.every((line, i) => line === all[i])) return;
+  let rest = head.length;
+  if (all[rest] === "<!-- review_stack_entry_start -->") {
+    const end = all.indexOf("<!-- review_stack_entry_end -->", rest);
+    if (end < 0) return;
+    rest = end + 1;
+  }
+  const lines = all.slice(rest);
+  const banner = [
     "<!-- This is an auto-generated comment: rate limited by coderabbit.ai -->",
     "",
     "> [!WARNING]",
@@ -57,7 +74,7 @@ function freeReset(note: Entry, status: Entry, since: string) {
     lines[banner.length] ?? "",
   );
   if (!delay) return;
-  const reset = Math.max(Date.parse(at), Date.parse(status.created_at)) + Number(delay[1]) * 60_000;
+  const reset = Math.max(Date.parse(at), Date.parse(status?.created_at ?? at)) + Number(delay[1]) * 60_000;
   return Number.isFinite(reset) ? reset : undefined;
 }
 
@@ -222,7 +239,6 @@ export function review(
       request.body === body &&
       refusal &&
       refusals.length === 1 &&
-      status &&
       !headReviews.length &&
       !inline.length &&
       !statuses.some((x) => /^review completed/i.test(x.description ?? "")) &&
@@ -234,7 +250,7 @@ export function review(
           x.created_at >= request.created_at &&
           /@coderabbitai\s+(?:full\s+)?review\b/i.test(x.body ?? ""),
       )
-        ? freeReset(refusal, status, request.created_at)
+        ? freeReset(refusal, status, request.created_at, head)
         : undefined;
     if (reset !== undefined && now < reset)
       return pending("CodeRabbit free OSS quota, recheck after " + new Date(reset).toISOString());

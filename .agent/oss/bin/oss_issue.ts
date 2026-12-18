@@ -68,9 +68,30 @@ export const CUTOFF = "2026-12-13";
 export const WORD_CAP = 120;
 export const DEFAULT_REVIEWER = ["claude", "-p", "--model", "claude-opus-5-5"];
 
+// "Fixed" claims a result wherever it stands, failing closed: a false refusal only costs a reword.
+// Not after an article or possessive ("the fixed map", "a fixed IP", "your fixed (cached) map"), unless
+// a release follows ("the fixed version", "the fixed v1.2"), and not in a compound like "fixed-size".
 export const CLAIM_WORDS =
-  /\b(fixed|fixes (it|this|that|the)|resolved|resolves (it|this)|is live|works now|confirmed|solved)\b/i;
+  /((?<!\b(?:a|an|the|their|your|our|my)\s+)\bfixed\b(?!-(?:size|width|length|point|rate|term|price|cost)\b)|\b(?:a|an|the|their|your|our|my)\s+fixed\s+(?:versions?|releases?|builds?|updates?|packages?|branch(?:es)?|ones?|bugs?|issues?|code|v\d)|\b(?:fixes\s+(?:it|this|that|the|#\d+)|resolved|resolves (?:it|this)|is live|works now|confirmed|solved)\b)/im;
 export const SOFT_CLAIM = /\bshould (fix|resolve|solve)\b/gi;
+// What a claim check reads: prose only. A FAQ link titled with its entry's own heading (the anchor
+// is that heading's slug; not ours to word) and bare URLs go whole, other links keep their text; code (a span with code punctuation) claims
+// nothing, a plain word in backticks stays prose.
+const slug = (title: string) =>
+  title
+    .trim()
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-");
+export const claimText = (body: string) =>
+  body
+    .replace(/\[([^\]\n]*)\]\([^)\s]*FAQ\.md#([^)\s]*)\)/gi, (link, title: string, anchor: string) =>
+      slug(title) === anchor.toLowerCase() ? "" : link,
+    )
+    .replace(/\]\([^)\s]*\)/g, "]")
+    .replace(/<?https?:\/\/[^\s)>]+>?/g, "")
+    .replace(/`([^`\n]*)`/g, (_, code: string) => (/[=:/._()#]/.test(code) ? "" : code))
+    .replace(SOFT_CLAIM, "");
 export const FINAL_WORDS = /release with your fix is live|⭐|:star:/i;
 // Steps that live in docs/FAQ.md: a reply links the FAQ anchor instead of spelling them out.
 export const INLINE_HOWTO =
@@ -1627,8 +1648,7 @@ export class Gate {
     if (earlier) return delivered(earlier.html_url, this.mentionedOutside(n, earlier.body ?? ""));
     const problems = this.lint(n, body, ledger.kind || "issue", who);
     if (problems.length > 0) throw new Refused(problems.join("; "));
-    const text = body.replace(SOFT_CLAIM, "");
-    const claimMatch = CLAIM_WORDS.exec(text);
+    const claimMatch = CLAIM_WORDS.exec(claimText(body));
     if (claimMatch) {
       const basis = ledger.items.find((i) => i.id === (claimBasis ?? ""));
       if (!basis || (basis.status !== "test-passing" && basis.status !== "reporter-confirmed")) {
@@ -2153,7 +2173,7 @@ export class Gate {
     if (reason === "duplicate" && !duplicateOf) {
       throw new Refused("a duplicate names its original: --duplicate-of");
     }
-    if (FINAL_WORDS.test(body) || CLAIM_WORDS.test(body.replace(SOFT_CLAIM, ""))) {
+    if (FINAL_WORDS.test(body) || CLAIM_WORDS.test(claimText(body))) {
       throw new Refused("a not-planned close makes no fix claim and asks for no star");
     }
     // A retry finds its own comment posted: it was linted then, and linting it again would find
