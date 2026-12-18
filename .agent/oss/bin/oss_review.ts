@@ -329,6 +329,27 @@ export function review(
     .filter((x) => x.app?.id === 347564 && x.app.slug === "coderabbitai" && x.name === "CodeRabbit");
   const notes = discussion.filter((x) => bot(x.user));
   const since = request?.created_at;
+  // The app's own check run for this head says a review it started after our request completed. Its
+  // link may carry a query; newer runs title it "Finished" and state the result in the summary
+  // (extractor #170, 2026-12-18: a review with no findings posted no review object and only edited the
+  // summary comment, which kept the earlier rate-limit banner).
+  const finished = checks.filter(
+    (x) =>
+      (x.details_url ?? "").split("?")[0] === "https://app.coderabbit.ai/change-stack/" + repo + "/pull/" + number &&
+      x.status === "completed" &&
+      x.conclusion === "success" &&
+      (/^review completed\.?$/i.test(x.output?.title ?? "") ||
+        (/^finished\.?$/i.test(x.output?.title ?? "") &&
+          /^Result: Success - Review completed\.?\r?$/im.test(x.output?.summary ?? ""))) &&
+      (!since || (x.started_at ?? "") >= since),
+  );
+  const reviewed = finished.length > 0;
+  // The latest such review supersedes a rate-limit or skip status set before it started.
+  const reviewedAt =
+    finished
+      .map((x) => x.started_at ?? "")
+      .sort()
+      .at(-1) ?? "";
   // A later review can supersede an earlier rate-limit or skip notice.
   const latestReview = reviews
     .map((x) => x.submitted_at!)
@@ -345,7 +366,7 @@ export function review(
       )
     );
   });
-  const refusal = refusals[0];
+  const refusal = reviewed ? undefined : refusals[0];
   const wait = (at: string) =>
     now - Date.parse(at) < 15 * 60_000
       ? pending("awaiting CodeRabbit")
@@ -375,13 +396,6 @@ export function review(
     return blocked("CodeRabbit check did not succeed");
   if (status?.state === "pending") return wait(since && since < status.created_at ? since : status.created_at);
   if (status && status.state !== "success") return blocked("CodeRabbit status failed");
-  const reviewed = checks.some(
-    (x) =>
-      x.details_url === "https://app.coderabbit.ai/change-stack/" + repo + "/pull/" + number &&
-      x.conclusion === "success" &&
-      /^review completed\.?$/i.test(x.output.title ?? "") &&
-      (!since || (x.started_at ?? "") >= since),
-  );
   const completed =
     marked &&
     since &&
@@ -486,9 +500,14 @@ export function review(
   if (
     refusal ||
     currentChecks.some((x) => unavailable.test(x.output.title ?? "")) ||
-    (status && (!since || status.created_at >= since) && unavailable.test(status.description ?? ""))
+    (status &&
+      (!since || status.created_at >= since) &&
+      !(reviewed && status.created_at <= reviewedAt) &&
+      unavailable.test(status.description ?? ""))
   )
     return blocked("CodeRabbit skipped or rate limited");
+  // Not refused: its request no longer holds the repository's slot (a refusal keeps it until IN_FLIGHT).
+  leave(repo, number, true);
   if (!current()) return blocked("PR changed during review");
   const config = get(root + "/contents/.coderabbit.yaml?ref=" + head) as { type: string; content?: string };
   if (
