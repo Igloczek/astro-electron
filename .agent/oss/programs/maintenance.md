@@ -23,7 +23,8 @@ Each round that changes code runs in its own worktree thread, briefed as
    ([dependencies](../topics/dependencies.md)).
 4. **Security audit** ([security](../topics/security.md)): alerts, the ecosystem audit, upstream
    advisories against the floors, and the review of credentials, network and logging paths.
-5. **Upstream review**: what changed upstream since the last round that the daily watch only skimmed
+5. **Upstream review**: what changed upstream since the last round that the daily watch only skimmed,
+   and the checks run against each upstream's newest stable release (unless its harness is stalled)
    ([dependencies](../topics/dependencies.md)).
 6. Anything the project's `AGENTS.md` adds to the round.
 

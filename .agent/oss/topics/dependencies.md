@@ -15,6 +15,10 @@
 - Keep the declared floors honest: code may only use APIs the oldest supported release has; raising
   a floor is a deliberate change (a security floor is in [security](security.md); any other
   narrowing of a supported range is bucket 3).
+- A change that starts using an upstream API checks it on the newest stable release as well as the
+  floor. An internal API (not in the upstream's public API) is avoided, or guarded (a fallback when it is
+  missing, with a test that covers it) and named in the change: release notes do not announce their
+  removal.
 
 ## The upstream watch (daily)
 
@@ -29,6 +33,13 @@ where the entry says so).
   against that release locally in a scratch worktree.
 - Launch a build thread for a needed fix or a [justified feature](autonomy.md#is-a-feature-needed)
   that an upstream change makes possible.
+- **The harness keeps up.** For a new stable release, check that the test harness or plugin the
+  checks run on has a release supporting it (a registry or `gh release list` lookup). None (frozen,
+  archived, superseded) is a stalled harness: report it to `Chief of staff` and launch a build to
+  move to its successor. Until then the README's supported range says the newest release is
+  untested; with no successor, narrowing the claimed support is bucket 3. The maintenance round
+  installs and runs the checks against the newest stable: a failure there that the changelog does
+  not explain is an unannounced break: report it to `Chief of staff` and launch a build.
 - Nightlies are read and tested, not released against, unless they announce a break we can prepare
   for.
 - A gate the project waits on (for example an upstream release that unlocks a 1.0.0) is reported to
