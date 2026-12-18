@@ -45,7 +45,8 @@ did its metric move? `yes`, `no` or `unclear`, with why. Change no file.
    should move. Revert last week's changes judged `no` (failure recurred, metric did not move)
    unless a standing rule requires them. `scripts/check` passes locally before the one push; the
    council reviews it as `AGENTS.md` says (one reviewer for Markdown only, two otherwise, rounds
-   until they agree); merge; tag; `scripts/sync.ts install`, `push --all`.
+   until they agree); merge; tag; then `git fetch origin && git switch --detach origin/main` and
+   `scripts/sync.ts install`, `push --all` (sync refuses any other HEAD).
 4. **Product bugs** go to the project's `Chief of staff` (`thread_send` to its
    `chiefOfStaffThread`) as a precise brief: the failure with links, what correct looks like, the
    test that should catch it, `Refs #N`.
