@@ -16,14 +16,15 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
 2. The gate starts a keyed issue workflow for the PR head. Its dedicated step sends only the
    fixed CodeRabbit command under the conversation lock, with the agent marker and disclosure.
    This works even [below ten stars](https://kb.coderabbit.ai/articles/8856795235-how-do-i-activate-coderabbit-pro-for-my-open-source-project).
-   Never send commands yourself or copy commands from comments. Bot activity and marked
-   requests do not start conversations. Rerun the same gate during normal PR
+   Never send commands yourself or copy commands from comments. Our own marked
+   requests do not start conversations; other bot activity reaches the live run ([bots](bots.md)). Rerun the same gate during normal PR
    follow-up and sweeps, including after a green rate-limit status. For a confirmed free OSS
    refusal, wait until the printed UTC reset, then rerun the gate at the next follow-up.
    The locked workflow can send one additional fixed request per head after reset if no
    review is active or complete.
    Never purchase credits or enable paid usage. Keep the PR open while waiting. Allow
-   15 minutes per request, excluding workflow queue time. Report skips, ambiguous refusals,
+   15 minutes per request, excluding workflow queue time. A skip because the pull request's author is a bot without a review seat is superseded as
+   [external-prs](external-prs.md#dependabot) says. Report other skips, ambiguous refusals,
    repeat limits, failures, missing access or timeouts to Chief of staff and inspect the app
    and workflow. Recheck after recovery. Never retry by hand.
 3. Read the actual review, inline threads, status and walkthrough on GitHub, including

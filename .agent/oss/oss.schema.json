@@ -202,7 +202,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Extra logins whose comments count as agent or bot comments"
+          "description": "Extra logins whose comments count as our own agents' comments (bots are participants, never listed here)"
         }
       }
     },

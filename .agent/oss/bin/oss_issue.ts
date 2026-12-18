@@ -1143,7 +1143,8 @@ export class Gate {
 
   isAgent(comment: { user?: { login?: string }; body?: string | null }): boolean {
     const login = (comment.user?.login ?? "").toLowerCase();
-    return (comment.body ?? "").includes(MARKER) || login.endsWith("[bot]") || this.agentLogins.has(login);
+    // Only our own agents: a bot (Dependabot, CodeRabbit, CI) is a participant whose activity counts.
+    return (comment.body ?? "").includes(MARKER) || this.agentLogins.has(login);
   }
 
   thread(n: number): [GitHubIssue, GitHubComment[], string] {
@@ -1407,7 +1408,7 @@ export class Gate {
     }
     if ("pull_request" in issue && issue.pull_request !== undefined) {
       for (const a of this.gh.prActivity(n)) {
-        if (a.at > lastAgent && !a.by.toLowerCase().endsWith("[bot]") && !a.body.includes(MARKER)) {
+        if (a.at > lastAgent && !a.body.includes(MARKER)) {
           newAct.push({ url: a.url, by: a.by, at: a.at, maintainer: a.by.toLowerCase() === maintainer });
         }
       }
@@ -2262,7 +2263,11 @@ export class Gate {
         }
       }
 
-      if (issue.state === "closed" && issue.state_reason === "completed") {
+      // A bot's pull request (Dependabot) ends when it is merged or superseded: nobody confirms it and it
+      // gets no final comment (topics/bots.md), so its ledger stays as it was.
+      const closedBotPr =
+        isPr && issue.state === "closed" && (issue.user?.type === "Bot" || (issue.user?.login ?? "").endsWith("[bot]"));
+      if (issue.state === "closed" && issue.state_reason === "completed" && !closedBotPr) {
         if (original && original.status !== "reporter-confirmed") {
           add(
             n,
@@ -2289,7 +2294,7 @@ export class Gate {
       if (issue.state === "open" && ledger.closed) {
         add(n, "reopened", "the ledger says closed but the issue is open: update the ledger and handle the report");
       }
-      if (issue.state === "closed" && !ledger.closed) {
+      if (issue.state === "closed" && !ledger.closed && !closedBotPr) {
         add(n, "ledger-open-issue-closed", "the issue is closed but the ledger is not");
       }
       for (const f of ledger.flags ?? []) {

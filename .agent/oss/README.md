@@ -39,6 +39,7 @@ of this copy.
 | Releases and what counts as confirmed | [releases](topics/releases.md) |
 | The final "release is live + star" comment | [final-comment](topics/final-comment.md) |
 | External pull requests and Dependabot | [external-prs](topics/external-prs.md) |
+| Bots are participants: Dependabot, CodeRabbit, CI | [bots](topics/bots.md) |
 | Security alerts and advisories | [security](topics/security.md) |
 | Dependencies and the upstream watch | [dependencies](topics/dependencies.md) |
 | Zero clutter: pruning temporary versions | [pruning](topics/pruning.md) |

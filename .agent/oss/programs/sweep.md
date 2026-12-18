@@ -30,7 +30,8 @@ settle.
   report with their reasons.
 - **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): close a
   leftover `oss-autopilot/sync-*` one unreviewed; every other one is merged, being fixed, waiting on
-  its alpha's confirmation or a path decision, or has a running owner. Apply
+  its alpha's confirmation or a path decision, or has a running owner. Give any other one an owner
+  now or close it with a reason: never report it "unchanged" twice. Apply
   [CodeRabbit](../topics/coderabbit.md) to each ready head. Review and merge ready work now ([need for
   any feature](../topics/autonomy.md#is-a-feature-needed) verified, checks green, council record for
   an API change, `oss_check.ts --pr N` passing, its [reported-fix path](../topics/reported-fixes.md) met).
@@ -73,8 +74,6 @@ settle.
   nudge (`--why "confirmed and released: final comment due"`).
 - **Open issues and recent comments** with no answer or owner go through the issue workflow.
   Apply the recovery rule above first.
-- **Dependabot pull requests**, as [external-prs](../topics/external-prs.md) says (the issue
-  workflow skips bots).
 - **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in a
   small pull request. A question replies keep answering by hand is a FAQ gap: add it to
   `.agent/oss.json` (`faq.extra`) or report it upstream ([rule-changes](../topics/rule-changes.md)).

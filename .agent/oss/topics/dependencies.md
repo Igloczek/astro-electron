@@ -3,7 +3,7 @@
 ## Dependency updates
 
 - **Dependabot** opens the weekly version updates and the security updates the project's
-  `dependabot.yml` configures. The `PR #N` thread handles each ([external-prs](external-prs.md)).
+  `dependabot.yml` configures. The issue workflow and its `Build #N` thread handle each ([external-prs](external-prs.md)).
 - **The maintenance round** ([maintenance](../programs/maintenance.md)) applies the safe bumps
   Dependabot does not cover (for example pins in a manifest, a test harness that follows upstream).
   A major bump that breaks something is postponed and named in its report; one with breaking
