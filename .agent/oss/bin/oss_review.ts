@@ -1,6 +1,18 @@
 /** Shared PR gate. Only the installed issue workflow can send the fixed request. */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 
 type Actor = { login: string; type: string };
@@ -28,6 +40,133 @@ function run(cmd: string, args: string[]) {
   if (out.error || out.status !== 0)
     throw new Error(/rate limit/i.test(out.stderr ?? "") ? "GitHub rate limited" : `${cmd} ${args[0]} failed`);
   return JSON.parse(out.stdout);
+}
+
+// Requests per head: the first, then one more after each confirmed free OSS quota refusal's reset.
+export const MAX_REQUESTS = 6;
+const IN_FLIGHT = 15 * 60_000;
+const FORGOTTEN = 45 * 60_000;
+
+// The free OSS quota is shared by a repository's pull requests: requests go one at a time, after the
+// last printed reset, oldest waiting pull request first. Private state on this machine
+// (OSS_CODERABBIT_STATE overrides the path, for tests). Losing it only costs pacing, so an unreadable
+// file starts afresh; concurrent gates take turns through a lock file.
+type Pacing = {
+  resetAt?: string;
+  sent?: { pr: number; at: string };
+  waiting: Record<string, { first: string; seen: string }>;
+};
+export const pacingPath = (): string =>
+  process.env.OSS_CODERABBIT_STATE || join(homedir(), ".local", "state", "oss-autopilot", "coderabbit.json");
+const sleep = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function pacing<T>(repo: string, update: (r: Pacing) => T): T {
+  const path = pacingPath();
+  mkdirSync(dirname(path), { recursive: true });
+  // The holder only reads and writes this file (no network inside the lock), so a lock older than a
+  // minute belongs to a crashed gate. Each holder removes only its own lock.
+  const lock = path + ".lock";
+  const token = `${process.pid}.${Math.random().toString(36).slice(2)}`;
+  for (;;) {
+    try {
+      const fd = openSync(lock, "wx");
+      writeFileSync(fd, token);
+      closeSync(fd);
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      if (Date.now() - (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 60_000)
+        rmSync(lock, { force: true });
+      else sleep(25);
+    }
+  }
+  try {
+    let all: Record<string, Pacing> = {};
+    try {
+      const read: unknown = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
+      if (typeof read === "object" && read !== null && !Array.isArray(read)) all = read as Record<string, Pacing>;
+    } catch {
+      all = {};
+    }
+    const r = (all[repo.toLowerCase()] ??= { waiting: {} });
+    if (typeof r.waiting !== "object" || r.waiting === null) r.waiting = {};
+    const out = update(r);
+    const tmp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+    writeFileSync(tmp, JSON.stringify(all, null, 2) + "\n");
+    renameSync(tmp, path);
+    return out;
+  } finally {
+    let mine = false;
+    try {
+      mine = readFileSync(lock, "utf8") === token;
+    } catch {
+      mine = false;
+    }
+    if (mine) rmSync(lock, { force: true });
+  }
+}
+// The repository's state as it stands, without the lock (for decisions made outside it).
+function peek(repo: string): Pacing {
+  try {
+    const all = JSON.parse(readFileSync(pacingPath(), "utf8")) as Record<string, Pacing>;
+    const r = all?.[repo.toLowerCase()];
+    return { ...r, waiting: typeof r?.waiting === "object" && r.waiting !== null ? r.waiting : {} };
+  } catch {
+    return { waiting: {} };
+  }
+}
+// Note a printed reset for the whole repository.
+export function noteReset(repo: string, reset: number) {
+  pacing(repo, (r) => {
+    if (!r.resetAt || Date.parse(r.resetAt) < reset) r.resetAt = new Date(reset).toISOString();
+  });
+}
+// This pull request no longer waits (reviewed, blocked, closed) or its reservation sent nothing.
+export function leave(repo: string, pr: number, release = false) {
+  const r0 = peek(repo);
+  if (!r0.waiting[String(pr)] && !(release && r0.sent?.pr === pr)) return;
+  pacing(repo, (r) => {
+    delete r.waiting[String(pr)];
+    if (release && r.sent?.pr === pr) delete r.sent;
+  });
+}
+// May this pull request send its request now? Returns why not, or reserves the slot. `open` says
+// whether another waiter is still an open pull request (asked before the lock: it may use the network;
+// an error counts as open); a closed one leaves the queue.
+export function turn(repo: string, pr: number, now: number, open: (pr: number) => boolean = () => true) {
+  const closed = new Set<number>();
+  for (const k of Object.keys(peek(repo).waiting)) {
+    const other = Number(k);
+    if (other === pr) continue;
+    try {
+      if (!open(other)) closed.add(other);
+    } catch {
+      // Unknown: keep it waiting; it is forgotten if nobody rechecks it.
+    }
+  }
+  return pacing(repo, (r): string | null => {
+    const at = new Date(now).toISOString();
+    for (const [k, w] of Object.entries(r.waiting)) if (now - Date.parse(w.seen) > FORGOTTEN) delete r.waiting[k];
+    const me = (r.waiting[String(pr)] = { first: r.waiting[String(pr)]?.first ?? at, seen: at });
+    const ahead = () =>
+      Object.entries(r.waiting)
+        .filter(([k, w]) => k !== String(pr) && (w.first < me.first || (w.first === me.first && Number(k) < pr)))
+        .sort(([, x], [, y]) => (x.first < y.first ? -1 : 1))[0];
+    let older = ahead();
+    while (older && closed.has(Number(older[0]))) {
+      delete r.waiting[older[0]];
+      older = ahead();
+    }
+    if (r.resetAt && now < Date.parse(r.resetAt))
+      return "CodeRabbit free OSS quota for this repository, recheck after " + r.resetAt;
+    if (r.sent && r.sent.pr !== pr && now - Date.parse(r.sent.at) < IN_FLIGHT)
+      return `CodeRabbit busy with #${r.sent.pr} in this repository, recheck after ${new Date(Date.parse(r.sent.at) + IN_FLIGHT).toISOString()}`;
+    if (older)
+      return `CodeRabbit queue: #${older[0]} waits first in this repository, recheck after ${new Date(Math.min(Date.parse(older[1].seen) + FORGOTTEN, now + IN_FLIGHT)).toISOString()}`;
+    delete r.waiting[String(pr)];
+    // A recheck by the same pull request keeps its first reservation time.
+    if (r.sent?.pr !== pr || now - Date.parse(r.sent.at) >= IN_FLIGHT) r.sent = { pr, at };
+    return null;
+  });
 }
 
 const bot = (actor?: Actor) => actor?.type === "Bot" && actor.login === "coderabbitai[bot]";
@@ -113,8 +252,10 @@ export function review(
   const body = `<!-- triage-agent -->\n<!-- oss-review:${head} -->\n\n> 🤖 **AI agent reply.**\n\n@coderabbitai review`;
   const discussion = list(comments);
   const own = discussion.filter((x) => x.user?.login === maintainer && x.user.type === "User");
-  const retryBody = body.replace(head, head + ":retry");
-  const attempts = own.filter((x) => x.body === body || x.body === retryBody);
+  // The n-th request's body; the second keeps the original ":retry" marker.
+  const bodyFor = (n: number) => (n === 0 ? body : body.replace(head, head + (n === 1 ? ":retry" : ":retry-" + n)));
+  const bodies = Array.from({ length: MAX_REQUESTS }, (_, n) => bodyFor(n));
+  const attempts = own.filter((x) => bodies.includes(x.body ?? ""));
   const marked = attempts.at(-1);
   // A maintainer can recover a timed-out request manually. A recent unmarked request
   // also suppresses duplicate commands during rollout, but never proves completion.
@@ -230,17 +371,19 @@ export function review(
     !reviewed &&
     !completed
   ) {
-    // One extra attempt per head, even if the banner is edited or the retry is refused.
-    // The keyed workflow re-reads all evidence under the conversation lock.
+    // After a confirmed free OSS quota refusal of our latest request, one more after its reset, up to
+    // MAX_REQUESTS per head; anything else (an ambiguous refusal, a review in sight) stops the retries.
+    // The keyed workflow re-reads all evidence under the conversation lock. Inline comments count from
+    // our request on: GitHub moves an earlier review's comments onto the new head.
     const reset =
       request &&
       !manual &&
-      attempts.length === 1 &&
-      request.body === body &&
+      request === marked &&
+      attempts.length < MAX_REQUESTS &&
       refusal &&
       refusals.length === 1 &&
       !headReviews.length &&
-      !inline.length &&
+      !inline.some((x) => x.created_at >= request.created_at) &&
       !statuses.some((x) => /^review completed/i.test(x.description ?? "")) &&
       !currentChecks.length &&
       !notes.some((x) => x.body?.includes("comment: review in progress by coderabbit.ai -->")) &&
@@ -252,33 +395,67 @@ export function review(
       )
         ? freeReset(refusal, status, request.created_at, head)
         : undefined;
+    if (reset !== undefined) noteReset(repo, reset);
     if (reset !== undefined && now < reset)
       return pending("CodeRabbit free OSS quota, recheck after " + new Date(reset).toISOString());
     if (request && reset === undefined) {
-      if (refusal || (status && status.created_at >= request.created_at && unavailable.test(status.description ?? "")))
-        return blocked("CodeRabbit skipped or rate limited, inspect PR");
+      if (
+        refusal ||
+        (status && status.created_at >= request.created_at && unavailable.test(status.description ?? ""))
+      ) {
+        leave(repo, number);
+        return blocked(
+          attempts.length >= MAX_REQUESTS
+            ? `CodeRabbit refused all ${MAX_REQUESTS} requests for this head, inspect PR`
+            : "CodeRabbit skipped or rate limited, inspect PR",
+        );
+      }
       return wait(request.created_at);
     }
+    const n = request ? attempts.length : 0;
     if (writer) {
-      if ((get("user") as Actor).login !== maintainer || !current()) return blocked("writer or PR changed");
-      execute("gh", ["api", "-X", "POST", comments, "-f", "body=" + (request ? retryBody : body)]);
+      if ((get("user") as Actor).login !== maintainer || !current()) {
+        leave(repo, number, true);
+        return blocked("writer or PR changed");
+      }
+      execute("gh", ["api", "-X", "POST", comments, "-f", "body=" + bodyFor(n)]);
       return pending("requested CodeRabbit");
     }
-    const key = `${repo}#${number}/coderabbit-${head}${request ? "-retry" : ""}`;
-    const { run: job } = execute("iglo.code", [
-      "workflow",
-      "start",
-      "oss-issue",
-      "--key",
-      key,
-      "--input",
-      JSON.stringify({ repo, number, reason: "coderabbit:" + head }),
-      "--json",
-    ]) as { run: { startedAt: string; status: string } };
-    if (!["running", "waiting", "queued"].includes(job.status))
+    // The writer runs in the keyed workflow this starts: only one pull request of the repository at a time.
+    const wait_ = turn(
+      repo,
+      number,
+      now,
+      (other) => (get(`${root}/pulls/${other}`) as { state: string }).state === "open",
+    );
+    if (wait_) return pending(wait_);
+    const key = `${repo}#${number}/coderabbit-${head}${n === 0 ? "" : n === 1 ? "-retry" : "-retry-" + n}`;
+    let job: { startedAt: string; status: string };
+    try {
+      ({ run: job } = execute("iglo.code", [
+        "workflow",
+        "start",
+        "oss-issue",
+        "--key",
+        key,
+        "--input",
+        JSON.stringify({ repo, number, reason: "coderabbit:" + head }),
+        "--json",
+      ]) as { run: { startedAt: string; status: string } });
+    } catch (e) {
+      // The workflow may have started before the failure: then another pull request can send while this
+      // one is in flight, at worst one refusal more.
+      leave(repo, number, true);
+      throw e;
+    }
+    if (!["running", "waiting", "queued"].includes(job.status)) {
+      leave(repo, number, true);
       return blocked("inspect CodeRabbit request workflow and refresh PR");
+    }
     return pending("CodeRabbit request queued");
   }
+  // CodeRabbit answered this head: it no longer waits in the repository's queue.
+  leave(repo, number);
   if (
     refusal ||
     currentChecks.some((x) => unavailable.test(x.output.title ?? "")) ||

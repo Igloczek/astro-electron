@@ -20,8 +20,11 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    requests do not start conversations; other bot activity reaches the live run ([bots](bots.md)). Rerun the same gate during normal PR
    follow-up and sweeps, including after a green rate-limit status. For a confirmed free OSS
    refusal, wait until the printed UTC reset, then rerun the gate at the next follow-up.
-   The locked workflow can send one additional fixed request per head after reset if no
-   review is active or complete.
+   The locked workflow sends one more fixed request per head after each such refusal's reset,
+   up to six requests per head (six public comments at most; a new push starts again), if no
+   review is active or complete. A repository's pull
+   requests share the quota: the gate sends one request at a time, oldest waiting pull request
+   first, and answers the others "pending" with the reason.
    Never purchase credits or enable paid usage. Keep the PR open while waiting. Allow
    15 minutes per request, excluding workflow queue time. A skip because the pull request's author is a bot without a review seat is superseded as
    [external-prs](external-prs.md#dependabot) says. Report other skips, ambiguous refusals,
