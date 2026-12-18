@@ -74,7 +74,7 @@
     "setup": {
       "type": "string",
       "minLength": 1,
-      "description": "Optional dependency install command run by sync before verify; when omitted, sync detects lockfiles automatically"
+      "description": "Optional dependency install command for a fresh checkout before verify; unused by the sync, which no longer runs verify"
     },
     "guard": {
       "type": "string",

@@ -8,7 +8,7 @@
  *   --root      the project checkout (default: the git top level of the current directory)
  *   --upstream  also compare the vendored copy with the playbook on oss-autopilot's default branch
  *   --json      print the result as JSON
- *   --pr N      check pull request N closes no issue: no closing keyword in its title, body, commits or the
+ *   --pr N      request/check CodeRabbit (trusted checkout only) and check pull request N closes no issue: no closing keyword in its title, body, commits or the
  *               squash message (--message-file), and GitHub links no issue to close (standing rule 7)
  *
  * Exit status: 0 all good, 1 problems found, 2 a check could not run (fails closed).
@@ -20,6 +20,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, posix, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { review } from "./oss_review";
 import * as ossFaq from "./oss_faq";
 
 export const UPSTREAM_REPO = "Igloczek/oss-autopilot";
@@ -264,6 +265,15 @@ export function checkProject(root: string, upstream: boolean): ProjectCheckResul
       throw err;
     }
   }
+  const rabbitTemplate = join(vendor, "templates", "coderabbit.yaml");
+  const rabbit = join(root, ".coderabbit.yaml");
+  if (
+    !existsSync(rabbitTemplate) ||
+    !existsSync(rabbit) ||
+    !statSync(rabbit).isFile() ||
+    readFileSync(rabbit, "utf8") !== readFileSync(rabbitTemplate, "utf8")
+  )
+    problems.push(".coderabbit.yaml missing or stale, sync the playbook");
   const local = existsSync(vendor) && statSync(vendor).isDirectory() ? contentHash(dirEntries(vendor)) : null;
   const result: ProjectCheckResult = {
     root,
@@ -361,19 +371,23 @@ export function closingProblems(pr: PrInfo, message = ""): string[] {
   return problems;
 }
 
-export function checkPr(root: string, n: number, message: string): string[] {
-  const cfg = loadJson(join(root, CONFIG_PATH)) as { repo?: string };
+export function checkPr(root: string, n: number, message: string, deps = { ghJson, review }): string[] {
+  const cfg = loadJson(join(root, CONFIG_PATH)) as { repo?: string; maintainer: string };
   if (!cfg.repo) throw new CheckError(`${CONFIG_PATH}: missing repo`);
-  const pr = ghJson([
+  const pr = deps.ghJson([
     "pr",
     "view",
     String(n),
     "-R",
     cfg.repo,
     "--json",
-    "title,body,commits,closingIssuesReferences",
-  ]) as PrInfo;
-  return closingProblems(pr, message);
+    "title,body,commits,closingIssuesReferences,headRefOid",
+  ]) as PrInfo & { headRefOid: string };
+  const problems = closingProblems(pr, message);
+  const result = deps.review({ repo: cfg.repo, maintainer: cfg.maintainer, number: n, head: pr.headRefOid });
+  if (result.state !== "ready") problems.push(result.message);
+  else console.log(result.message);
+  return problems;
 }
 
 export function gitRoot(): string {

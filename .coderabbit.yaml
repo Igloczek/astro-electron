@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Managed by OSS autopilot. One explicit review request per ready head, including small repositories.
+reviews:
+  profile: chill
+  auto_review:
+    enabled: false
+  auto_approvals:
+    enabled: false
+  review_progress: false
+  commit_status: true
+  review_status: true
+  collapse_walkthrough: true
+  high_level_summary: false
+  poem: false
+  suggested_labels: false
+  suggested_reviewers: false
+  enable_prompt_for_ai_agents: false
+chat:
+  auto_reply: false

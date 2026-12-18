@@ -28,6 +28,7 @@ of this copy.
 | Who decides, the council, the three buckets | [autonomy](topics/autonomy.md) |
 | The `Chief of staff` and the threads it runs | [chief-of-staff](topics/chief-of-staff.md) |
 | Engineering: red-first tests, no red CI, `gh` hygiene | [engineering](topics/engineering.md) |
+| Required CodeRabbit review and private triage before merge | [CodeRabbit](topics/coderabbit.md) |
 | Project memory (`iglo.memory`) | [memory](topics/memory.md) |
 | Issue triage | [triage](topics/triage.md) |
 | Checking reports and evaluating alternatives | [investigation](topics/investigation.md) |

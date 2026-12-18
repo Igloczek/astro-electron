@@ -1,5 +1,7 @@
 # External pull requests and Dependabot
 
+Apply the [CodeRabbit gate](coderabbit.md) to every ready pull request, including Dependabot, before merging. Use the trusted default branch for the gate.
+
 An external contributor's pull request is a conversation of the issue workflow
 ([issue program](../programs/issue.md)): its steps review it, and a merge or alpha happens in its
 `Build #N` thread. Dependabot pull requests are the sweep's ([sweep](../programs/sweep.md)). The pull

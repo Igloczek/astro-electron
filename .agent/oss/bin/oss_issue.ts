@@ -44,6 +44,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { review } from "./oss_review";
 import * as ossCheck from "./oss_check";
 
 export const STATE_REF = "refs/oss-state/issues";
@@ -941,7 +942,7 @@ export class Gate {
     if (
       run.workflow !== WORKFLOW ||
       !LIVE_RUN.has(run.status ?? "") ||
-      about !== `https://github.com/${this.repo}/issues/${n}`.toLowerCase()
+      about !== `https://github.com/${this.repo}/${step === "coderabbit" ? "pull" : "issues"}/${n}`.toLowerCase()
     ) {
       return false;
     }
@@ -2357,7 +2358,18 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
     }
 
     let out: unknown;
-    if (cmd === "show") {
+    if (cmd === "coderabbit") {
+      const { pos, vals } = parseOpts(rest, new Set(["--as", "--sha"]), new Set());
+      const number = reqInt(pos[0], "PR number");
+      const who = reqVal(vals, "--as");
+      if (process.env[WRITER_ENV] !== who || !g.liveRun(who, number, "coderabbit"))
+        throw new Refused("only the live CodeRabbit step may request review");
+      out = review(
+        { repo: g.repo, maintainer: g.config.maintainer, number, head: reqVal(vals, "--sha") },
+        undefined,
+        true,
+      );
+    } else if (cmd === "show") {
       const { pos } = parseOpts(rest, new Set(), new Set());
       out = g.ledger(reqInt(pos[0], "issue number"));
     } else if (cmd === "thread") {

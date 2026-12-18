@@ -30,7 +30,7 @@ settle.
   report with their reasons (the audit below shows them too).
 - **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): each is
   merged, being fixed, waiting on its alpha's confirmation, waiting on a path decision, or has a
-  running owner. Review and merge ready work now ([need for any feature](../topics/autonomy.md#is-a-feature-needed)
+  running owner. Apply [CodeRabbit review](../topics/coderabbit.md) to each ready head. Review and merge ready work now ([need for any feature](../topics/autonomy.md#is-a-feature-needed)
   verified, checks finished green, council record for
   an API change, `oss_check.ts --pr N` passing, its reported-fix path met: [reported-fixes](../topics/reported-fixes.md)).
   Route tester requests for a fresh alpha through the issue workflow for reviewed handoff.

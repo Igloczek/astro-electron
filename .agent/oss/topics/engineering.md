@@ -8,7 +8,7 @@
   `{config.verify}` is the one full verification entrypoint.
 - Pull request titles, bodies, commit messages and squash-merge messages reference an issue as
   `Refs #N`, never with a closing keyword ([closing](closing.md)); `oss_check.ts --pr N` checks it
-  before every merge.
+  before every merge and enforces [CodeRabbit review](coderabbit.md). Run it from the trusted default branch as soon as the PR is ready and again immediately before merging.
 - Write scripts in **Bun + TypeScript** — no Python or bash/shell scripts unless Python is
   technically unavoidable (for example, a Python plugin or integration runtime).
 - A change to which client, session or helper sends a request to an outside service (headers,
