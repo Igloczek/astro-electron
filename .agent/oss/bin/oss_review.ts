@@ -167,7 +167,28 @@ export function leave(repo: string, pr: number, release = false) {
 // May this pull request send its request now? Returns why not, or reserves the slot. `open` says
 // whether another waiter is still an open pull request (asked before the lock: it may use the network;
 // an error counts as open); a closed one leaves the queue.
-export function turn(repo: string, pr: number, now: number, open: (pr: number) => boolean = () => true) {
+export function turn(
+  repo: string,
+  pr: number,
+  now: number,
+  open: (pr: number) => boolean = () => true,
+  refused: (pr: number, since: string) => number | undefined = () => undefined,
+) {
+  // The slot's last holder may have been refused with nobody rechecking it before its window ran out
+  // (extractor #106 and #22, 2026-12-18): read its printed reset before handing the slot on.
+  // Not needed while a known reset is ahead. A holder long gone costs a lookup per recheck until the slot
+  // is reserved again: its banner, edited within its request's window, can only print a reset that has
+  // passed or is still due.
+  const known = peek(repo);
+  const holder = known.sent;
+  if (holder && holder.pr !== pr && !(known.resetAt && now < Date.parse(known.resetAt))) {
+    try {
+      const reset = refused(holder.pr, holder.at);
+      if (reset !== undefined) noteReset(repo, reset);
+    } catch {
+      // Unknown: the holder's own window still applies.
+    }
+  }
   const closed = new Set<number>();
   for (const k of Object.keys(peek(repo).waiting)) {
     const other = Number(k);
@@ -213,11 +234,12 @@ const unavailable = /rate[ -]?limit|review (?:was |is )?(?:skipped|paused|cancel
 // may put its review-stack link block between the summary and rate-limit markers, and may set no
 // "Review rate limited" status at all (extractor #170, 2026-12-18): the banner alone, edited after
 // our request, then dates the refusal. A status that exists must agree.
-function freeReset(note: Entry, status: Entry | undefined, since: string, sha: string) {
+function freeReset(note: Entry, status: Entry | undefined, since: string, sha: string, anyHead = false) {
   const at = note.updated_at ?? note.created_at;
   // Without a per-head status only the banner's own commit range ties it to this head: the summary
   // comment is one per pull request and may keep an earlier head's banner through other edits.
-  if (!status && !note.body?.includes(" and " + sha + ".")) return;
+  // anyHead: another pull request's refusal, only ever used to wait longer.
+  if (!status && !anyHead && !note.body?.includes(" and " + sha + ".")) return;
   if (at < since || (status && (status.created_at < since || status.description !== "Review rate limited"))) return;
   const all = note.body?.split(/\r?\n/).map((line) => line.trimEnd());
   if (!all) return;
@@ -476,6 +498,14 @@ export function review(
       number,
       now,
       (other) => (get(`${root}/pulls/${other}`) as { state: string }).state === "open",
+      (other, since) =>
+        list(`${root}/issues/${other}/comments`)
+          // A refusal answers the request within seconds; a later edit that keeps an old banner is not one.
+          .filter((x) => bot(x.user) && Date.parse(x.updated_at ?? x.created_at) - Date.parse(since) <= IN_FLIGHT)
+          .map((x) => freeReset(x, undefined, since, "", true))
+          .filter((x) => x !== undefined)
+          .sort((a, b) => a - b)
+          .at(-1),
     );
     if (wait_) return pending(wait_);
     const key = `${repo}#${number}/coderabbit-${head}${n === 0 ? "" : n === 1 ? "-retry" : "-retry-" + n}`;
