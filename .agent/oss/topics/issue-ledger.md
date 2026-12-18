@@ -66,8 +66,8 @@ or `gh issue close` directly. Every agent comment carries the marker `<!-- triag
   thread changed since the run read it, when it claims a result ("fixed", "resolved", "confirmed",
   "is live", ...) without an item that is `test-passing` (and the comment names the test) or
   `reporter-confirmed`, when it carries the final wording or a star, when it promises a date or a
-  cadence, and when it @-mentions more than two users or anyone who never wrote in the thread
-  (every mention notifies; credit by name).
+  cadence, and when its @-mentions break [comms](comms.md) (at most two; outside the
+  thread once, ever, linking their own report).
 - `fixed-in N --release TAG`: the "Fixed in X.Y.Z, verified by `<test>`, please confirm" comment of
   the fast path and the `npm` channel. Refused unless the original problem is `test-passing` (or
   confirmed) and the tag is a published stable release. Generated from the ledger.
