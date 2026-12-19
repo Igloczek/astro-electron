@@ -34,11 +34,11 @@ not a branch, so writing it runs no CI). It records:
 - **the positions** taken on the issue, each with its evidence; a new position that replaces an
   earlier one is refused without `--new-evidence`;
 - **the owner**: the workflow run that writes to the issue now, every comment the gate posted, and
-  **flags** (a refused gate, a reply the critic rejected) for the sweep.
+  **flags** (a refused gate, a reply the critic rejected) for the sweep ([records](ledger-records.md)).
 
 **Every agent touching the issue reads its ledger first** (`oss_issue.ts show N`) and updates it
 as things happen: the fix in an alpha or release, the test that reproduces the reporter's case, the
-reporter's confirmation (the script checks the quote is in that comment and by that user).
+reporter's confirmation (the script checks the quote and its author).
 
 ## Single writer
 

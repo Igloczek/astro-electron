@@ -34,6 +34,7 @@ of this copy.
 | Checking reports and evaluating alternatives | [investigation](topics/investigation.md) |
 | Reporter comms: short replies, FAQ links, claims, reminders | [comms](topics/comms.md) |
 | Definition of done: the issue ledger and the posting gate | [issue-ledger](topics/issue-ledger.md) |
+| Ledger records that post nothing | [ledger-records](topics/ledger-records.md) |
 | Fixing a user's report: hotfix, alpha or repro request | [reported-fixes](topics/reported-fixes.md) |
 | Alphas from unmerged branches | [alphas](topics/alphas.md) |
 | Releases and what counts as confirmed | [releases](topics/releases.md) |

@@ -17,6 +17,9 @@
  *   oss_issue.ts affected N --as WHO LOGIN --comment URL
  *   oss_issue.ts position N --as WHO --text TEXT --evidence TEXT [--new-evidence TEXT]
  *   oss_issue.ts flag N --as WHO --kind KIND --detail TEXT
+ *   oss_issue.ts resolve N --as WHO --kind KIND --evidence TEXT
+ *   oss_issue.ts acceptance N --as WHO --text TEXT --reason TEXT
+ *   oss_issue.ts record-close N --as WHO --evidence TEXT
  *   oss_issue.ts thread N | snapshot N [--as WHO] | audit [--since YYYY-MM-DD]
  *   oss_issue.ts nudge N --why TEXT     news for the issue's workflow run (it decides what to post)
  *   oss_issue.ts lint N --body-file F [--kind issue|pr]
@@ -62,6 +65,9 @@ export const STATUSES = ["open", "fix-in-build", "test-passing", "reporter-confi
 export const SETTABLE_STATUSES = new Set(["open", "fix-in-build", "test-passing", "reporter-confirmed"]);
 export const DONE_STATUSES = new Set(["reporter-confirmed", "moved", "dropped"]);
 export const LIVE_RUN = new Set(["running", "waiting"]);
+// Flags an agent may mark dealt with (`resolve`); others stay for the maintainer.
+export const RESOLVABLE =
+  /^(?:research-incomplete|critic-rejected|acceptance-unverified|restart-loop|close-without-reason|[a-z-]+-refused)$/;
 export const WRITER_ENV = "OSS_WRITER"; // set by the workflow's code steps only; agents get a `.../agent` identity
 export const WORKFLOW = "oss-issue";
 export const CUTOFF = "2026-12-13";
@@ -251,7 +257,15 @@ export interface Ledger {
   originalAcceptance?: string;
   items: LedgerItem[];
   positions: Array<{ at: string; by: string; text: string; evidence: string; newEvidence?: string; replaces?: string }>;
-  flags: Array<{ at: string; by: string; kind: string; detail: string; deliveryRun?: string }>;
+  flags: Array<{
+    at: string;
+    by: string;
+    kind: string;
+    detail: string;
+    deliveryRun?: string;
+    // Set by `resolve`: the audit and the sweep's recovery stop listing it.
+    resolved?: { at: string; by: string; evidence: string };
+  }>;
   comments: Array<Record<string, unknown>>;
   closed: Record<string, unknown> | null;
   closedBefore?: Array<Record<string, unknown>>;
@@ -1117,7 +1131,8 @@ export class Gate {
 
   static closedByGate(ledger: Ledger, issue: GitHubIssue): boolean {
     const closed = ledger.closed ?? {};
-    if (closed.byReporter) return false;
+    // A recorded close (`record-close`) was made by someone else: never the gate's own.
+    if (closed.byReporter || closed.recorded) return false;
     if (typeof closed.githubClosedAt === "string" && closed.githubClosedAt) {
       return closed.githubClosedAt === issue.closed_at;
     }
@@ -1400,6 +1415,60 @@ export class Gate {
       ledger.flags = ledger.flags ?? [];
       if (kind === "credential-warning" && ledger.flags.some((f) => f.kind === kind)) return;
       ledger.flags.push({ at: now(), by: who, kind, detail });
+    });
+  }
+
+  // A flag whose cause is dealt with, with the evidence (extractor #172, 2026-12-19: a refused post fixed
+  // by a correction, an incomplete research superseded by a later run kept coming back in the audit).
+  resolve(n: number, who: string, kind: string, evidence: string): Ledger {
+    if (kind === "credential-warning") {
+      throw new Refused("a credential warning ends when its warning is delivered, never by hand");
+    }
+    // A post outside the gate (post-mismatch) or a failed after-post step is the maintainer's to clear.
+    if (!RESOLVABLE.test(kind)) throw new Refused(`a ${kind} flag is the maintainer's to clear`);
+    const asOf = now();
+    if (evidence.trim().length < 10) {
+      throw new Refused("resolve needs --evidence: what dealt with the flag (a comment, a run, a commit)");
+    }
+    return this.write(n, who, `resolve flag ${kind}`, (ledger) => {
+      const open = (ledger.flags ?? []).filter((f) => f.kind === kind && !f.resolved && f.at <= asOf);
+      if (!open.length) throw new Refused(`#${n} has no open ${kind} flag`);
+      for (const f of open) f.resolved = { at: now(), by: who, evidence: evidence.trim() };
+    });
+  }
+
+  // #N's acceptance check restated without the problems split off before `split` restated it
+  // (extractor #75, 2026-12-19). Any other change to an agreed check is the reporter's to agree first.
+  restateAcceptance(n: number, who: string, text: string, reason: string): Ledger {
+    if (!text.trim() || reason.trim().length < 10) {
+      throw new Refused("acceptance needs --text (the check without the moved problems) and --reason");
+    }
+    const old = this.ledger(n).acceptance;
+    const action = `acceptance restated after a split: ${JSON.stringify(old)} -> ${JSON.stringify(text.trim())} (${reason.trim()})`;
+    return this.write(n, who, action, (ledger) => {
+      if (ledger.acceptance !== old) throw new Refused(`#${n}'s check changed meanwhile: read it again`);
+      const moved = ledger.items.filter((i) => i.status === "moved");
+      if (!moved.length) {
+        throw new Refused(
+          `#${n} has no moved item: only a split narrows the acceptance check; agree any other change with the reporter`,
+        );
+      }
+      if (ledger.closed) throw new Refused(`#${n} is closed`);
+      if (ledger.originalAcceptance !== undefined) {
+        throw new Refused(`#${n}'s check was already restated: agree any further change with the reporter`);
+      }
+      if (ledger.items[0]?.status === "reporter-confirmed") {
+        throw new Refused(`#${n}'s original problem is confirmed against the recorded check`);
+      }
+      if (norm(text) === norm(ledger.acceptance)) throw new Refused("that is the recorded check");
+      for (const i of moved) {
+        const other = i.movedTo ? this.store.read(i.movedTo) : null;
+        if (other && norm(other.acceptance) === norm(text)) {
+          throw new Refused(`that is #${i.movedTo}'s check: restate #${n}'s without the moved problem`);
+        }
+      }
+      ledger.originalAcceptance = ledger.originalAcceptance ?? ledger.acceptance;
+      ledger.acceptance = text.trim();
     });
   }
 
@@ -2199,6 +2268,46 @@ export class Gate {
     return posted;
   }
 
+  // A close that already happened on GitHub and needs nothing posted: a pull request closed unmerged,
+  // or an issue closed as not planned or a duplicate (extractor #173, 2026-12-19). A close as completed
+  // needs the reporter's confirmation and `final`; an open issue is closed with `close`.
+  recordClose(n: number, who: string, evidence: string): Ledger {
+    if (evidence.trim().length < 10) {
+      throw new Refused("record-close needs --evidence: who closed it and why (a link)");
+    }
+    // A run closes through `close`: this records what someone else already closed.
+    if (who.startsWith("workflow:") || process.env[WRITER_ENV]) {
+      throw new Refused("a workflow run closes with `close`, never `record-close`");
+    }
+    const issue = this.gh.issue(n);
+    if (issue.state !== "closed") throw new Refused(`#${n} is open: \`close\` or \`final\` closes it`);
+    const pr = "pull_request" in issue && issue.pull_request !== undefined;
+    // Unmerged only when GitHub says so: a missing merged_at counts as merged.
+    const merged = pr && (issue.pull_request as { merged_at?: string | null } | null)?.merged_at !== null;
+    const closer = issue.closed_by?.login ?? "";
+    if (!closer || this.agentLogins.has(closer.toLowerCase())) {
+      throw new Refused(`#${n} was closed by ${closer || "an unknown account"}: only a close by a person is recorded`);
+    }
+    if (pr ? merged : issue.state_reason !== "not_planned" && issue.state_reason !== "duplicate") {
+      throw new Refused(
+        pr
+          ? `#${n} was merged: its issues close through \`final\``
+          : `#${n} was closed as ${issue.state_reason ?? "completed"}: that needs the reporter's confirmation and \`final\``,
+      );
+    }
+    return this.write(n, who, "close recorded", (ledger) => {
+      if (ledger.closed) throw new Refused(`#${n}'s ledger is already closed`);
+      ledger.closed = {
+        at: now(),
+        reason: pr ? "closed-unmerged" : issue.state_reason,
+        recorded: true,
+        closedBy: closer,
+        evidence: evidence.trim(),
+        githubClosedAt: issue.closed_at ?? null,
+      };
+    });
+  }
+
   // -- the sweep's audit
 
   audit(since: string): Array<{ issue: number | null; url: string; finding: string; detail: string }> {
@@ -2317,8 +2426,16 @@ export class Gate {
       if (issue.state === "closed" && !ledger.closed && !closedBotPr) {
         add(n, "ledger-open-issue-closed", "the issue is closed but the ledger is not");
       }
+      if (issue.state === "closed" && ledger.closed?.recorded && ledger.closed.githubClosedAt !== issue.closed_at) {
+        add(n, "closed-again", "closed again after the recorded close: check it went through the gate");
+      }
       for (const f of ledger.flags ?? []) {
-        if (f.kind !== "credential-warning" && f.kind !== "research-incomplete" && f.at.slice(0, 10) >= since) {
+        if (
+          !f.resolved &&
+          f.kind !== "credential-warning" &&
+          f.kind !== "research-incomplete" &&
+          f.at.slice(0, 10) >= since
+        ) {
           add(n, `flag:${f.kind}`, f.detail);
         }
       }
@@ -2327,7 +2444,9 @@ export class Gate {
     // Nudges and interrupted redactions can leave work without any recent GitHub activity.
     for (const ledger of Object.values(ledgers)) {
       const recovery = (ledger.flags ?? []).filter(
-        (f) => f.kind === "credential-warning" || (f.kind === "research-incomplete" && f.at.slice(0, 10) >= since),
+        (f) =>
+          !f.resolved &&
+          (f.kind === "credential-warning" || (f.kind === "research-incomplete" && f.at.slice(0, 10) >= since)),
       );
       if (!recovery.length) continue;
       const issue = states[ledger.issue] ?? this.gh.issue(ledger.issue);
@@ -2729,6 +2848,25 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
         reqVal(vals, "--kind"),
         reqVal(vals, "--detail"),
       );
+    } else if (cmd === "resolve") {
+      const { pos, vals } = parseOpts(rest, new Set(["--as", "--kind", "--evidence"]), new Set());
+      out = g.resolve(
+        reqInt(pos[0], "issue number"),
+        reqVal(vals, "--as"),
+        reqVal(vals, "--kind"),
+        reqVal(vals, "--evidence"),
+      );
+    } else if (cmd === "acceptance") {
+      const { pos, vals } = parseOpts(rest, new Set(["--as", "--text", "--reason"]), new Set());
+      out = g.restateAcceptance(
+        reqInt(pos[0], "issue number"),
+        reqVal(vals, "--as"),
+        reqVal(vals, "--text"),
+        reqVal(vals, "--reason"),
+      );
+    } else if (cmd === "record-close") {
+      const { pos, vals } = parseOpts(rest, new Set(["--as", "--evidence"]), new Set());
+      out = g.recordClose(reqInt(pos[0], "issue number"), reqVal(vals, "--as"), reqVal(vals, "--evidence"));
     } else if (cmd === "lint") {
       const { pos, vals } = parseOpts(rest, new Set(["--body-file", "--kind"]), new Set());
       const kind = vals["--kind"] ?? "issue";

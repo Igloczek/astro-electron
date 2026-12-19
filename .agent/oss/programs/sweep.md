@@ -64,7 +64,7 @@ settle.
   alpha its reporter said they are still testing; `paused-run` is resumed
   (`iglo.code workflow resume <run>`) or cancelled and nudged;
   `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused` gets its cause fixed (a missing merge commit is
-  recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers are brought in line with the thread; missing ones are
+  recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers match the thread ([records](../topics/ledger-records.md)); missing ones are
   created.
   For `flag:credential-warning`, nudge immediately if still outstanding and check delivery.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)

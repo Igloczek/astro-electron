@@ -1,6 +1,6 @@
 {
-  "version": "v1.18.6",
-  "commit": "870d9a3f86167d8383e521ccfe319a18ded499ad",
-  "hash": "sha256:d35cc507f39892e07b300315e01ba7bb528cd370361d295cda4a3d3461b25fd6",
-  "source": "https://github.com/Igloczek/oss-autopilot/tree/870d9a3f86167d8383e521ccfe319a18ded499ad/playbook"
+  "version": "v1.19.0",
+  "commit": "ff11583a1f30e925421d6e461d87edb1717cd0a7",
+  "hash": "sha256:8b83c411bb6692552afe02ae0a0c5056bb5688399abd3722f827074fad67c1d1",
+  "source": "https://github.com/Igloczek/oss-autopilot/tree/ff11583a1f30e925421d6e461d87edb1717cd0a7/playbook"
 }
