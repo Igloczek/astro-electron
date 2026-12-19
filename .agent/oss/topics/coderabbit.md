@@ -24,7 +24,8 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    up to six requests per head (six public comments at most; a new push starts again), if no
    review is active or complete. A repository's pull
    requests share the quota: the gate sends one request at a time, oldest waiting pull request
-   first, and answers the others "pending" with the reason.
+   first, and answers the others "pending" with the reason. Each review uses the repository's
+   free review for an hour from its request. Every "pending" answer names when to rerun the gate.
    Never purchase credits or enable paid usage. Keep the PR open while waiting. Allow
    15 minutes per request, excluding workflow queue time. A skip because the pull request's author is a bot without a review seat is superseded as
    [external-prs](external-prs.md#dependabot) says. Report other skips, ambiguous refusals,

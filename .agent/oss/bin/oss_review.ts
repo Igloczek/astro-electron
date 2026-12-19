@@ -54,6 +54,16 @@ function run(cmd: string, args: string[]) {
 // Requests per head: the first, then one more after each confirmed free OSS quota refusal's reset.
 export const MAX_REQUESTS = 6;
 const IN_FLIGHT = 15 * 60_000;
+// One review per rolling hour per repository: CodeRabbit gives free OSS repositories 1 to 10 by star
+// count, and ours get one ("the included review currently available", extractor #179, 2026-12-19).
+// A review uses it from its request; a refusal answers a request within seconds.
+const WINDOW = 60 * 60_000;
+const ANSWER = 2 * 60_000;
+const iso = (ms: number) => new Date(ms).toISOString();
+const isRequest = (body: string) =>
+  /^<!-- triage-agent -->\n<!-- oss-review:[0-9a-f]{40}(?::retry(?:-\d+)?)? -->\n\n> 🤖 \*\*AI agent reply\.\*\*\n\n@coderabbitai review$/u.test(
+    body,
+  );
 
 // The n-th request's body for a head; the second keeps the original ":retry" marker. The ledger
 // audit (oss_issue.ts Gate.reviewRequest) recognises exactly these bodies.
@@ -70,6 +80,7 @@ const FORGOTTEN = 45 * 60_000;
 type Pacing = {
   resetAt?: string;
   sent?: { pr: number; at: string };
+  used?: { pr: number; at: string };
   waiting: Record<string, { first: string; seen: string }>;
 };
 export const pacingPath = (): string =>
@@ -156,10 +167,21 @@ function peek(repo: string): Pacing {
     return { waiting: {} };
   }
 }
-// Note a printed reset for the whole repository.
-export function noteReset(repo: string, reset: number) {
+// Note a printed reset for the whole repository. The refused request (`since`: its reservation or
+// posting; a minute's slack for clocks) did not use the hour, even if it was taken for a review.
+export function noteReset(repo: string, reset: number, refused?: { pr: number; since: string }) {
   pacing(repo, (r) => {
     if (!r.resetAt || Date.parse(r.resetAt) < reset) r.resetAt = new Date(reset).toISOString();
+    if (refused && r.used?.pr === refused.pr && Date.parse(r.used.at) >= Date.parse(refused.since) - 60_000)
+      delete r.used;
+  });
+}
+// A request CodeRabbit did not refuse: its review uses the repository's hour.
+export function noteUsed(repo: string, pr: number, at: string) {
+  const r0 = peek(repo);
+  if (r0.used && Date.parse(r0.used.at) >= Date.parse(at)) return;
+  pacing(repo, (r) => {
+    if (!r.used || Date.parse(r.used.at) < Date.parse(at)) r.used = { pr, at };
   });
 }
 // This pull request no longer waits (reviewed, blocked, closed) or its reservation sent nothing.
@@ -179,19 +201,32 @@ export function turn(
   pr: number,
   now: number,
   open: (pr: number) => boolean = () => true,
-  refused: (pr: number, since: string) => number | undefined = () => undefined,
+  // What became of the holder's reservation: its printed reset if it was refused, and when our request
+  // was posted after it. Without a lookup only the holder's window applies.
+  holderState?: (pr: number, since: string) => { reset?: number; posted?: string },
 ) {
   // The slot's last holder may have been refused with nobody rechecking it before its window ran out
   // (extractor #106 and #22, 2026-12-18): read its printed reset before handing the slot on.
   // Not needed while a known reset is ahead. A holder long gone costs a lookup per recheck until the slot
   // is reserved again: its banner, edited within its request's window, can only print a reset that has
   // passed or is still due.
+  // A holder whose request was posted and not refused once a refusal would have shown had its review:
+  // that uses the hour from its posting (extractor #22 then #179, 2026-12-19: #22's review finished,
+  // #179's request went out at once and was refused). The holder may be this pull request at an
+  // earlier head. A refusal seen later undoes it (noteReset).
   const known = peek(repo);
   const holder = known.sent;
-  if (holder && holder.pr !== pr && !(known.resetAt && now < Date.parse(known.resetAt))) {
+  if (
+    holder &&
+    holderState &&
+    (holder.pr !== pr || now - Date.parse(holder.at) >= ANSWER) &&
+    !(known.resetAt && now < Date.parse(known.resetAt))
+  ) {
     try {
-      const reset = refused(holder.pr, holder.at);
-      if (reset !== undefined) noteReset(repo, reset);
+      const { reset, posted } = holderState(holder.pr, holder.at);
+      if (reset !== undefined) noteReset(repo, reset, { pr: holder.pr, since: holder.at });
+      else if (posted && now - Date.parse(posted) >= ANSWER && now - Date.parse(posted) < WINDOW)
+        noteUsed(repo, holder.pr, posted);
     } catch {
       // Unknown: the holder's own window still applies.
     }
@@ -221,6 +256,8 @@ export function turn(
     }
     if (r.resetAt && now < Date.parse(r.resetAt))
       return "CodeRabbit free OSS quota for this repository, recheck after " + r.resetAt;
+    if (r.used && now < Date.parse(r.used.at) + WINDOW)
+      return `CodeRabbit free OSS quota: #${r.used.pr}'s review uses this repository's hourly review, recheck after ${iso(Date.parse(r.used.at) + WINDOW)}`;
     if (r.sent && r.sent.pr !== pr && now - Date.parse(r.sent.at) < IN_FLIGHT)
       return `CodeRabbit busy with #${r.sent.pr} in this repository, recheck after ${new Date(Date.parse(r.sent.at) + IN_FLIGHT).toISOString()}`;
     if (older)
@@ -424,7 +461,7 @@ export function review(
         );
   const wait = (at: string) =>
     now - Date.parse(at) < 15 * 60_000
-      ? pending("awaiting CodeRabbit")
+      ? pending("awaiting CodeRabbit, recheck after " + iso(Math.min(now + 5 * 60_000, Date.parse(at) + 15 * 60_000)))
       : blocked("CodeRabbit timeout after 15 minutes");
   // A walkthrough may arrive before the check. It can delay a request, never authorize a merge.
   const processing = notes.find((x) => {
@@ -435,7 +472,10 @@ export function review(
   });
   if (processing) return wait(processing.updated_at ?? processing.created_at);
   const active = checks.find((x) => x.status !== "completed");
-  if (active) return active.started_at || since ? wait((active.started_at ?? since)!) : pending("CodeRabbit queued");
+  if (active)
+    return active.started_at || since
+      ? wait((active.started_at ?? since)!)
+      : pending("CodeRabbit queued, recheck after " + iso(now + 5 * 60_000));
   // A disabled automatic review can leave a skipped check behind after an explicit request.
   // Keep it in the triage evidence, but only judge the outcome of the new attempt.
   const currentChecks = checks.filter((x) => {
@@ -483,7 +523,7 @@ export function review(
       )
         ? freeReset(refusal, status, request.created_at, head)
         : undefined;
-    if (reset !== undefined) noteReset(repo, reset);
+    if (reset !== undefined) noteReset(repo, reset, { pr: number, since: request!.created_at });
     if (reset !== undefined && now < reset)
       return pending("CodeRabbit free OSS quota, recheck after " + new Date(reset).toISOString());
     if (request && reset === undefined) {
@@ -507,7 +547,7 @@ export function review(
         return blocked("writer or PR changed");
       }
       execute("gh", ["api", "-X", "POST", comments, "-f", "body=" + bodyFor(n)]);
-      return pending("requested CodeRabbit");
+      return pending("requested CodeRabbit, recheck after " + iso(now + ANSWER));
     }
     // The writer runs in the keyed workflow this starts: only one pull request of the repository at a time.
     const wait_ = turn(
@@ -515,14 +555,28 @@ export function review(
       number,
       now,
       (other) => (get(`${root}/pulls/${other}`) as { state: string }).state === "open",
-      (other, since) =>
-        list(`${root}/issues/${other}/comments`)
-          // A refusal answers the request within seconds; a later edit that keeps an old banner is not one.
-          .filter((x) => bot(x.user) && Date.parse(x.updated_at ?? x.created_at) - Date.parse(since) <= IN_FLIGHT)
-          .map((x) => freeReset(x, undefined, since, "", true))
-          .filter((x) => x !== undefined)
-          .sort((a, b) => a - b)
-          .at(-1),
+      (other, since) => {
+        const thread = list(`${root}/issues/${other}/comments`);
+        return {
+          reset: thread
+            // A refusal answers the request within seconds; a later edit that keeps an old banner is not one.
+            .filter((x) => bot(x.user) && Date.parse(x.updated_at ?? x.created_at) - Date.parse(since) <= IN_FLIGHT)
+            .map((x) => freeReset(x, undefined, since, "", true))
+            .filter((x) => x !== undefined)
+            .sort((a, b) => a - b)
+            .at(-1),
+          // Our request (fixed for any head, or a manual one), posted after the reservation (a minute's
+          // slack for clocks). Only the free OSS banner reads as a refusal: any other answer (a skip, a
+          // pause) counts as a review, at worst an hour's wait.
+          posted: thread.find(
+            (x) =>
+              x.user?.login === maintainer &&
+              x.user.type === "User" &&
+              (isRequest(x.body ?? "") || x.body?.trim() === "@coderabbitai review") &&
+              Date.parse(x.created_at) >= Date.parse(since) - 60_000,
+          )?.created_at,
+        };
+      },
     );
     if (wait_) return pending(wait_);
     const key = `${repo}#${number}/coderabbit-${head}${n === 0 ? "" : n === 1 ? "-retry" : "-retry-" + n}`;
@@ -548,7 +602,8 @@ export function review(
       leave(repo, number, true);
       return blocked("inspect CodeRabbit request workflow and refresh PR");
     }
-    return pending("CodeRabbit request queued");
+    // The workflow sends at once; a refusal or the review's start shows within seconds.
+    return pending("CodeRabbit request queued, recheck after " + iso(now + ANSWER));
   }
   // CodeRabbit answered this head: it no longer waits in the repository's queue.
   leave(repo, number);
@@ -561,7 +616,9 @@ export function review(
       unavailable.test(status.description ?? ""))
   )
     return blocked("CodeRabbit skipped or rate limited");
-  // Not refused: its request no longer holds the repository's slot (a refusal keeps it until IN_FLIGHT).
+  // Not refused: its request no longer holds the repository's slot (a refusal keeps it until IN_FLIGHT),
+  // but its review uses the repository's hour.
+  if (since) noteUsed(repo, number, since);
   leave(repo, number, true);
   if (!current()) return blocked("PR changed during review");
   let config: { type: string; content?: string };
