@@ -373,13 +373,20 @@ export function review(
           /^Result: Success - Review completed\.?\r?$/im.test(x.output?.summary ?? ""))) &&
       (!since || (x.started_at ?? "") >= since),
   );
-  const reviewed = finished.length > 0;
+  // Or the app's latest commit status for this head says so, set after our request (extractor #68,
+  // 2026-12-19: no check run and no review object; the summary comment kept a "Reviews paused" marker).
+  // A status has no start time: a review of this head that started before our request and finished
+  // after it also counts. Our request, a manual one included, sets `since`.
+  const statusReviewed =
+    !!since &&
+    !!status &&
+    status.created_at >= since &&
+    status.state === "success" &&
+    /^review completed\.?$/i.test(status.description ?? "");
+  const reviewed = finished.length > 0 || statusReviewed;
   // The latest such review supersedes a rate-limit or skip status set before it started.
   const reviewedAt =
-    finished
-      .map((x) => x.started_at ?? "")
-      .sort()
-      .at(-1) ?? "";
+    [...finished.map((x) => x.started_at ?? ""), ...(statusReviewed ? [status.created_at] : [])].sort().at(-1) ?? "";
   // A later review can supersede an earlier rate-limit or skip notice.
   const latestReview = reviews
     .map((x) => x.submitted_at!)
@@ -396,7 +403,20 @@ export function review(
       )
     );
   });
-  const refusal = reviewed ? undefined : refusals[0];
+  // A finished check run supersedes any refusal notice: the app edits its summary comment after the
+  // review. A completed status supersedes a "Reviews paused" banner (about automatic reviews, kept
+  // through later edits) and a rate-limit or skip notice edited before it.
+  const pausedOnly = (body = "") =>
+    /<!-- This is an auto-generated comment: review paused by coderabbit\.ai -->/i.test(body) &&
+    !/<!-- This is an auto-generated comment: (?:rate[ -]?limit(?:ed| exceeded)?|review (?:skipped|cancelled|aborted|failed)|skipping review) by coderabbit\.ai -->/i.test(
+      body,
+    );
+  const refusal =
+    finished.length > 0
+      ? undefined
+      : refusals.find(
+          (x) => !(statusReviewed && (pausedOnly(x.body) || (x.updated_at ?? x.created_at) < status!.created_at)),
+        );
   const wait = (at: string) =>
     now - Date.parse(at) < 15 * 60_000
       ? pending("awaiting CodeRabbit")
@@ -426,21 +446,13 @@ export function review(
     return blocked("CodeRabbit check did not succeed");
   if (status?.state === "pending") return wait(since && since < status.created_at ? since : status.created_at);
   if (status && status.state !== "success") return blocked("CodeRabbit status failed");
-  const completed =
-    marked &&
-    since &&
-    status &&
-    status.created_at >= since &&
-    status.state === "success" &&
-    /^review completed\.?$/i.test(status.description ?? "");
   if (
     !reviews.some(
       (r) =>
         (!since || r.submitted_at! >= since) &&
         (r.state !== "COMMENTED" || r.body?.trim() || inline.some((x) => x.pull_request_review_id === r.id)),
     ) &&
-    !reviewed &&
-    !completed
+    !reviewed
   ) {
     // After a confirmed free OSS quota refusal of our latest request, one more after its reset, up to
     // MAX_REQUESTS per head; anything else (an ambiguous refusal, a review in sight) stops the retries.
