@@ -585,20 +585,41 @@ export function review(
     ...notes.map((x) => "discussion-" + x.id),
     ...(status ? ["status-" + status.id] : []),
   ];
+  // Each listed ID maps to one string: a disposition, then evidence covering every finding in that item.
+  const kind = (value: unknown) =>
+    value === null
+      ? "null"
+      : Array.isArray(value)
+        ? "an array"
+        : typeof value === "object"
+          ? "an object"
+          : "a " + typeof value;
+  let rejected = "";
   if (triage) {
-    const records = JSON.parse(readFileSync(triage, "utf8")) as Record<string, Record<string, unknown>>;
-    const decisions = records[digest];
-    if (
-      decisions &&
-      items.every(
-        (id) =>
-          typeof decisions[id] === "string" && /^(?:clear|dismissed|resolved): \S.+/.test(decisions[id] as string),
-      )
-    )
-      return { state: "ready", message: `triaged CodeRabbit feedback at ${head}` };
+    const records = JSON.parse(readFileSync(triage, "utf8")) as Record<string, unknown>;
+    const decisions = records?.[digest];
+    if (typeof decisions !== "object" || decisions === null || Array.isArray(decisions))
+      rejected = `no object under ${digest}`;
+    else {
+      const problems = items.flatMap((id) => {
+        const value = (decisions as Record<string, unknown>)[id];
+        if (value === undefined) return [`${id} missing`];
+        if (typeof value !== "string") return [`${id} is ${kind(value)}, not a string`];
+        return /^(?:clear|dismissed|resolved): \S.+/.test(value)
+          ? []
+          : [`${id} does not start with "clear: ", "dismissed: " or "resolved: " followed by evidence`];
+      });
+      if (!problems.length) return { state: "ready", message: `triaged CodeRabbit feedback at ${head}` };
+      rejected = problems.join("; ");
+    }
   }
   return {
     state: "triage",
-    message: `${head}: inspect CodeRabbit feedback and record dispositions in OSS_REVIEW_TRIAGE for ${digest} (${items.join(", ")}). See topics/coderabbit.md`,
+    message:
+      `${head}: inspect CodeRabbit feedback and record dispositions in OSS_REVIEW_TRIAGE for ${digest} (${items.join(", ")}). ` +
+      (rejected
+        ? `OSS_REVIEW_TRIAGE rejected: ${rejected}. Expected {"<digest>": {"<id>": "clear|dismissed|resolved: <evidence>"}}, one string per ID. `
+        : "") +
+      "See topics/coderabbit.md",
   };
 }
