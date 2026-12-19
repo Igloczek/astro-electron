@@ -987,6 +987,14 @@ export class Gate {
     return body.includes("<!-- oss:run=");
   }
 
+  // The CodeRabbit gate's fixed request (oss_review.ts), exactly: it is posted by the review
+  // workflow, not the issue workflow, and carries no run tag.
+  static reviewRequest(body: string): boolean {
+    return /^<!-- triage-agent -->\n<!-- oss-review:[a-f0-9]{40}(?::retry(?:-\d+)?)? -->\n\n> 🤖 \*\*AI agent reply\.\*\*\n\n@coderabbitai review$/.test(
+      body,
+    );
+  }
+
   static pendingKey(who: string, cmd: string): string {
     const id = who.includes(":") ? who.slice(who.indexOf(":") + 1) : who;
     return `${id}:${cmd}`;
@@ -2372,7 +2380,9 @@ export class Gate {
             add(n, "unanswered", `${last.html_url} by ${login} has had no reply since ${last.created_at}`);
           }
         }
-        const marked = comments.filter((c) => (c.body ?? "").includes(MARKER)).slice(-1);
+        const marked = comments
+          .filter((c) => (c.body ?? "").includes(MARKER) && !Gate.reviewRequest(c.body ?? ""))
+          .slice(-1);
         const promises = marked.filter(
           (c) => !(c.body ?? "").includes(FIXED_IN_TAG) && !(c.body ?? "").includes(FINAL_TAG),
         );
@@ -2392,7 +2402,7 @@ export class Gate {
       if (isPr && ledger === null) {
         for (const c of this.gh.comments(n)) {
           const body = c.body ?? "";
-          if (body.includes(MARKER) && c.created_at >= since && !Gate.taggedBody(body)) {
+          if (body.includes(MARKER) && c.created_at >= since && !Gate.taggedBody(body) && !Gate.reviewRequest(body)) {
             add(n, "post-outside-workflow", `${c.html_url} was posted outside the issue workflow`);
           }
         }
@@ -2412,7 +2422,8 @@ export class Gate {
       const recorded = new Set(ledger.comments.map((c) => String(c.url ?? "")));
       for (const c of this.gh.comments(n)) {
         const body = c.body ?? "";
-        if (!body.includes(MARKER) || recorded.has(c.html_url) || c.created_at < since) continue;
+        if (!body.includes(MARKER) || recorded.has(c.html_url) || c.created_at < since || Gate.reviewRequest(body))
+          continue;
         if (FINAL_WORDS.test(body)) {
           add(n, "final-without-gate", `${c.html_url} has the final wording but did not go through the gate`);
         } else {

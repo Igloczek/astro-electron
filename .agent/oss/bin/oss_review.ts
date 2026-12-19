@@ -54,6 +54,13 @@ function run(cmd: string, args: string[]) {
 // Requests per head: the first, then one more after each confirmed free OSS quota refusal's reset.
 export const MAX_REQUESTS = 6;
 const IN_FLIGHT = 15 * 60_000;
+
+// The n-th request's body for a head; the second keeps the original ":retry" marker. The ledger
+// audit (oss_issue.ts Gate.reviewRequest) recognises exactly these bodies.
+export function requestBody(head: string, n: number): string {
+  const marker = n === 0 ? head : head + (n === 1 ? ":retry" : ":retry-" + n);
+  return `<!-- triage-agent -->\n<!-- oss-review:${marker} -->\n\n> 🤖 **AI agent reply.**\n\n@coderabbitai review`;
+}
 const FORGOTTEN = 45 * 60_000;
 
 // The free OSS quota is shared by a repository's pull requests: requests go one at a time, after the
@@ -306,11 +313,9 @@ export function review(
     );
   };
   if (!current()) return blocked("expected an open, ready public PR at the requested head");
-  const body = `<!-- triage-agent -->\n<!-- oss-review:${head} -->\n\n> 🤖 **AI agent reply.**\n\n@coderabbitai review`;
   const discussion = list(comments);
   const own = discussion.filter((x) => x.user?.login === maintainer && x.user.type === "User");
-  // The n-th request's body; the second keeps the original ":retry" marker.
-  const bodyFor = (n: number) => (n === 0 ? body : body.replace(head, head + (n === 1 ? ":retry" : ":retry-" + n)));
+  const bodyFor = (n: number) => requestBody(head, n);
   const bodies = Array.from({ length: MAX_REQUESTS }, (_, n) => bodyFor(n));
   const attempts = own.filter((x) => bodies.includes(x.body ?? ""));
   const marked = attempts.at(-1);
