@@ -56,8 +56,10 @@ export const MAX_REQUESTS = 6;
 const IN_FLIGHT = 15 * 60_000;
 // One review per rolling hour per repository: CodeRabbit gives free OSS repositories 1 to 10 by star
 // count, and ours get one ("the included review currently available", extractor #179, 2026-12-19).
-// A review uses it from its request; a refusal answers a request within seconds.
-const WINDOW = 60 * 60_000;
+// A review uses it from its request; a refusal answers a request within seconds. CodeRabbit counts
+// from its own start and rounds printed delays down (extractor #106, 2026-12-19: 47 s after a reset
+// printed in minutes, "6 seconds" more): wait a minute longer.
+const WINDOW = 61 * 60_000;
 const ANSWER = 2 * 60_000;
 const iso = (ms: number) => new Date(ms).toISOString();
 const isRequest = (body: string) =>
@@ -310,11 +312,13 @@ function freeReset(note: Entry, status: Entry | undefined, since: string, sha: s
     ">",
   ];
   if (!lines || !banner.every((line, i) => line === lines[i])) return;
-  const delay = /^> \*\*Next included review available in ([1-9]\d{0,3}) minutes?\.\*\*$/.exec(
+  // In minutes or seconds, rounded down: one unit more (at least 10 s).
+  const delay = /^> \*\*Next included review available in ([1-9]\d{0,3}) (minute|second)s?\.\*\*$/.exec(
     lines[banner.length] ?? "",
   );
   if (!delay) return;
-  const reset = Math.max(Date.parse(at), Date.parse(status?.created_at ?? at)) + Number(delay[1]) * 60_000;
+  const wait = delay[2] === "minute" ? (Number(delay[1]) + 1) * 60_000 : (Number(delay[1]) + 10) * 1000;
+  const reset = Math.max(Date.parse(at), Date.parse(status?.created_at ?? at)) + wait;
   return Number.isFinite(reset) ? reset : undefined;
 }
 
