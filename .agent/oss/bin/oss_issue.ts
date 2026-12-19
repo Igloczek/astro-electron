@@ -2422,8 +2422,9 @@ export class Gate {
       const recorded = new Set(ledger.comments.map((c) => String(c.url ?? "")));
       for (const c of this.gh.comments(n)) {
         const body = c.body ?? "";
-        if (!body.includes(MARKER) || recorded.has(c.html_url) || c.created_at < since || Gate.reviewRequest(body))
-          continue;
+        if (!body.includes(MARKER) || recorded.has(c.html_url) || c.created_at < since) continue;
+        // The review gate posts only on pull requests: the same text on an issue is a stray post.
+        if (isPr && Gate.reviewRequest(body)) continue;
         if (FINAL_WORDS.test(body)) {
           add(n, "final-without-gate", `${c.html_url} has the final wording but did not go through the gate`);
         } else {
@@ -2507,7 +2508,8 @@ export class Gate {
     try {
       const latest = this.gh
         .comments(n)
-        .filter((c) => (c.body ?? "").includes(MARKER))
+        // Our latest reply, not the review gate's request after it.
+        .filter((c) => (c.body ?? "").includes(MARKER) && !Gate.reviewRequest(c.body ?? ""))
         .at(-1);
       if (!latest) return out;
       const tags = new Set([...(latest.body ?? "").matchAll(ownTags)].map((m) => decodeURIComponent(m[1]!)));
