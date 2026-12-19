@@ -67,7 +67,10 @@ export const DONE_STATUSES = new Set(["reporter-confirmed", "moved", "dropped"])
 export const LIVE_RUN = new Set(["running", "waiting"]);
 // Flags an agent may mark dealt with (`resolve`); others stay for the maintainer.
 export const RESOLVABLE =
-  /^(?:research-incomplete|critic-rejected|acceptance-unverified|restart-loop|close-without-reason|[a-z-]+-refused)$/;
+  /^(?:research-incomplete|critic-rejected|acceptance-unverified|acceptance-not-restated|restart-loop|close-without-reason|[a-z-]+-refused)$/;
+// An acceptance check that still holds a problem split off: `final` waits for `acceptance` (extractor #75,
+// 2026-12-14: a run flagged it and closed the issue against the stale check two minutes later).
+export const STALE_ACCEPTANCE = "acceptance-not-restated";
 export const WRITER_ENV = "OSS_WRITER"; // set by the workflow's code steps only; agents get a `.../agent` identity
 export const WORKFLOW = "oss-issue";
 export const CUTOFF = "2026-12-13";
@@ -1431,6 +1434,14 @@ export class Gate {
       throw new Refused("resolve needs --evidence: what dealt with the flag (a comment, a run, a commit)");
     }
     return this.write(n, who, `resolve flag ${kind}`, (ledger) => {
+      // Open: only `acceptance` clears it, unless no restatement can apply (the check was restated
+      // already, or nothing was split off), so a wrong flag never blocks `final` for good.
+      const restatable = ledger.originalAcceptance === undefined && ledger.items.some((i) => i.status === "moved");
+      if (kind === STALE_ACCEPTANCE && !ledger.closed && restatable) {
+        throw new Refused(
+          `restate #${n}'s check with \`acceptance\` (the same text if it holds no moved problem): that resolves it`,
+        );
+      }
       const open = (ledger.flags ?? []).filter((f) => f.kind === kind && !f.resolved && f.at <= asOf);
       if (!open.length) throw new Refused(`#${n} has no open ${kind} flag`);
       for (const f of open) f.resolved = { at: now(), by: who, evidence: evidence.trim() };
@@ -1444,7 +1455,11 @@ export class Gate {
       throw new Refused("acceptance needs --text (the check without the moved problems) and --reason");
     }
     const old = this.ledger(n).acceptance;
-    const action = `acceptance restated after a split: ${JSON.stringify(old)} -> ${JSON.stringify(text.trim())} (${reason.trim()})`;
+    const same = norm(text) === norm(old);
+    const asOf = now();
+    const action = same
+      ? `acceptance checked after a split, unchanged: ${JSON.stringify(old)} (${reason.trim()})`
+      : `acceptance restated after a split: ${JSON.stringify(old)} -> ${JSON.stringify(text.trim())} (${reason.trim()})`;
     return this.write(n, who, action, (ledger) => {
       if (ledger.acceptance !== old) throw new Refused(`#${n}'s check changed meanwhile: read it again`);
       const moved = ledger.items.filter((i) => i.status === "moved");
@@ -1457,10 +1472,14 @@ export class Gate {
       if (ledger.originalAcceptance !== undefined) {
         throw new Refused(`#${n}'s check was already restated: agree any further change with the reporter`);
       }
-      if (ledger.items[0]?.status === "reporter-confirmed") {
+      const stale = (ledger.flags ?? []).filter((f) => f.kind === STALE_ACCEPTANCE && !f.resolved && f.at <= asOf);
+      // A confirmed original is restated only for an open flag naming a moved problem the check still
+      // holds; the confirmation critic, which sees both checks, is the guard against narrowing it to fit.
+      if (ledger.items[0]?.status === "reporter-confirmed" && !stale.length) {
         throw new Refused(`#${n}'s original problem is confirmed against the recorded check`);
       }
-      if (norm(text) === norm(ledger.acceptance)) throw new Refused("that is the recorded check");
+      // The same text: the check holds no moved problem, which answers an open flag.
+      if (same && !stale.length) throw new Refused("that is the recorded check");
       for (const i of moved) {
         const other = i.movedTo ? this.store.read(i.movedTo) : null;
         if (other && norm(other.acceptance) === norm(text)) {
@@ -1468,7 +1487,10 @@ export class Gate {
         }
       }
       ledger.originalAcceptance = ledger.originalAcceptance ?? ledger.acceptance;
-      ledger.acceptance = text.trim();
+      if (!same) ledger.acceptance = text.trim();
+      for (const f of stale) {
+        f.resolved = { at: now(), by: who, evidence: `${same ? "checked, unchanged" : "restated"}: ${reason.trim()}` };
+      }
     });
   }
 
@@ -2035,6 +2057,11 @@ export class Gate {
     if (!match || !norm(match.body ?? "").includes(norm(evidence.quote ?? ""))) {
       throw new Refused("the recorded confirmation is no longer in the thread");
     }
+    if ((ledger.flags ?? []).some((f) => f.kind === STALE_ACCEPTANCE && !f.resolved)) {
+      throw new Refused(
+        `#${n}'s acceptance check still holds a problem split off (${STALE_ACCEPTANCE}): restate it with \`acceptance\` first`,
+      );
+    }
     const openItems = ledger.items
       .slice(1)
       .filter((i) => !DONE_STATUSES.has(i.status))
@@ -2137,6 +2164,7 @@ export class Gate {
     if (!dryRun) {
       this.requireWriter(this.ledger(n), who, "final");
       const earlier = this.tagged(n, who, "final");
+      // The final comment is posted: finish the close (its checks, the stale-acceptance one included, ran first).
       if (earlier) {
         const ledger = this.ledger(n);
         const original = ledger.items[0];
