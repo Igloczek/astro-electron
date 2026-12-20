@@ -20,6 +20,7 @@
  *   oss_issue.ts resolve N --as WHO --kind KIND --evidence TEXT
  *   oss_issue.ts acceptance N --as WHO --text TEXT --reason TEXT
  *   oss_issue.ts record-close N --as WHO --evidence TEXT
+ *   oss_issue.ts resolution N --as WHO --to fix|answer --evidence TEXT
  *   oss_issue.ts thread N | snapshot N [--as WHO] | audit [--since YYYY-MM-DD]
  *   oss_issue.ts nudge N --why TEXT     news for the issue's workflow run (it decides what to post)
  *   oss_issue.ts lint N --body-file F [--kind issue|pr]
@@ -67,7 +68,7 @@ export const DONE_STATUSES = new Set(["reporter-confirmed", "moved", "dropped"])
 export const LIVE_RUN = new Set(["running", "waiting"]);
 // Flags an agent may mark dealt with (`resolve`); others stay for the maintainer.
 export const RESOLVABLE =
-  /^(?:research-incomplete|critic-rejected|acceptance-unverified|acceptance-not-restated|restart-loop|close-without-reason|[a-z-]+-refused)$/;
+  /^(?:research-incomplete|critic-rejected|acceptance-unverified|acceptance-not-restated|restart-loop|close-without-reason|resolution-mismatch|[a-z-]+-refused)$/;
 // An acceptance check that still holds a problem split off: `final` waits for `acceptance` (extractor #75,
 // 2026-12-14: a run flagged it and closed the issue against the stale check two minutes later).
 export const STALE_ACCEPTANCE = "acceptance-not-restated";
@@ -1502,6 +1503,59 @@ export class Gate {
     });
   }
 
+  // A ledger opened with the wrong resolution, corrected before its final (extractor #180, 2026-12-20:
+  // a configuration answer recorded as a fix could close only with a release). A fix becomes an answer
+  // only by Chief of staff or the maintainer, and only while nothing claims a change: no live item with
+  // a fix commit, build or passing test (now or in its log), no fixed-in comment, no open or merged
+  // `Refs #N` pull request. A reporter's confirmation alone may name the version they ran.
+  setResolution(n: number, who: string, to: string, evidence: string): Ledger {
+    if (to !== "fix" && to !== "answer") throw new Refused("--to must be fix or answer");
+    if (evidence.trim().length < 10) {
+      throw new Refused(`resolution needs --evidence: why #${n} is a${to === "answer" ? "n answer" : " fix"}`);
+    }
+    if (to === "answer") {
+      if (who.startsWith("workflow:") || process.env[WRITER_ENV]) {
+        throw new Refused("a workflow run never turns a fix into an answer: Chief of staff decides");
+      }
+      let pulls: PullRef[];
+      try {
+        pulls = this.gh.pullsReferencing?.(n) ?? [];
+      } catch (err) {
+        if (err instanceof Broken) throw new Refused(`#${n}'s pull requests could not be read: ${err.message}`);
+        throw err;
+      }
+      const changes = pulls
+        .filter((p) => p.state === "open" || (p.state === "merged" && !/^revert\b/i.test(p.title ?? "")))
+        .map((p) => `#${p.number}`);
+      if (changes.length) throw new Refused(`${changes.join(", ")} (Refs #${n}) claims a change to the code`);
+    }
+    const asOf = now();
+    return this.write(n, who, `resolution -> ${to} (${evidence.trim()})`, (ledger) => {
+      if (ledger.closed) throw new Refused(`#${n} is closed`);
+      const from = ledger.resolution;
+      if (from === to) throw new Refused(`#${n} is recorded as ${to} already`);
+      if (to === "answer") {
+        const built = (s?: string) => s === "fix-in-build" || s === "test-passing";
+        const claimed = ledger.items
+          .filter((i) => !["moved", "dropped"].includes(i.status))
+          .filter((i) => i.commit || built(i.status) || i.evidence?.test || (i.log ?? []).some((e) => built(e.status)))
+          .map((i) => i.id);
+        if (claimed.length) {
+          throw new Refused(`#${n} claims a change (a fix commit, build or test): ${claimed.join(", ")}`);
+        }
+        if (ledger.comments.some((c) => c.kind === "fixed-in")) {
+          throw new Refused(`#${n} was told a release carries its fix`);
+        }
+      }
+      ledger.resolution = to;
+      for (const f of ledger.flags ?? []) {
+        if (f.kind === "resolution-mismatch" && !f.resolved && f.at <= asOf) {
+          f.resolved = { at: now(), by: who, evidence: `resolution ${from} -> ${to}: ${evidence.trim()}` };
+        }
+      }
+    });
+  }
+
   // -- reads for the workflow
 
   snapshot(n: number, who?: string | null): Record<string, unknown> {
@@ -2904,6 +2958,14 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
         reqVal(vals, "--as"),
         reqVal(vals, "--text"),
         reqVal(vals, "--reason"),
+      );
+    } else if (cmd === "resolution") {
+      const { pos, vals } = parseOpts(rest, new Set(["--as", "--to", "--evidence"]), new Set());
+      out = g.setResolution(
+        reqInt(pos[0], "issue number"),
+        reqVal(vals, "--as"),
+        reqVal(vals, "--to"),
+        reqVal(vals, "--evidence"),
       );
     } else if (cmd === "record-close") {
       const { pos, vals } = parseOpts(rest, new Set(["--as", "--evidence"]), new Set());

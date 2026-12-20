@@ -1,16 +1,16 @@
 # Ledger records that post nothing
 
-The issue ledger ([issue-ledger](issue-ledger.md)) also takes three records that write nothing to
+The issue ledger ([issue-ledger](issue-ledger.md)) also takes four records that write nothing to
 GitHub. Their evidence goes into the public ledger: links and facts, nothing private.
 
 - **A dealt-with flag.** `oss_issue.ts resolve N --as WHO --kind K --evidence ...` marks the open
   flags of that kind raised so far resolved (a correction posted, a later run's research), so the
   audit and the sweep's recovery stop listing them. A later flag of that kind stays open. Refused
   gates, critic rejections, research and acceptance gaps, restart loops and closes without a reason
-  can be resolved (`acceptance-not-restated` only where no restatement can apply: a closed ledger,
-  whose check stays as its final comment quoted it, a check restated already, or nothing moved); a
-  credential warning ends only by its delivery, and a post outside the gate or a failed after-post
-  step is the maintainer's to clear.
+  can be resolved, and so can `resolution-mismatch` (`acceptance-not-restated` only where no
+  restatement can apply: a closed ledger, whose check stays as its final comment quoted it, a check
+  restated already, or nothing moved); a credential warning ends only by its delivery, and a post
+  outside the gate or a failed after-post step is the maintainer's to clear.
 - **A check narrowed by a split.** `acceptance N --as WHO --text ... --reason ...` restates the
   acceptance check once, without the problems moved to their own issues, for a split that did not
   restate it. It needs a moved item and an open ledger, and keeps the first check as the original.
@@ -19,6 +19,12 @@ GitHub. Their evidence goes into the public ledger: links and facts, nothing pri
   confirmation critic sees both checks). The same text answers a wrong flag (the check holds no
   moved problem) and also ends any further restatement. Any other change to an agreed check is the
   reporter's to agree first.
+- **A resolution recorded wrongly.** `resolution N --as WHO --to fix|answer --evidence ...` corrects
+  it before the final, and resolves open `resolution-mismatch` flags. A fix becomes an answer only
+  by Chief of staff or the maintainer (never a workflow run), and only while nothing claims a change:
+  no fix commit, build or passing test on a live item (now or before), no fixed-in comment, no open
+  or merged `Refs #N` pull request. An answer closes with `final --no-release`; a fix needs its
+  release.
 - **A close made outside the gate that needs no comment.** `record-close N --as WHO --evidence ...`
   records a pull request closed unmerged, or an issue closed as not planned or a duplicate, by a
   person (not an agent account), from outside a workflow run. A close as completed still needs the
