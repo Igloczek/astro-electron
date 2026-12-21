@@ -671,9 +671,15 @@ export function review(
         const value = (decisions as Record<string, unknown>)[id];
         if (value === undefined) return [`${id} missing`];
         if (typeof value !== "string") return [`${id} is ${kind(value)}, not a string`];
-        return /^(?:clear|dismissed|resolved): \S.+/.test(value)
-          ? []
-          : [`${id} does not start with "clear: ", "dismissed: " or "resolved: " followed by evidence`];
+        if (!/^(?:clear|dismissed|resolved|deferred): \S.+/.test(value))
+          return [
+            `${id} does not start with "clear: ", "dismissed: ", "resolved: " or "deferred: " followed by evidence`,
+          ];
+        if (!value.startsWith("deferred: ")) return [];
+        // A valid minor finding left for later names where it is followed up: not this pull request,
+        // which its merge closes.
+        const refs = [...value.matchAll(/(?:^|[^\w&/.-])#([1-9]\d*)\b/g)].map((m) => Number(m[1]));
+        return refs.some((n) => n !== number) ? [] : [`${id} is deferred without a follow-up #N other than #${number}`];
       });
       if (!problems.length) return { state: "ready", message: `triaged CodeRabbit feedback at ${head}` };
       rejected = problems.join("; ");
@@ -684,7 +690,7 @@ export function review(
     message:
       `${head}: inspect CodeRabbit feedback and record dispositions in OSS_REVIEW_TRIAGE for ${digest} (${items.join(", ")}). ` +
       (rejected
-        ? `OSS_REVIEW_TRIAGE rejected: ${rejected}. Expected {"<digest>": {"<id>": "clear|dismissed|resolved: <evidence>"}}, one string per ID. `
+        ? `OSS_REVIEW_TRIAGE rejected: ${rejected}. Expected {"<digest>": {"<id>": "clear|dismissed|resolved|deferred: <evidence>"}}, one string per ID. `
         : "") +
       "See topics/coderabbit.md",
   };

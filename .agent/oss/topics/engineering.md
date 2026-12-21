@@ -2,12 +2,40 @@
 
 ## Changes
 
-- Code changes go through a pull request with a regression test. Whether a markdown-only edit may
-  go straight to the default branch is the project's call (its `AGENTS.md`).
-  A project that allows it leaves Markdown paths out of its test workflow's `push:` trigger with
-  `paths-ignore` (not under `pull_request:` if that check is required, and never for a workflow
-  that runs validators reading docs, such as HACS reading the README). Agents never add
-  `[skip ci]`, which skips those validators too.
+- Code changes go through a pull request with a regression test. Code is source, tests, build,
+  package and manifest configuration (`hacs.json`, `manifest.json`, `package.json`, lockfiles), CI
+  workflows and `.agent/oss.json` (it names the commands agents run and the gate trusts); a
+  release commit is code (it sets the version).
+- **A change that touches no code goes straight to the default branch** (the maintainer,
+  2026-12-21: a pull request or CI run for it wastes resources for nothing): documentation, memory
+  (`.agent/knowledge/`, `.agent/decisions/`, `.agent/memory-vectors/`), `AGENTS.md`, `README.md`,
+  `CHANGELOG.md` outside a release, `CONTRIBUTING.md`, `TRIAGE.md` and the triage doc
+  (`{config.docs.triage}`), `FORK.md`, `RELEASING.md`, `ROADMAP.md`, `docs/**`, images outside
+  the shipped package, `.github/ISSUE_TEMPLATE/**`. No pull request, no CodeRabbit, no council.
+  `.agent/oss/`, `.coderabbit.yaml` and the rendered `docs/FAQ.md` change only through the
+  playbook sync and `oss_faq.ts`.
+  - It passes the full `{config.verify}` and `bun .agent/oss/bin/oss_check.ts` (the `AGENTS.md`
+    cap) on that head first, as every push does ([no red CI](#no-red-ci)), including what a workflow
+    would check on those files (a link check on Markdown or memory notes): read `.github/workflows`
+    and run that check locally when `{config.verify}` lacks it. HACS's Docker validation of the
+    README is the accepted exception: it checks little more than that the README exists, and the
+    next code push runs it. On a red default branch, a failure origin's head already has, in code
+    the change does not touch, does not block it: name the failure in the hand-off.
+  - No review reads the change, so check the diff yourself against the public-notes rules
+    ([memory](memory.md)): no secrets, private data, hostnames or local paths.
+  - Its subject ends with `[skip ci]` (`docs(memory): ... [skip ci]`). Push it alone, directly on
+    origin's current head: the push's head commit decides for every commit in it. Never cut a
+    release or push a tag on it (a tag push of it starts no workflow). Never `[skip ci]` on a
+    commit that touches code, nor in a pull request title or squash message. The playbook sync's
+    commits carry it too: `.agent/oss/` is outside the project's checks and `oss_check` passes
+    before the push.
+  - Every workflow triggered by `push` or `pull_request` lists these paths (and all of
+    `.agent/**`: CI does not test it; `.agent/oss.json` is code, covered by the local verify and the
+    gate) under `paths-ignore`, so a non-code commit runs nothing even without `[skip ci]`. On
+    `pull_request` only when the check is not a required status check (a pull request that touches
+    only those paths, such as an outside contributor's docs fix, would wait on it forever). Path
+    filters never apply to tag pushes. A workflow missing it gets it in one pull request (a CI
+    change is code); the maintenance round checks.
 - Requirements and commands are in the project's `AGENTS.md` and `CONTRIBUTING.md`.
   `{config.verify}` is the one full verification entrypoint.
 - Pull request titles, bodies, commit messages and squash-merge messages reference an issue as

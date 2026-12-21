@@ -72,15 +72,17 @@ settle.
   nudge `--why "final due"`, never a reporter reminder.
 - **Open issues and recent comments** with no answer or owner go through the issue workflow.
   Apply the recovery rule above first.
-- **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in a
-  small pull request. A question replies keep answering by hand is a FAQ gap: add it to
-  `.agent/oss.json` (`faq.extra`) or report it upstream ([rule-changes](../topics/rule-changes.md)).
+- **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in one
+  direct commit with `[skip ci]` ([engineering](../topics/engineering.md#changes)). A question
+  replies keep answering by hand is a FAQ gap: add it to `.agent/oss.json` (`faq.extra`, through a
+  pull request) or report it upstream ([rule-changes](../topics/rule-changes.md)).
 - **Pruning** ([pruning](../topics/pruning.md)): `{config.prune}` dry run, read it, then delete.
   On npm, also the pre-release check in [npm](../channels/npm.md). Report exactly which tags were
   deleted.
 - **Memory coverage.** Pull requests merged and issues closed in the last 24 hours: a decision, scope
-  call (a declined request too) or quirk with no note gets one, through one small docs pull request
-  from a worktree thread ([memory](../topics/memory.md)).
+  call (a declined request too) or quirk with no note gets one, through one direct notes commit
+  with `[skip ci]` from a worktree thread ([memory](../topics/memory.md),
+  [engineering](../topics/engineering.md#changes)).
 - **Security** ([security](../topics/security.md)) and **the upstream watch**
   ([dependencies](../topics/dependencies.md)).
 - **Maintenance rounds**, only when `{config.maintenance}` is `daily`:

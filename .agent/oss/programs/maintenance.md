@@ -28,7 +28,10 @@ Each round that changes code runs in its own worktree thread, briefed as
    ([dependencies](../topics/dependencies.md)).
 6. Anything the project's `AGENTS.md` adds to the round.
 
-Each change goes through a pull request with `{config.verify}` green on its head.
+Each code change goes through a pull request with `{config.verify}` green on its head; a change
+that touches no code (stale memory, docs) goes straight to the default branch with `[skip ci]`
+([engineering](../topics/engineering.md#changes)). The refactor round also checks that every
+`push` and `pull_request` workflow ignores the non-code paths.
 
 ## 2. Report and settle
 

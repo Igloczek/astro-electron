@@ -19,9 +19,10 @@ ignored. Rules live in this playbook and the project's `AGENTS.md`; memory holds
   pending question is a knowledge note marked pending; once decided, record the decision and update
   the note.
 - **Re-index after editing.** Run `iglo.memory prepare` and commit `.agent/memory-vectors/` with the
-  notes. When notes were removed, also run `iglo.memory gc`.
-- **The daily sweep fills gaps**: a merged decision, scope call or quirk with no note gets one, in a
-  small docs pull request ([sweep](../programs/sweep.md)).
+  notes. When notes were removed, also run `iglo.memory gc`. A notes-only change goes straight to the
+  default branch with `[skip ci]`, no pull request ([engineering](engineering.md#changes)).
+- **The daily sweep fills gaps**: a merged decision, scope call or quirk with no note gets one, in one
+  direct notes commit ([sweep](../programs/sweep.md)).
 - **The maintenance round prunes**: notes the code, a release or a later decision made wrong are
   corrected or deleted ([maintenance](../programs/maintenance.md)).
 - **The notes are public and leave the machine**: the repository is public and `iglo.memory prepare`
