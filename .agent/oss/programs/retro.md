@@ -56,6 +56,7 @@ did its metric move? `yes`, `no` or `unclear`, with why. Change no file.
 
 ## report
 
-One message of at most 10 lines to the maintainer's thread named in `AGENTS.md` (`thread_send`):
+One message of at most 10 lines to the maintainer's inbox in the `assistant` project
+([escalation](../topics/escalation.md#where-it-goes), `thread_send`):
 what broke (with links), what changed (pull requests), the metric deltas, what was reverted, and
 any question the guardrails held back. No preamble. Then submit the result to the workflow.

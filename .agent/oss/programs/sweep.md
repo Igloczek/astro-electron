@@ -5,15 +5,16 @@ settle.
 
 ## 0. Set up
 
-1. `git fetch --no-tags origin`. Read from the default branch on origin (`git show
-   origin/<branch>:<path>`, or a fresh worktree), never from a possibly stale working tree:
+1. `git fetch --no-tags origin`. Read the default branch on origin (`git show
+   origin/<branch>:<path>`, or a fresh worktree), never a stale working tree:
    `.agent/oss.json`, the project's `AGENTS.md`, `{config.docs.triage}`, and the playbook topics this
    program links to.
-2. `bun .agent/oss/bin/oss_check.ts --upstream` (from that same revision). Any problem it reports
-   (local edit, behind upstream, config or `AGENTS.md` errors) goes into the report as drift
-   ([rule-changes](../topics/rule-changes.md)). Never fix `.agent/oss/` by hand.
-3. Read the unsettled threads in this project (`thread_list`, `settled: false`) and their latest
-   messages, so you don't duplicate running work.
+2. `bun .agent/oss/bin/oss_check.ts --upstream` (same revision). Anything it reports (local edit,
+   behind upstream, config or `AGENTS.md` errors) is drift in the report
+   ([rule-changes](../topics/rule-changes.md)), as is an unreadable
+   [maintainer inbox](../topics/escalation.md#where-it-goes). Never fix `.agent/oss/` by hand.
+3. Read this project's unsettled threads (`thread_list`, `settled: false`) and their latest
+   messages, so nothing runs twice.
 
 ## 1. Check
 
@@ -21,8 +22,7 @@ settle.
   release runs. A red check is never harmless: re-run it or have it fixed. Red runs on pull request
   branches since the last sweep (`gh run list --status failure --limit 20`) go back to the thread
   that pushed them: each one is a missed local check ([engineering](../topics/engineering.md)).
-- **Threads.** Failed threads are revived; finished ones are settled; long-running ones are read and
-  steered.
+- **Threads.** Failed threads are revived, finished ones settled, long-running ones read and steered.
 - **Issue workflow runs** (`iglo.code workflow list --tag {config.repo} --json`): a paused or failed
   `oss-issue` run is resumed (unless held) once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
   and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Runs that ended with

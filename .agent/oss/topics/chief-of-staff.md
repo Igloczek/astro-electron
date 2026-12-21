@@ -32,7 +32,8 @@ Reassign only when necessary. A thread that changes the API still spawns its own
 Reading threads, pull requests, CI and issues; deciding; briefing and steering threads; reviewing
 hand-offs and each pull request's design and diff; merging a reviewed pull request whose checks have
 all finished green (and, for a user's report, whose path is met: [reported-fixes](reported-fixes.md));
-settling threads; talking to the maintainer ([escalation](escalation.md)). `Chief of staff` can
+settling threads; talking to the maintainer, only through the `assistant` project
+([escalation](escalation.md#where-it-goes)). `Chief of staff` can
 answer private follow-ups from current, verified findings. It follows the investigation through
 to a result. Before recommending any decision, including a refusal, it ensures a reviewer
 independent of the investigator has checked the current evidence and proposed decision, even
@@ -74,7 +75,22 @@ hold is lifted).
   open-thread view.
 - **Settle finished threads.** A thread whose work is merged, released, answered or handed off with
   nothing left to do settles itself (`thread_organize`, `action: "settle"`) at the end of its turn
-  and removes its clean worktree. `Chief of staff` settles any it finds finished.
+  and removes its clean worktree. A delivered thread left open is clutter the maintainer would clear
+  by hand, so `Chief of staff` closes it instead: at the end of **every** turn it lists this
+  project's unsettled threads (`thread_list`, `settled: false`) and settles each one that is not
+  running or waiting and has nothing left to do:
+  - a build or task thread whose pull request is merged or closed, whose release is out, whose
+    question was answered or whose hand-off was received and acted on;
+  - a review, council or other `delegate_task` thread whose result was read;
+  - a workflow step thread (`Issue <repo>#N: <step>`) whose run has ended (`iglo.code workflow
+    list --tag {config.repo} --json`: completed, failed or cancelled, or no run left). A step thread
+    of a running, waiting or paused run stays open: later steps and `resume` continue in it;
+  - a sweep or maintenance thread whose report was read.
+
+  It keeps open only itself and a thread that still owns work (an open pull request it drives, an
+  alpha waiting on its reporter, a step thread of an unfinished run, a thread an escalation asked
+  the maintainer to answer in, until the answer arrives). Unsure: read the thread's last message and
+  decide; never leave the call to the maintainer.
 - **Keep messages and tokens low.** Every message says only what the reader needs to act on. A
   sweep that found nothing to act on reports one line and settles.
 - **Repository hygiene.** Every writing `gh` command passes `-R {config.repo}`; every `gh api`

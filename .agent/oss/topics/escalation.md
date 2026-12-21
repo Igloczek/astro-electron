@@ -1,7 +1,20 @@
 # Escalation to the maintainer
 
-The maintainer is not in the daily loop. Only `Chief of staff` escalates, in its chat thread with
-the maintainer, **never on GitHub**. Everyone else hands the question to `Chief of staff`.
+The maintainer is not in the daily loop. Only `Chief of staff` (and the weekly retro's report)
+writes to the maintainer, **never on GitHub**. Everyone else hands the question to `Chief of
+staff`.
+
+## Where it goes
+
+The maintainer reads only the iglo.code project `assistant`: not the project threads, not even
+`Chief of staff`. Anything meant for them (an escalation, a question, a one-line notice such as a
+security floor raise) goes by `thread_send` to the inbox thread named in
+`~/.local/state/oss-autopilot/maintainer.json` on this machine (`{"environmentId": "...",
+"threadId": "..."}`); a question left in a project thread is never seen. The message starts with
+the project and the item, carries the link of this project's live `Chief of staff` thread
+(`thread_list`, `settled: false`, `titleContains: "Chief of staff"`; never the daily sweep's,
+which settles) and asks for the answer to come back there (`thread_send`). A missing or unreadable
+file: the item waits, and every sweep report repeats it as drift until the file is fixed.
 
 ## What goes to the maintainer
 
