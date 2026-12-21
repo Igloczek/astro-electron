@@ -19,7 +19,7 @@ no known advisory. Agents do it without asking (bucket 2 in [autonomy](autonomy.
 reviews the exact new floor, a red-first test exercises the advisory where the project could be
 exposed, the change updates the declared range, the oldest-version test leg, the README's supported
 versions and `CHANGELOG.md` (with the advisory ids), records a decision note, and ships at once as a
-minor release. `Chief of staff` then tells the maintainer in one line; it is not an escalation. A
+minor release. It is not a blocker: the maintainer is not told ([escalation](escalation.md)). A
 floor cannot exclude an affected range above it: list those in the README with the advice to use the
 latest patch of a line.
 

@@ -34,7 +34,7 @@ until reconciled with the reporter. Never claim a partial result as the whole fi
   return if nothing breaks again and shipping a working fix is already strictly better. Still hold
   if anything remains broken, it only partially works, or the reporter has not tested the actual
   failing scenario from the issue yet. Another affected user's word is recorded and helps, but it
-  does not confirm: when only others answer, the sweep lists the issue for the maintainer
+  does not confirm: when only others answer on an alpha, it is a blocker for the maintainer
   ([escalation](escalation.md)). A 👍, a thanks or silence is not a confirmation. A user who still
   has the problem on the latest build blocks the merge until it is solved or the maintainer decides.
 
@@ -93,7 +93,8 @@ exact words; `fixed-in` and `final` refuse until the ledger allows them.
 - **It still fails:** the build thread works on. After an alpha, the next alpha gets a new comment.
   After a fast-path release, the next fix takes the alpha path (npm: a new test or a reproduction
   request).
-- **No answer:** one reminder ([comms](comms.md)), then [escalation](escalation.md). Never merge,
+- **No answer:** one reminder ([comms](comms.md)), then, on an alpha, a blocker
+  ([escalation](escalation.md)). Never merge,
   close or call it confirmed on the assumption that it works.
 - **The fix is dropped:** as [alphas](alphas.md) says: a nudge, the workflow's reply telling anyone
   on its alpha to go back to the latest stable release, then the pull request closes (its alphas

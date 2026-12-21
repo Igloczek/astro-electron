@@ -39,7 +39,7 @@ did its metric move? `yes`, `no` or `unclear`, with why. Change no file.
    show. A finding both reviewers made, or one you verified yourself, stands.
 2. **Guardrails.** A fix may tighten or clarify; it never loosens a standing rule
    ([standing-rules](../topics/standing-rules.md) is pinned by lint). A fix that would contradict
-   one is not applied: it goes in the report as a question for the maintainer.
+   one is not applied: it is recorded in `retro/<date>.md` as held back.
 3. **System fixes** (playbook, gate, critic, tests, FAQ template, workflow) go in **one pull request
    here** from this worktree: each change cites the failure links it prevents and the metric it
    should move. Revert last week's changes judged `no` (failure recurred, metric did not move)
@@ -56,7 +56,7 @@ did its metric move? `yes`, `no` or `unclear`, with why. Change no file.
 
 ## report
 
-One message of at most 10 lines to the maintainer's inbox in the `assistant` project
-([escalation](../topics/escalation.md#where-it-goes), `thread_send`):
-what broke (with links), what changed (pull requests), the metric deltas, what was reverted, and
-any question the guardrails held back. No preamble. Then submit the result to the workflow.
+No message to the maintainer: a retro result is never a blocker
+([escalation](../topics/escalation.md)). `retro/<date>.md` is the report: what broke (with links),
+what changed (pull requests), the metric deltas, what was reverted, and what the guardrails held
+back. Then submit the result to the workflow.

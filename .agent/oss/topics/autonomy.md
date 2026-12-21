@@ -56,8 +56,8 @@ maintainer for routine naming or opt-in design.
 2. **Agents decide after a council.** Any new or changed public API (below). Once the council
    agrees and the change is non-breaking, it ships like bucket 1. A **security floor raise**
    belongs here too: dropping supported upstream releases only because they have a published
-   advisory is the agents' call, ships as a minor release, and `Chief of staff` then tells the
-   maintainer in one line. It is not an escalation ([security](security.md)).
+   advisory is the agents' call, ships as a minor release, and the maintainer is not told: it is
+   not a blocker ([security](security.md)).
 3. **The maintainer decides (~1%).** Breaking changes and major versions; drastic UX changes;
    quality risks (a runtime dependency, a high maintenance burden, narrowing a supported range for
    any reason other than a security floor, changing a fork's compatibility promise or scope); and

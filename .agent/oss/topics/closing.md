@@ -19,8 +19,8 @@ silently, and only through the gate script (`oss_issue.ts close` or `final`,
   shipped fix nobody confirmed, an answer nobody acknowledged, or a dropped fix.
 - Not because a test proves the fix: a named test allows firmer wording, never closing.
 - Not after an alpha: a confirmed fix stays open until the stable release that carries it.
-- Not for being out of scope: label it `wontfix`, answer why, leave it open; the sweep lists it for
-  the maintainer to close or keep.
+- Not for being out of scope: label it `wontfix`, answer why, leave it open (the maintainer closes it
+  when they choose; it is not sent to them).
 - The reminder and the escalation after it never close anything.
 
 Closing a pull request is not covered by these rules.

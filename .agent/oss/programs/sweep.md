@@ -44,12 +44,10 @@ settle.
   (alpha path or fast-path/npm release), and every ledger whose original problem is not yet
   `reporter-confirmed`. For each: issue, path, version, days since the comment that
   asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.ts nudge N --why
-  "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: report it for the maintainer
-  once ([escalation](../topics/escalation.md)). For npm, also `needs-repro` issues the same way.
+  "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: an alpha's is a blocker
+  for the maintainer, once ([escalation](../topics/escalation.md)).
 - **Unprocessed reports.** Nudge the issue workflow for unattended confirmations, data or
   failures. Use its reviewed handoff before directing a build.
-- **Issues for the maintainer.** Open `wontfix` issues and issues nothing can move further, listed
-  once each as [escalation](../topics/escalation.md) says.
 - **Incomplete research.** For `flag:research-incomplete` check the named run and later work.
   For an outstanding gap, assign an investigator to perform the missing check and nudge with
   results or a verified blocker. Track the owner until then. Never repeat an assignment or
@@ -100,8 +98,8 @@ posts on an issue. Escalate only what [escalation](../topics/escalation.md) list
 
 ## 3. Report and settle
 
-One message to `Chief of staff`, only when you acted, are blocked, need a decision or have something
-listed for the maintainer: what you merged, released (versions), launched, pruned (tags), reopened
+One message to `Chief of staff`, only when you acted, are blocked, need a decision or have a blocker
+for the maintainer: what you merged, released (versions), launched, pruned (tags), reopened
 or escalated; the fixes waiting for a user with their age; drift; the default branch's CI. When
 everything is quiet, report "All clear — nothing needs attention." (with the waiting list, if any),
 reply with the same line, and settle this thread (`thread_organize`, `action: "settle"`).

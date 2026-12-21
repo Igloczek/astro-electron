@@ -1403,7 +1403,7 @@ export class Gate {
     if (author.toLowerCase() !== ledger.reporter.toLowerCase() || this.isAgent(match)) {
       throw new Refused(
         `${url} is by ${author}, not the reporter ${ledger.reporter}: only the reporter confirms ` +
-          "(record others with `affected`; the sweep lists the issue for the maintainer)",
+          "(record others with `affected`; on an alpha the sweep raises it as a blocker)",
       );
     }
     if (!norm(match.body ?? "").includes(norm(quote))) {
@@ -2617,7 +2617,7 @@ export class Gate {
           add(
             ledger.issue,
             "reopened-after-final",
-            `reopened after its final on ${used}: handle the reopen; a confirmation written since lets \`final\` close it, otherwise list it for the maintainer to close${Gate.movedTo(ledger, " (split off: ")}${Gate.movedTo(ledger, "") ? ")" : ""}`,
+            `reopened after its final on ${used}: handle the reopen; a confirmation written since lets \`final\` close it, otherwise leave it open for the maintainer (not a blocker)${Gate.movedTo(ledger, " (split off: ")}${Gate.movedTo(ledger, "") ? ")" : ""}`,
           );
           continue;
         }

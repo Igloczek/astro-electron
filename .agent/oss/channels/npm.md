@@ -31,7 +31,7 @@ git ls-remote --tags origin                                  # any tag with a pr
 - **GitHub**: agents delete a pre-release with its tag, and a bare pre-release tag, themselves
   ([pruning](../topics/pruning.md)).
 - **npm**: agents cannot. Trusted publishing gives the publish workflow a token for `npm publish`
-  only, and agents have no npm login. `Chief of staff` escalates with the exact commands
+  only, and agents have no npm login. `Chief of staff` sends the exact commands as a blocker
   ([escalation](../topics/escalation.md)): `npm unpublish {config.package}@<version>` where npm's
   policy allows it (within 72 hours of publishing, or later if no other package depends on it, it had
   under 300 downloads last week and it has a single owner); otherwise

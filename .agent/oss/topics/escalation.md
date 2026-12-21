@@ -1,14 +1,15 @@
 # Escalation to the maintainer
 
-The maintainer is not in the daily loop. Only `Chief of staff` (and the weekly retro's report)
-writes to the maintainer, **never on GitHub**. Everyone else hands the question to `Chief of
-staff`.
+The maintainer is not in the loop and wants no communication at all: **only blockers** reach
+them. A blocker is work that is stopped and stays stopped until the maintainer decides or acts,
+because this playbook gives that call to no agent. No blockers, no message. Never an FYI, a status
+update, a summary, a notice, a weekly report or a "done". Only `Chief of staff` writes to the
+maintainer, **never on GitHub**. Everyone else hands the question to `Chief of staff`.
 
 ## Where it goes
 
 The maintainer reads only the iglo.code project `assistant`: not the project threads, not even
-`Chief of staff`. Anything meant for them (an escalation, a question, a one-line notice such as a
-security floor raise) goes by `thread_send` to the inbox thread named in
+`Chief of staff`. A blocker goes by `thread_send` to the inbox thread named in
 `~/.local/state/oss-autopilot/maintainer.json` on this machine (`{"environmentId": "...",
 "threadId": "..."}`); a question left in a project thread is never seen. The message starts with
 the project and the item, carries the link of this project's live `Chief of staff` thread
@@ -16,26 +17,25 @@ the project and the item, carries the link of this project's live `Chief of staf
 which settles) and asks for the answer to come back there (`thread_send`). A missing or unreadable
 file: the item waits, and every sweep report repeats it as drift until the file is fixed.
 
-## What goes to the maintainer
+## What is a blocker
 
 - **Bucket 3** ([autonomy](autonomy.md)): breaking changes and major versions, drastic UX changes,
   quality risks, and API questions the council could not settle. Build or propose it, then stop.
 - **A fix waiting on a silent user**, once per alpha or release, 7 days after the one reminder
   ([comms](comms.md)): the issue, the alpha or release, the fix's pull request, the options and a
-  recommendation. For an alpha: merge on the maintainer's word, keep waiting, or drop it. For a
-  released fix awaiting confirmation: close it as fixed, or keep waiting.
-- **A released version that breaks many users** while nobody confirms the fix: at once, without
-  waiting for reminders.
-- **Open issues only the maintainer can close or keep**: out-of-scope (`wontfix`) requests that were
-  answered, and issues nothing can move further (no reply, no reproduction, a dropped fix). Listed
-  once each, with the reason it is open, the days since the last activity and a recommendation;
-  listed again only when something changed on it.
-- **npm cleanup agents cannot do** ([pruning](pruning.md), [npm](../channels/npm.md)): the exact
-  commands to run.
-- Anything the project's `AGENTS.md` names as the maintainer's (for example a 1.0.0 gate).
+  recommendation. For an alpha: merge on the maintainer's word, keep waiting, or drop it.
+- **A released version that breaks many users**: agents fix it as the standing rules allow (a
+  hotfix only when the bug is testable by us). When they cannot (it needs a device or setup we
+  don't have, or bucket 3), it is a blocker at once, without waiting for reminders.
+- **npm cleanup agents cannot do** (standing rule 6; [pruning](pruning.md), [npm](../channels/npm.md)):
+  the exact commands to run, one message per project, sent again only when the list changes.
+- Anything the project's `AGENTS.md` names as the maintainer's (for example a 1.0.0 gate), once
+  work is waiting on it.
 
-Not escalations: routine merges, opt-in options, releases, security floor raises (one line
-afterwards), and anything this playbook lets agents decide.
+Not blockers, so never sent: routine merges, opt-in options, releases, security floor raises, open
+issues only the maintainer could close (answered `wontfix` requests, issues nothing can move
+further), a released fix awaiting confirmation, retro results, and anything
+this playbook lets agents decide. They stay in the project's own reports.
 
 ## How it reads
 
@@ -48,5 +48,5 @@ Short, so the maintainer can decide in a minute:
 - what is proven (tests and checks on the head) and what is not;
 - **one question** the maintainer can answer yes or no, or by picking an option.
 
-Ask once per item. Meanwhile nothing waiting on the answer is merged, closed or released on the
-assumption of a yes; the maintainer may answer or decide at any time.
+Ask once per item; again only when something about it changed. Meanwhile nothing waiting on the
+answer is merged, closed or released on the assumption of a yes; the maintainer may answer or decide at any time.

@@ -38,8 +38,8 @@ Read the [ledger](issue-ledger.md) first. Apply these rules by kind.
   Apply **The reply** below even when the answer is already available.
 - **Question.** Answer from the docs, with a link.
 - **Out of scope** (the project's `AGENTS.md` says it doesn't matter): a short marked explanation of
-  why and what to do instead, label `wontfix`, and leave it open: the maintainer decides whether to
-  close it, and the sweep lists it for them.
+  why and what to do instead, label `wontfix`, and leave it open: the maintainer closes it when they
+  choose; it is not sent to them ([escalation](escalation.md)).
 - **A problem in an upstream project**: confirm it with the reporter's evidence, then point them to
   the upstream tracker with what to include. Assess any workaround as below.
 - **Duplicate, spam or off-topic** (a report about another project included): close it as [closing](closing.md) says.
