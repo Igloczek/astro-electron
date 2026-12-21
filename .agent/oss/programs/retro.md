@@ -5,7 +5,8 @@ of all consumer projects. Its job: find what went wrong, fix the system that let
 check that last week's fixes worked. The data was collected by `scripts/retro_collect.ts` into
 `week.json` (every agent comment with its text, reopenings, releases published and deleted,
 ledgers, `oss-issue` runs with critic verdicts) and `metrics.json` (this week, deltas against last
-week, and last week's changes).
+week, and last week's changes). Each retro thread (reviewer A, reviewer B, apply) settles itself at
+the end of its turn (`thread_organize`, `action: "settle"`).
 
 ## review
 

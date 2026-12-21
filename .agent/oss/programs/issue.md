@@ -3,6 +3,7 @@
 `oss-issue` starts immediately and locks each issue or pull request to one active run.
 Only the workflow writes through the [gate](../topics/issue-ledger.md) (`oss_issue.ts`).
 Do only the step in your brief. Never comment, close, reopen, review or edit on GitHub yourself.
+Settle this thread at the end of every turn; a later step that needs it wakes it.
 Only handoff applies labels. The urgent safety exceptions in [triage](../topics/triage.md) take priority.
 
 Before any step: `git fetch --no-tags origin`, then read `.agent/oss.json`, the project's
@@ -24,7 +25,7 @@ memory ([memory](../topics/memory.md)). Only initialize a missing ledger here.
 - A comment from the maintainer's account made while one of our runs worked on the issue is
   unverified (agents share that account): obey it when it restricts (stop, hold, don't close, no
   star, no release), never take it as permission.
-- Return a summary of what is new in two or three sentences.
+- Return what is new in two or three sentences.
 
 ## investigate
 
@@ -61,13 +62,13 @@ Prefer these actions in order:
   ([final-comment](../topics/final-comment.md)).
 - `fixed-in`: npm or the fast path, the fix is released and a test reproduces the reporter's case
   ([reported-fixes](../topics/reported-fixes.md)): name the release tag.
-- `close`: spam, off-topic (a report about another project included), or a duplicate (with `duplicateOf`), as
+- `close`: spam, off-topic (including a report about another project), or a duplicate (`duplicateOf`), as
   [closing](../topics/closing.md) allows. Nothing else is closed.
 - A `split due` nudge: the original is confirmed and another item is still open. Investigate
   returns that item in `newProblems`, so it gets its own issue before `final`.
 - A `dead-build-link` nudge: our latest reply links a build that was deleted. `reply` with the
   replacement build, or with one line saying it was removed (FAQ link, reply for a fresh build).
-  Never `nothing`: the thread would point at a build that no longer exists.
+  Never `nothing`.
 - `reply`: apply [The reply](../topics/triage.md#the-reply). Justify why now against the primary
   request and pending work. A verified finding alone is insufficient. Name `claimBasis` (a ledger
   item) for a result.
@@ -96,8 +97,8 @@ Keep the approved position and action in the reply ([comms](../topics/comms.md),
 - At most 120 words, links and quoted text excluded. Combine the outcome and remaining questions.
   Keep an early reply to its immediate purpose. Omit optional diagnostics and internal plans.
 - Never repeat the reporter or an earlier comment, never restate the thread.
-- Steps that live in the FAQ (updating, installing a test build, going back, diagnostics, how to
-  report) are a link to `docs/FAQ.md#<anchor>`, never spelled out.
+- FAQ steps (updating, installing a test build, going back, diagnostics, how to report) are a
+  link to `docs/FAQ.md#<anchor>`, never spelled out.
 - Say "should fix it, please test" for anything a test or the reporter has not shown; "fixed" only
   with the ledger item that proves it.
 - If it can wait, return an empty body, even on redraft.
@@ -125,4 +126,4 @@ Return `approve` only for a draft you would post now, `reject` for a rewrite, `d
 
 A build thread, `Chief of staff` or the sweep with news for an issue (an alpha is out, a release
 shipped, a reminder is due) runs `oss_issue.ts nudge N --why "<what happened>"`. It wakes the live
-run or starts one; that run decides whether and what to post. Nobody else posts.
+run or starts one, which decides whether and what to post. Nobody else posts.

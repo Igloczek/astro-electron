@@ -61,5 +61,5 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
 ## Other clutter
 
 - Duplicate agent comments with no reply between them are merged ([comms](comms.md)).
-- Finished threads settle and their clean worktrees are removed
+- Idle threads settle and finished ones' clean worktrees are removed
   ([chief-of-staff](chief-of-staff.md)).

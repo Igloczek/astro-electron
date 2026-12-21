@@ -13,8 +13,8 @@ settle.
    behind upstream, config or `AGENTS.md` errors) is drift in the report
    ([rule-changes](../topics/rule-changes.md)), as is an unreadable
    [maintainer inbox](../topics/escalation.md#where-it-goes). Never fix `.agent/oss/` by hand.
-3. Read this project's unsettled threads (`thread_list`, `settled: false`) and their latest
-   messages, so nothing runs twice.
+3. Read this project's threads as
+   [chief-of-staff](../topics/chief-of-staff.md#rules-for-every-thread) says, so nothing runs twice.
 
 ## 1. Check
 
@@ -22,7 +22,7 @@ settle.
   release runs. A red check is never harmless: re-run it or have it fixed. Red runs on pull request
   branches since the last sweep (`gh run list --status failure --limit 20`) go back to the thread
   that pushed them: each one is a missed local check ([engineering](../topics/engineering.md)).
-- **Threads.** Failed threads are revived, finished ones settled, long-running ones read and steered.
+- **Threads.** Failed threads are revived, long-running ones read and steered, idle ones settled.
 - **Issue workflow runs** (`iglo.code workflow list --tag {config.repo} --json`): a paused or failed
   `oss-issue` run is resumed (unless held) once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
   and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Runs that ended with
@@ -95,7 +95,7 @@ thread (`thread_launch`, worktree from the default branch on origin, `startFromO
 a `delegate_task` child, briefed as [chief-of-staff](../topics/chief-of-staff.md) says. Fix red CI;
 merge what is ready; release what is due; launch builds for upstream breaks and alerts.
 Route incoming requests through the issue workflow. Nudge due reminders, final
-comments and wrongly closed issues. Prune obsolete versions and settle finished threads. The sweep itself never
+comments and wrongly closed issues. Prune obsolete versions and settle idle threads. The sweep itself never
 posts on an issue. Escalate only what [escalation](../topics/escalation.md) lists.
 
 ## 3. Report and settle

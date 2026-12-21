@@ -7,7 +7,8 @@ it merges ships like any other merge ([releases](../topics/releases.md)).
 ## 0. Set up
 
 `git fetch --no-tags origin` and read from the default branch on origin: `.agent/oss.json`, the
-project's `AGENTS.md`, and the topics below. Read the unsettled threads first so nothing runs twice.
+project's `AGENTS.md`, and the topics below. Read the threads first so nothing runs twice
+([chief-of-staff](../topics/chief-of-staff.md#rules-for-every-thread)).
 Each round that changes code runs in its own worktree thread, briefed as
 [chief-of-staff](../topics/chief-of-staff.md) says.
 
