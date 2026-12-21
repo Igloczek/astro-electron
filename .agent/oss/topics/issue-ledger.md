@@ -74,10 +74,10 @@ or `gh issue close` directly. Every agent comment carries the marker `<!-- triag
 - `final N --release TAG` (or `--no-release` for an answer or workaround): the release-is-live,
   thanks, star and close. Refused unless the **original** problem is `reporter-confirmed`, the
   quoted confirmation is still in the thread, every other item is confirmed, moved or dropped, and
-  the tag is a published stable release. Then **a fresh agent re-reads the whole thread**
-  (a new `claude -p` on Claude Opus 5.5, pinned in the script, not configurable) and must answer that nothing in
-  the confirming comment or after it contradicts it; anything else, including a reviewer that
-  cannot run, refuses. The comment text is generated from the ledger: it quotes the reporter's
+  the tag is a published stable release. Then **a fresh agent re-reads the thread**
+  (a fresh `claude -p` on Opus 5.5 medium: pinned verification gate, not configurable) and must
+  answer that nothing in the confirming comment or after it contradicts it; anything else, even a
+  reviewer that cannot run, refuses. The comment text is generated from the ledger: it quotes the reporter's
   confirmation and names exactly what was confirmed. If the thread changed during the review, it
   refuses and you run it again. The reviewer refuses while a question we asked the reporter about
   the problem is unanswered, or when the confirmation answers something other than the acceptance

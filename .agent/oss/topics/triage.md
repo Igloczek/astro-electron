@@ -82,8 +82,9 @@ asked for a minimal reproduction), `wontfix`, `duplicate`, `invalid`.
   the existing owner instead of starting another build.
 - **Start it** with `thread_launch`: a worktree from the default branch on origin
   (`startFromOrigin: true`), titled `Build #N: <short summary>`. Link the issue as evidence and
-  pass on the decision in your own words with the standard brief items
-  ([chief-of-staff](chief-of-staff.md)) plus [reported-fixes](reported-fixes.md).
+  pass the decision in your own words with the standard brief items
+  ([chief-of-staff](chief-of-staff.md)) plus [reported-fixes](reported-fixes.md). Use
+  `models.primary` if set.
 - **Arrange follow-up before deferring.** Include this duty in the brief or check the existing
   hand-off. The owner (`Chief of staff` if no build) records evidence in the ledger and runs
   `oss_issue.ts nudge N --why "<outcome or blocker>"` on a decision (including no build), a

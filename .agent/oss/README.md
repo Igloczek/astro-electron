@@ -13,7 +13,11 @@ of this copy.
 
 - **The project's config** is `.agent/oss.json` ([schema](oss.schema.json)): the repository, its
   channel, package, commands and the paths of its own docs. Every `{config.x}` below means a value
-  from it.
+  from it. Its optional `models` selects work agents (`primary`), the workflow's API-council
+  review/critic agents (`council`, defaulting to `primary` when omitted; your own `delegate_task`
+  council defaults to Opus 5.5 high when unset) and an optional verification-only gate (`verify`,
+  never a worker); absent keeps the previous Claude Opus 5.5 medium workflow selections. It must
+  match the project's entry in oss-autopilot's `consumers.json`.
 - **The project's `AGENTS.md`** holds only what is specific to it: build, test and architecture
   pointers, scope, its public API. Where it and this playbook disagree on anything this playbook
   covers, this playbook wins; ask upstream for an exception instead of working around it.
@@ -41,7 +45,7 @@ of this copy.
 | The final "release is live + star" comment | [final-comment](topics/final-comment.md) |
 | External pull requests and Dependabot | [external-prs](topics/external-prs.md) |
 | Bots are participants: Dependabot, CodeRabbit, CI | [bots](topics/bots.md) |
-| Security alerts and advisories | [security](topics/security.md) |
+| Security alerts, advisories and the deep review checklist | [security](topics/security.md) |
 | Dependencies and the upstream watch | [dependencies](topics/dependencies.md) |
 | Zero clutter: pruning temporary versions | [pruning](topics/pruning.md) |
 | When an issue closes | [closing](topics/closing.md) |

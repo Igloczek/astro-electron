@@ -76,11 +76,14 @@ shape that only fits the one issue that asked for it.
 - **Any agent that adds or changes the API convenes a council before building it**, whether it is
   triage proposing a shape, a build thread, a sweep or a review. `Chief of staff` does not run one
   itself: it delegates the design and its council to a new thread.
-- **The council** is an adversarial reviewer: `delegate_task` with
-  `target: {providerInstanceId: "claudeAgent", model: "claude-opus-5-5", options: {effort: "high"}}`
-  and `role: "review"`. Never Fable. Brief it with the problem, the user's request, the code, the
-  existing options around it and what upstream does. Do not send your conclusion: it forms its own
-  view first.
+- **The council** is an adversarial reviewer. Use the project's `.agent/oss.json` `models.council`
+  selection when set (otherwise the default `claudeAgent` / `claude-opus-5-5` with
+  `options: {effort: "high"}`) via `delegate_task` with `role: "review"`. While `.agent/oss.json`
+  sets `models`, day-to-day work uses `models.primary` (default `claude-opus-5-5`, medium) and,
+  when `models.verify` is set, that selection is a verification-only gate over agreed plans and
+  finished deliverables (it verifies, never designs or implements). Never Fable. Brief it with
+  the problem, the user's request, the code, the existing options around it and what upstream
+  does. Do not send your conclusion: it forms its own view first.
 - **First challenge the need.** The council independently checks the evidence and simpler
   alternatives. It must agree that changing the API is warranted, including why users need
   control over any new setting. A sound design alone is insufficient.
@@ -90,7 +93,8 @@ shape that only fits the one issue that asked for it.
   back to the same reviewer. When you cannot agree, it is a bucket 3 question.
 - **Nothing reaches users before the council.** Do not post an API shape on GitHub, build on it,
   publish an alpha of it or merge it before agreement. The pull request hand-off to `Chief of staff`
-  carries the council record (who reviewed, which objections changed the design); `Chief of staff`
+  carries the council record (who reviewed, which objections changed the design, and the model
+  selections used for work, council and verification); `Chief of staff`
   merges no API change without one and judges the shape itself, not only the tests. The outcome
   (what was agreed and why) is recorded in `.agent/decisions/`; standing docs never record how it
   was decided.

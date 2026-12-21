@@ -101,6 +101,8 @@ The maintainer does not want failed-CI e-mails.
 - No secrets, tokens, credentials, personal paths, machine names, hostnames or IPs in commits,
   tests, fixtures, logs, notes or GitHub. Scrub user-supplied config, logs and diagnostics before
   quoting or committing them. Code that logs or exports sensitive data redacts it.
+- A PR touching auth, networking, untrusted-input parsing, storage/migration or CI/workflows runs
+  the [security](security.md) deep-review checklist for that surface.
 - Never show a user's devices, addresses or private data in screenshots, logs or GitHub.
 
 ## Standing docs

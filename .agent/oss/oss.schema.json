@@ -206,6 +206,77 @@
         }
       }
     },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional model selections for this project's work and verification. Absent keeps the previous defaults (Claude Opus 5.5 medium for workflow agents; agent-level API councils default to Opus 5.5 high per autonomy.md). primary drives work agents; council drives the workflow's review/critic agents and defaults to primary when omitted; verify is an optional verification-only gate (never implements or designs, never a worker) and absent adds no gate.",
+      "required": ["primary"],
+      "properties": {
+        "primary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instanceId", "model"],
+          "properties": {
+            "instanceId": {"type": "string", "minLength": 1},
+            "model": {"type": "string", "minLength": 1},
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "value"],
+                "properties": {
+                  "id": {"type": "string", "minLength": 1},
+                  "value": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        },
+        "council": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instanceId", "model"],
+          "properties": {
+            "instanceId": {"type": "string", "minLength": 1},
+            "model": {"type": "string", "minLength": 1},
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "value"],
+                "properties": {
+                  "id": {"type": "string", "minLength": 1},
+                  "value": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        },
+        "verify": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instanceId", "model"],
+          "properties": {
+            "instanceId": {"type": "string", "minLength": 1},
+            "model": {"type": "string", "minLength": 1},
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "value"],
+                "properties": {
+                  "id": {"type": "string", "minLength": 1},
+                  "value": {"type": "string", "minLength": 1}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "faq": {
       "type": "object",
       "additionalProperties": false,

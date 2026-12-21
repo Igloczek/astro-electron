@@ -22,7 +22,10 @@ Each round that changes code runs in its own worktree thread, briefed as
 3. **Dependencies.** Safe bumps Dependabot does not cover are applied; postponed ones are named
    ([dependencies](../topics/dependencies.md)).
 4. **Security audit** ([security](../topics/security.md)): alerts, the ecosystem audit, upstream
-   advisories against the floors, and the review of credentials, network and logging paths.
+   advisories against the floors, and a substantive rotating deep check from the Deep Security
+   Review & Hardening checklist (rotate sections 1-5; always apply section 6; name the section,
+   evidence, findings and residual risk in the report), plus the review of credentials, network
+   and logging paths.
 5. **Upstream review**: what changed upstream since the last round that the daily watch only skimmed,
    and the checks run against each upstream's newest stable release (unless its harness is stalled)
    ([dependencies](../topics/dependencies.md)).
