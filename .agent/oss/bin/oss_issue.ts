@@ -76,7 +76,7 @@ export const WRITER_ENV = "OSS_WRITER"; // set by the workflow's code steps only
 export const WORKFLOW = "oss-issue";
 export const CUTOFF = "2026-12-13";
 export const WORD_CAP = 120;
-export const DEFAULT_REVIEWER = ["claude", "-p", "--model", "claude-opus-5-5", "--effort", "medium"];
+export const DEFAULT_REVIEWER = ["claude", "-p", "--model", "claude-opus-5-6", "--effort", "medium"];
 
 // "Fixed" claims a result wherever it stands, failing closed: a false refusal only costs a reword.
 // Not after an article or possessive ("the fixed map", "a fixed IP", "your fixed (cached) map"), unless
@@ -961,7 +961,7 @@ export class Gate {
     this.store = store;
     this.runs = runs ?? new Runs();
     this.repo = config.repo;
-    // The final reviewer is a verification-only gate, pinned to Claude Opus 5.5 medium, never read
+    // The final reviewer is a verification-only gate, pinned to Claude Opus 5.6 medium, never read
     // from repository or consumer config: a config change must not switch the verification gate off.
     this.reviewer = [...DEFAULT_REVIEWER];
     this.agentLogins = new Set((config.gate?.agentLogins ?? []).map((l) => l.toLowerCase()));

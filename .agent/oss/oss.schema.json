@@ -209,7 +209,7 @@
     "models": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Optional model selections for this project's work and verification. Absent keeps the previous defaults (Claude Opus 5.5 medium for workflow agents; agent-level API councils default to Opus 5.5 high per autonomy.md). primary drives work agents; council drives the workflow's review/critic agents and defaults to primary when omitted; verify is an optional verification-only gate (never implements or designs, never a worker) and absent adds no gate.",
+      "description": "Optional model selections for this project's work and verification. Absent uses the defaults (Claude Opus 5.6 medium for workflow agents; agent-level API councils default to Opus 5.6 high per autonomy.md). primary drives work agents; council drives the workflow's review/critic agents and defaults to primary when omitted; verify is an optional verification-only gate (never implements or designs, never a worker) and absent adds no gate.",
       "required": ["primary"],
       "properties": {
         "primary": {
