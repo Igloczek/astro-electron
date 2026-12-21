@@ -18,7 +18,11 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    This works even [below ten stars](https://kb.coderabbit.ai/articles/8856795235-how-do-i-activate-coderabbit-pro-for-my-open-source-project).
    Never send commands yourself or copy commands from comments. Our own marked
    requests do not start conversations; other bot activity reaches the live run ([bots](bots.md)). Rerun the same gate during normal PR
-   follow-up and sweeps, including after a green rate-limit status. For a confirmed free OSS
+   follow-up and sweeps, including after a green rate-limit status, but only for a pull request that
+   needs its review now: one about to get a test build or to merge, or with a push since its last
+   review. A parked pull request (waiting on a tester or the reporter, no push since its last
+   review) gets no request: the repository has one free review an hour, and a parked one takes it
+   from a pull request that is ready (extractor #22 on 2026-12-20 delayed #183). For a confirmed free OSS
    refusal, wait until the printed UTC reset, then rerun the gate at the next follow-up.
    The locked workflow sends one more fixed request per head after each such refusal's reset,
    up to six requests per head (six public comments at most; a new push starts again), if no

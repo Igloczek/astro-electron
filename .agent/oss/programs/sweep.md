@@ -70,8 +70,8 @@ settle.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues
   whose reporter says it still fails: nudge them, and the run reopens them as that topic says.
-  Confirmed-and-shipped issues still missing their [final comment](../topics/final-comment.md) get a
-  nudge (`--why "confirmed and released: final comment due"`).
+  Confirmed issues missing their [final](../topics/final-comment.md) (`confirmed-no-final`) get a
+  nudge `--why "final due"`, never a reporter reminder.
 - **Open issues and recent comments** with no answer or owner go through the issue workflow.
   Apply the recovery rule above first.
 - **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in a

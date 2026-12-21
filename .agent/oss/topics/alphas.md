@@ -28,7 +28,10 @@ channel has none. There are no betas: the default branch is only ever released a
 
 - **Review first.** `Chief of staff` reviews the pull request as it would for a merge (the alpha
   replaces the merge, not the review), API changes have their council, and its checks are green.
-  An alpha is no way around the council.
+  An alpha is no way around the council. The CodeRabbit gate ([coderabbit](coderabbit.md)) is
+  `ready` on the exact head the alpha is cut from: every review fix pushed after an announced alpha
+  means another build, another deletion and another public comment for a tester who has not tried
+  the first (extractor PR #68, 2026-12-18: three alphas in nine hours).
 - **From a branch in this repository, up to date with the default branch**, whose release tooling
   is the default branch's: changes to release workflows and scripts go to the default branch first.
 - **An external contributor's pull request is never tagged as is**: push its reviewed commits to a
@@ -46,6 +49,15 @@ channel has none. There are no betas: the default branch is only ever released a
   tag counts, is never moved and its number is never reused.
 - An alpha that changes stored state, files or remote data says in its comment whether going back
   to the latest stable release is safe, checked.
+
+## Several models in one pull request
+
+A pull request or issue that adds support for several independent models gets one acceptance check
+per model, each confirmed by an owner of that model. When one is confirmed and another is not, the
+unconfirmed model is split into its own issue and branch, and the confirmed one merges and ships
+([standing rule 5](standing-rules.md)): one model's confirmation is never held for an owner of
+another nobody is testing (extractor PR #28, 2026-12-15: the Jonr P20 half confirmed, held for an
+sdj60 owner).
 
 ## Announcing it
 

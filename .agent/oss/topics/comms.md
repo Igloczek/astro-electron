@@ -33,6 +33,10 @@ with the longer header stay as they are.
   acknowledgements ("recorded, leaving open").
 - **Promise nothing on the maintainer's behalf**: no "will be fixed", "will be looked at", "the
   maintainer will decide", and no dates. Say what is true now and what the user can do themselves.
+  Wording that only implies a delivery from us is a promise too: "stay on it until a reworked build
+  is posted here", "once the new build is ready", "wait for the fix". Only a decision recorded in
+  the ledger backs it (a build owner with a handoff for that build); otherwise say only what the
+  reader should do now (extractor #172, 2026-12-18: retracted 19 minutes later).
 - Write plainly and kindly, without filler or a "thanks for the report" opener, in the user's
   language when they did not write English. **At most 120 words**, links and quoted text excluded.
 - **Never repeat**: not the reporter's words, not an earlier comment, not the thread's history.

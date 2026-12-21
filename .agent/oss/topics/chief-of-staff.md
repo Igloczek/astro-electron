@@ -50,7 +50,9 @@ hold is lifted).
   an API change. No start messages, acknowledgements or chatter. Find the live `Chief of staff`
   with `thread_list` (`settled: false`, `titleContains: "Chief of staff"`) in this project; never
   reuse a remembered thread id.
-- **Every brief carries:** the report-in step above; the memory step ([memory](memory.md));
+- **Every brief carries:** the report-in step above, with the id of this project's live `Chief of
+  staff` thread that the launcher found just now, as the only place to report (several projects
+  have a thread of that name; extractor Build #181 reported to another project's on 2026-12-20); the memory step ([memory](memory.md));
   for anything touching an issue, its ledger and the gate ([issue-ledger](issue-ledger.md));
   "follow `.agent/oss/`" with links to the topics the task touches; the no-red-CI rule
   ([engineering](engineering.md)); and, for anything touching an issue, [closing](closing.md) and

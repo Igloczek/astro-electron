@@ -56,7 +56,7 @@ No "should fix it" and no test build.
 
 `oss_issue.ts final` (after the reporter confirmed, with the stable release out):
 
-> Confirmed by @reporter ([comment](<their comment>)): *(acceptance check)*
+> Confirmed by @reporter ([comment](<their comment>)):
 >
 > > *(their words)*
 >

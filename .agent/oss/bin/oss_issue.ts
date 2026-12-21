@@ -134,6 +134,8 @@ export const PROMISE = new RegExp(
 export const MENTION = /(?<![\w/.@`-])@([A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})\b/g;
 export const MENTION_CAP = 2;
 export const UNANSWERED_HOURS = 2;
+// A reporter-confirmed issue with no final after this long is a sweep finding.
+export const CONFIRMED_NO_FINAL_HOURS = 24;
 export const TAG_URL = /\/releases\/tag\/([^\s)\]>"']+)/g;
 export const REGRESSION_WORDS =
   /\b(regression|since (the )?(update|upgrad\w*)|after (the )?(update|upgrad\w*|updating)|stopped working|(broke|broken) (in|by|after|since)|worked (fine )?(in|on|before)|no longer works?|downgrad\w*)\b/i;
@@ -2048,7 +2050,13 @@ export class Gate {
       "acceptance check itself: a reply about something else (a manual workaround or prompt that worked, when the " +
       "acceptance check is that it works without one) is not it. If an AGENT comment asked the reporter a question " +
       "about the original problem or the acceptance check and the reporter has not answered it, `not-confirmed`, " +
-      "naming that question. A casual closing remark about checking again later (e.g. 'seems to work, I see it now, " +
+      "naming that question. Exception: a question an AGENT comment asked AFTER that confirmation, which only asks the " +
+      "reporter to re-check the same acceptance check (for example on the stable release that carries the same fix), " +
+      "does not block, because the reporter already answered it; only a later report from the reporter that " +
+      "something still fails, an unanswered question about a different problem, or an unanswered question that says " +
+      "the fix changed, was reworked or differs from the build they tested, does. A confirmation on the test build " +
+      "counts for a release that carries that same fix, unless an AGENT comment says the fix changed after that build. " +
+      "A casual closing remark about checking again later (e.g. 'seems to work, I see it now, " +
       "will check again during the week') does NOT contradict confirmation when the reporter observed the expected " +
       "fix and reports nothing still broken; still answer `not-confirmed` if anything remains broken, it only " +
       "partially works, or they have not tested the actual failing scenario yet. When in doubt, `not-confirmed`.\n\n" +
@@ -2202,7 +2210,9 @@ export class Gate {
   finalBody(ledger: Ledger, tag: string | null): string {
     const ev = ledger.items[0]?.evidence ?? {};
     const lines = [
-      `Confirmed by @${ev.by ?? ""} ([comment](${ev.comment ?? ""})): ${ledger.acceptance}`,
+      // Only the reporter's own words: the acceptance check is ours and may carry internal notes or
+      // conditions they never stated (retro 2026-W52: #180's final quoted a "(Means such as …)" note).
+      `Confirmed by @${ev.by ?? ""} ([comment](${ev.comment ?? ""})):`,
       "",
       `> ${ev.quote ?? ""}`,
       "",
@@ -2546,6 +2556,63 @@ export class Gate {
       const issue = states[ledger.issue] ?? this.gh.issue(ledger.issue);
       if (issue.labels?.some((l) => l.name === "triage-test")) continue;
       for (const f of recovery) add(ledger.issue, `flag:${f.kind}`, f.detail);
+    }
+    // A reporter-confirmed issue left open with no final: nothing on GitHub moves, so the issue scan above
+    // never sees it again (retro 2026-W52: #80 stayed open 7 days after its confirmation and release).
+    // Only when the final can pass: an answer, or a fix the newest stable release carries. A fix still
+    // waiting for its release is the release step's, not a daily final nudge the gate would refuse.
+    const stale = new Date(Date.now() - CONFIRMED_NO_FINAL_HOURS * 3_600_000).toISOString().slice(0, 19) + "Z";
+    let newestStable: string | null | undefined;
+    const stable = (): string | null => {
+      if (newestStable === undefined) {
+        const rels = this.gh
+          .releasesList()
+          .filter((r) => !r.draft && !r.prerelease && !r.tag_name.includes("-"))
+          .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+        newestStable = rels[0]?.tag_name ?? null;
+      }
+      return newestStable;
+    };
+    for (const ledger of Object.values(ledgers)) {
+      const original = ledger.items[0];
+      const at = original?.evidence?.at ?? "";
+      if (ledger.kind !== "issue" || ledger.closed || original?.status !== "reporter-confirmed" || !at || at > stale)
+        continue;
+      try {
+        // Held work is left alone (the holds file's own problems are reported by pausedRuns).
+        if (heldBecause(this.repo, ledger.issue)) continue;
+        const issue = states[ledger.issue] ?? this.gh.issue(ledger.issue);
+        if (issue.state !== "open" || issue.labels?.some((l) => l.name === "triage-test")) continue;
+        if (ledger.resolution !== "answer") {
+          const tag = stable();
+          if (!tag) continue;
+          // No commit recorded: the one `final` would derive from a merged `Refs #N` pull request (dry run).
+          const probe = structuredClone(ledger);
+          if (!probe.items[0]!.commit) this.deriveCommit(ledger.issue, "audit", probe, tag, true);
+          const sha = probe.items[0]!.commit;
+          if (!sha) continue;
+          const status = this.gh.compare(sha, tag);
+          if (status !== "ahead" && status !== "identical") continue;
+        }
+      } catch (err) {
+        if (err instanceof Refused) {
+          // A fix pull request still open is a wait; an ambiguous choice needs someone to record the commit.
+          if (/could not be read/.test(err.message)) add(ledger.issue, "audit-error", err.message);
+          else if (/ are all in /.test(err.message))
+            add(ledger.issue, "confirmed-no-final", `confirmed, but its final would be refused: ${err.message}`);
+          continue;
+        }
+        if (err instanceof Broken) {
+          add(ledger.issue, "audit-error", `confirmed-no-final could not be checked: ${String(err)}`);
+          continue;
+        }
+        throw err;
+      }
+      add(
+        ledger.issue,
+        "confirmed-no-final",
+        `the reporter confirmed the original on ${at} and there is still no final: nudge with --why final`,
+      );
     }
     findings.push(...this.stalePrereleases(states, ledgers));
     return findings;

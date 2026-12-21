@@ -20,8 +20,8 @@ below from the ledger ([issue-ledger](issue-ledger.md)). Never write it by hand.
 
 Short, generated (template in [comments](../templates/comments.md)):
 
-1. What was confirmed (the ledger's acceptance check), by whom, with a link to their comment and
-   their words quoted.
+1. Who confirmed, with a link to their comment and their words quoted. Only their words: never
+   the ledger's acceptance check, which is ours and may hold notes or conditions they did not state.
 2. **"The release with your fix is live"**, with a direct link to that exact version's release page
    (`https://github.com/{config.repo}/releases/tag/<tag>`) and a link to
    [the FAQ's update steps](../templates/FAQ.md) (`docs/FAQ.md#how-to-update`). No steps inline.

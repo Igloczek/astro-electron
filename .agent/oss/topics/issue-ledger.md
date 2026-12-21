@@ -91,8 +91,7 @@ A refusal means: do not post. Fix the ledger with what is true, or wait for the 
 
 Before cutting an alpha or a stable release, `{config.guard}` passes on the exact commit: the
 project's **real-path tests** (the code paths users hit, against recorded real responses rather than
-mocks of our own helpers) and a check that **the changed code paths are covered** by tests. A
-release that broke a download path nobody tested is what this prevents.
+mocks of our own helpers) and a check that **the changed code paths are covered** by tests.
 
 ## The sweep audits it
 
@@ -105,5 +104,6 @@ comment unanswered for 2 hours (`unanswered`), a confirmed original with other i
 have removed (`stale-prerelease`: a beta once a stable of its version or later is out, a superseded alpha, an alpha of an issue closed as not
 planned or closed with the stable release that carries its fix; an alpha no comment names yet is
 `unannounced-prerelease`, to announce; an unreadable one is an `audit-error`; neither is pruned),
-a deleted build our latest reply links (`dead-build-link`) and a paused run (`paused-run`). `final` records in the ledger, before posting, whether it
+a deleted build our last reply links (`dead-build-link`), a paused run (`paused-run`) and a
+confirmed issue a day with no final that can pass (`confirmed-no-final`). `final` records in the ledger, before posting, whether it
 closes the issue or the reporter already did (`finalMode`); a retried step follows it.
