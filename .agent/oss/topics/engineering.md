@@ -4,6 +4,10 @@
 
 - Code changes go through a pull request with a regression test. Whether a markdown-only edit may
   go straight to the default branch is the project's call (its `AGENTS.md`).
+  A project that allows it leaves Markdown paths out of its test workflow's `push:` trigger with
+  `paths-ignore` (not under `pull_request:` if that check is required, and never for a workflow
+  that runs validators reading docs, such as HACS reading the README). Agents never add
+  `[skip ci]`, which skips those validators too.
 - Requirements and commands are in the project's `AGENTS.md` and `CONTRIBUTING.md`.
   `{config.verify}` is the one full verification entrypoint.
 - Pull request titles, bodies, commit messages and squash-merge messages reference an issue as
