@@ -15,6 +15,10 @@ below from the ledger ([issue-ledger](issue-ledger.md)). Never write it by hand.
   works (or the maintainer decides).
 - **After an answer or workaround** (no release): when the reporter says it worked, without the
   release and update parts.
+- **Never twice on one confirmation:** an issue reopened after its final is a reopen to handle, not
+  a final due: `final` refuses it, and the audit lists it as `reopened-after-final`, never
+  `confirmed-no-final`. A confirmation written since lets `final` close it again; otherwise it is
+  the maintainer's to close ([closing](closing.md)), with the new problem split off.
 
 ## What it says
 

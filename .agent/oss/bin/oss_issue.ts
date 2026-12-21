@@ -998,6 +998,28 @@ export class Gate {
     );
   }
 
+  // The final already posted on the original's confirmation, if the issue was reopened since (extractor
+  // #135, 2026-12-21: confirmed and closed with its final on 12-13, reopened by the reporter with a new
+  // problem moved to #169, then nudged "final due" as if the confirmation were still unanswered). The
+  // reopen is the work: a fresh confirmation, or the new problem split off; never a second final on it.
+  // The original item's confirming comment counts by when it was written: recording it again is no
+  // fresh confirmation.
+  static finalSince(ledger: Ledger): string | undefined {
+    const evidence = ledger.items[0]?.evidence;
+    const at = Date.parse(evidence?.commentAt ?? evidence?.at ?? "");
+    if (ledger.closed || !Number.isFinite(at)) return undefined;
+    return ledger.comments
+      .filter((c) => c.kind === "final" && Date.parse(String(c.at ?? "")) >= at)
+      .map((c) => String(c.at))
+      .sort()
+      .at(-1);
+  }
+
+  static movedTo(ledger: Ledger, lead: string): string {
+    const moved = ledger.items.filter((i) => i.status === "moved" && i.movedTo).map((i) => `#${i.movedTo}`);
+    return moved.length ? lead + moved.join(", ") : "";
+  }
+
   static pendingKey(who: string, cmd: string): string {
     const id = who.includes(":") ? who.slice(who.indexOf(":") + 1) : who;
     return `${id}:${cmd}`;
@@ -2127,6 +2149,12 @@ export class Gate {
     if (!match || !norm(match.body ?? "").includes(norm(evidence.quote ?? ""))) {
       throw new Refused("the recorded confirmation is no longer in the thread");
     }
+    const used = Gate.finalSince(ledger);
+    if (used) {
+      throw new Refused(
+        `#${n} was reopened (or never closed) after its final on ${used}, which answered this confirmation: a confirmation written since lets \`final\` close it; otherwise it is the maintainer's to close (closing.md), never another final${Gate.movedTo(ledger, "; split off: ")}`,
+      );
+    }
     if ((ledger.flags ?? []).some((f) => f.kind === STALE_ACCEPTANCE && !f.resolved)) {
       throw new Refused(
         `#${n}'s acceptance check still holds a problem split off (${STALE_ACCEPTANCE}): restate it with \`acceptance\` first`,
@@ -2583,6 +2611,16 @@ export class Gate {
         if (heldBecause(this.repo, ledger.issue)) continue;
         const issue = states[ledger.issue] ?? this.gh.issue(ledger.issue);
         if (issue.state !== "open" || issue.labels?.some((l) => l.name === "triage-test")) continue;
+        // Reopened after the final this confirmation got: a reopen to handle, not a final due.
+        const used = Gate.finalSince(ledger);
+        if (used) {
+          add(
+            ledger.issue,
+            "reopened-after-final",
+            `reopened after its final on ${used}: handle the reopen; a confirmation written since lets \`final\` close it, otherwise list it for the maintainer to close${Gate.movedTo(ledger, " (split off: ")}${Gate.movedTo(ledger, "") ? ")" : ""}`,
+          );
+          continue;
+        }
         if (ledger.resolution !== "answer") {
           const tag = stable();
           if (!tag) continue;
