@@ -12,7 +12,7 @@ settle.
 2. `bun .agent/oss/bin/oss_check.ts --upstream` (same revision). Anything it reports (local edit,
    behind upstream, config or `AGENTS.md` errors) is drift in the report
    ([rule-changes](../topics/rule-changes.md)), as is an unreadable
-   [maintainer inbox](../topics/escalation.md#where-it-goes). Never fix `.agent/oss/` by hand.
+   [maintainer.json](../topics/escalation.md#where-it-goes). Never fix `.agent/oss/` by hand.
 3. Read this project's threads as
    [chief-of-staff](../topics/chief-of-staff.md#rules-for-every-thread) says, so nothing runs twice.
 
