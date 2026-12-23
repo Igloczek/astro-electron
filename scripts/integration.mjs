@@ -8,7 +8,8 @@
 // they use, public assets, astro:assets images, Astro fonts and preload
 // script, and that folder links, page links and redirects open their page.
 // Every build's output is also checked statically: each relative link and
-// asset reference in its HTML and CSS points at an existing file.
+// asset reference in its HTML and CSS points at an existing file, and the
+// output of a binary endpoint is byte-identical to what the endpoint returned.
 //
 //   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--build-only] [--keep]
 //
@@ -327,6 +328,30 @@ async function assertBuildOutput(dist, label, pages) {
   console.log(`${label}: ${total} URLs in the build output resolve: ${counts}`);
 }
 
+/**
+ * Checks the output of the fixture's endpoints: binary data byte for byte
+ * (also where it contains `/public/`), text with its paths rewritten.
+ * @param {string} app
+ * @param {string} label
+ */
+async function assertEndpointOutput(app, label) {
+  const photo = await readFile(path.join(app, "src/assets/photo.png"));
+  const expected = Buffer.concat([
+    photo,
+    Buffer.from(' "/public/pixel.svg" "/astro-electron/" '),
+  ]);
+  const actual = await readFile(path.join(app, "dist/endpoint.png"));
+  assert.ok(
+    actual.equals(expected),
+    `${label}: endpoint.png was changed (${expected.length} bytes returned, ${actual.length} in the build output)`,
+  );
+  assert.deepEqual(
+    await readJson(path.join(app, "dist/endpoint.json")),
+    { name: "zażółć", image: "./pixel.svg" },
+    `${label}: endpoint.json`,
+  );
+}
+
 // The long path: on Windows runners the temporary folder is an 8.3 short
 // path (RUNNER~1), which Vite resolves to the long one, so Astro no longer
 // matches a page's stylesheets to it and pages lose their <link> tags.
@@ -387,6 +412,7 @@ try {
       page("moved"),
       page("moved-page"),
     ]);
+    await assertEndpointOutput(app, `build (${format})`);
   };
   const launchBuilt = async (/** @type {"build" | "preserve"} */ mode) => {
     const [command, ...rest] = withDisplay([
