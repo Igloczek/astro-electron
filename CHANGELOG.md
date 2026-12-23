@@ -4,9 +4,11 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.1.4 - 2026-12-23
+
 ### Fixed
 
-- **Binary files from endpoints are no longer corrupted by `astro build`.** A prerendered endpoint that returns binary data, such as an Open Graph image, a font, a PDF or a zip file (`src/pages/og.png.ts`), was written back as text, which broke the file. Binary output now stays byte-identical. Paths in text output (HTML, CSS, JSON, XML, JavaScript and any other UTF-8 file) are rewritten as before, and HTML, CSS and other common text files that are not UTF-8 keep their characters.
+- **Binary files from endpoints are no longer corrupted by `astro build`.** A prerendered endpoint that returns binary data, such as an Open Graph image, a font, a PDF or a zip file (`src/pages/og.png.ts`), was written back as text, which broke the file. Files that are not UTF-8 text, or that contain NUL bytes, as these formats normally do, now stay byte-identical. A binary file that is pure UTF-8 text without NUL bytes, such as an ASCII-only PDF, still counts as text: matching `/public/` and `/astro-electron/` paths in it are rewritten. Paths in text output (HTML, CSS, JSON, XML, JavaScript and any other UTF-8 file) are rewritten as before, and in HTML, CSS and other common text file types that are not UTF-8, the other characters are now kept.
 
 ## 1.1.3 - 2026-12-12
 
