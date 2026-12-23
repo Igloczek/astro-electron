@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+### Fixed
+
+- **Binary files from endpoints are no longer corrupted by `astro build`.** A prerendered endpoint that returns binary data, such as an Open Graph image, a font, a PDF or a zip file (`src/pages/og.png.ts`), was written back as text, which broke the file. Binary output now stays byte-identical. Paths in text output (HTML, CSS, JSON, XML, JavaScript and any other UTF-8 file) are rewritten as before, and HTML, CSS and other common text files that are not UTF-8 keep their characters.
+
 ## 1.1.3 - 2026-12-12
 
 ### Fixed

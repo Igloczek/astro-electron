@@ -14,7 +14,7 @@ let counter = 0;
 
 /**
  * Writes the given files into a fresh build directory.
- * @param {Record<string, string>} files
+ * @param {Record<string, string | Buffer>} files
  * @param {string} [directoryName] the build directory's name
  */
 async function makeBuild(files, directoryName = String(counter++)) {
@@ -29,7 +29,9 @@ async function makeBuild(files, directoryName = String(counter++)) {
   }
   const read = (/** @type {string} */ name) =>
     readFile(path.join(dir, name), "utf8");
-  return { dir: pathToFileURL(dir + "/"), urls, read };
+  const readBytes = (/** @type {string} */ name) =>
+    readFile(path.join(dir, name));
+  return { dir: pathToFileURL(dir + "/"), urls, read, readBytes };
 }
 
 const page = `<link rel="stylesheet" href="/astro-electron/_astro/index.css">
@@ -223,4 +225,88 @@ test("works in a project path with spaces, non-ASCII and URL characters", async 
     await build.read("_astro/index.css"),
     `.a { background: url(../bg.png) }`,
   );
+});
+
+/**
+ * Builds the given endpoint outputs, one route per file.
+ * @param {Record<string, string | Buffer>} files
+ */
+async function buildEndpoints(files) {
+  const build = await makeBuild(files);
+  await runBuildDone(electron(), {
+    dir: build.dir,
+    assets: new Map(
+      Object.entries(build.urls).map(([name, url]) => [`/${name}`, [url]]),
+    ),
+  });
+  return build;
+}
+
+const latin1 = (/** @type {string} */ text) => Buffer.from(text, "latin1");
+
+test("leaves binary endpoint output byte-identical", async () => {
+  const paths = Buffer.from(' "/public/a.png" "/astro-electron/b.png" ');
+  const everyByte = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
+  const files = {
+    "og.png": Buffer.concat([everyByte, paths]),
+    // Invalid UTF-8 without a NUL byte.
+    "report.pdf": Buffer.concat([
+      Buffer.from("%PDF-1.7\n%"),
+      Buffer.from([0xe2, 0xe3, 0xcf, 0xd3]),
+      paths,
+    ]),
+    // Valid UTF-8 with NUL bytes.
+    "data.bin": Buffer.concat([Buffer.from([1, 0, 2, 0]), paths]),
+    "nested/download": Buffer.concat([everyByte, paths]),
+  };
+  const build = await buildEndpoints(files);
+  for (const [name, bytes] of Object.entries(files)) {
+    assert.deepEqual(await build.readBytes(name), bytes, name);
+  }
+});
+
+test("rewrites paths in text endpoint output of any type", async () => {
+  const text = '\uFEFF{"zażółć 🚀": "/public/a.png", "b": "/astro-electron/b"}';
+  const names = [
+    "a.json",
+    "a.xml",
+    "a.js",
+    "a.txt",
+    "a.custom",
+    "extensionless",
+  ];
+  const build = await buildEndpoints(
+    Object.fromEntries(names.map((name) => [name, text])),
+  );
+  for (const name of names) {
+    assert.equal(
+      await build.read(name),
+      '\uFEFF{"zażółć 🚀": "./a.png", "b": "./b"}',
+      name,
+    );
+  }
+});
+
+test("rewrites text files in a legacy encoding and keeps their other bytes", async () => {
+  const names = [
+    "a.css",
+    "a.html",
+    "a.xml",
+    "a.js",
+    "a.json",
+    "a.txt",
+    "a.SVG",
+  ];
+  const build = await buildEndpoints(
+    Object.fromEntries(
+      names.map((name) => [name, latin1('/* © é */ "/public/a.png"')]),
+    ),
+  );
+  for (const name of names) {
+    assert.deepEqual(
+      await build.readBytes(name),
+      latin1('/* © é */ "./a.png"'),
+      name,
+    );
+  }
 });

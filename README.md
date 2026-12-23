@@ -5,7 +5,6 @@ Astro-Electron is an integration designed to seamlessly incorporate Electron int
 ## Features
 
 - Effortless integration of Electron with Astro projects.
-- Automatic setup of the Electron environment during package installation.
 - Customizable Electron configuration with sensible defaults.
 
 ## Installation

@@ -1,3 +1,4 @@
+import { isUtf8 } from "buffer";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
@@ -40,6 +41,25 @@ const rootRelativePaths =
  * @param {string} relative
  */
 const urlPath = (relative) => relative.split(path.sep).join("/");
+
+/** File types that are text in any encoding. */
+const textFile = /\.(?:html?|css|[cm]?js|json|xml|svg|txt)$/i;
+
+/**
+ * The encoding to rewrite a build output file in, or `undefined` for binary
+ * data (an image, font, PDF or archive from an endpoint), which must stay as
+ * it is even when it contains something like `/public/`. Text is valid UTF-8
+ * without NUL bytes, whatever its name. A text file type in another encoding
+ * is read as Latin-1, which maps every byte to one character and back.
+ * @param {string} pathname
+ * @param {Buffer} bytes
+ * @returns {"utf8" | "latin1" | undefined}
+ */
+function textEncoding(pathname, bytes) {
+  const utf8 = isUtf8(bytes);
+  if (textFile.test(pathname)) return utf8 ? "utf8" : "latin1";
+  return utf8 && !bytes.includes(0) ? "utf8" : undefined;
+}
 
 /** A start tag, with `>` allowed inside quoted attribute values. */
 const startTag = (/** @type {string} */ names, flags = "i") =>
@@ -398,7 +418,10 @@ export default (integrationConfig) => {
 
         await Promise.all(
           [...files.values()].map(async (url) => {
-            const file = await fs.readFile(url, "utf-8");
+            const bytes = await fs.readFile(url);
+            const encoding = textEncoding(url.pathname, bytes);
+            if (!encoding) return;
+            const file = bytes.toString(encoding);
             const pageDir = path.dirname(fileURLToPath(url));
             const root = urlPath(path.relative(pageDir, outDir)) || ".";
             let output = file.replaceAll(rootRelativePaths, root);
@@ -411,7 +434,7 @@ export default (integrationConfig) => {
               });
             }
 
-            await fs.writeFile(url, output);
+            if (output !== file) await fs.writeFile(url, output, encoding);
           }),
         );
       },
