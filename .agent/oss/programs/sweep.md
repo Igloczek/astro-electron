@@ -61,6 +61,7 @@ settle.
   `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a superseded
   alpha its reporter said they are still testing; `paused-run` is resumed
   (`iglo.code workflow resume <run>`) or cancelled and nudged;
+  `merged-without-thanks`: as its detail says;
   `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused` gets its cause fixed (a missing merge commit is
   recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers match the thread ([records](../topics/ledger-records.md)); missing ones are
   created.

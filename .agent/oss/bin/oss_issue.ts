@@ -2513,7 +2513,8 @@ export class Gate {
 
       const original = ledger.items[0];
       const recorded = new Set(ledger.comments.map((c) => String(c.url ?? "")));
-      for (const c of this.gh.comments(n)) {
+      const comments = this.gh.comments(n);
+      for (const c of comments) {
         const body = c.body ?? "";
         if (!body.includes(MARKER) || recorded.has(c.html_url) || c.created_at < since) continue;
         // The review gate posts only on pull requests: the same text on an issue is a stray post.
@@ -2556,7 +2557,30 @@ export class Gate {
       if (issue.state === "open" && ledger.closed) {
         add(n, "reopened", "the ledger says closed but the issue is open: update the ledger and handle the report");
       }
-      if (issue.state === "closed" && !ledger.closed && !closedBotPr) {
+      // A merge ends a pull request without a recorded close (adapter #126, 2026-12-23). What can still be
+      // owed is the contributor's thank-you (topics/external-prs.md): any comment of ours since the merge
+      // but a CodeRabbit request or command. One outside the gate is `post-outside-workflow`'s to report.
+      const mergedAt = isPr ? (issue.pull_request as { merged_at?: string | null } | null)?.merged_at : null;
+      if (mergedAt) {
+        const author = (issue.user?.login ?? "").toLowerCase();
+        const ours = author === maintainer || this.agentLogins.has(author);
+        const afterMerge = (at: unknown) => Date.parse(String(at ?? "")) >= Date.parse(mergedAt);
+        const fromUs = (c: GitHubComment) =>
+          (this.isAgent(c) || (c.user?.login ?? "").toLowerCase() === maintainer) &&
+          !Gate.reviewRequest(c.body ?? "") &&
+          !/^\s*@coderabbitai\b.*\s*$/i.test(c.body ?? "");
+        const answered =
+          ledger.comments.some((c) => afterMerge(c.at)) || comments.some((c) => afterMerge(c.created_at) && fromUs(c));
+        if (!closedBotPr && !ours && !answered) {
+          add(
+            n,
+            "merged-without-thanks",
+            `merged ${mergedAt} with no comment from us since: once the release with it is out (at once if it needs ` +
+              `none), \`oss_issue.ts nudge ${n} --why "merged, thank-you due: reply with it and the ` +
+              `version, never nothing, even if thanked before the merge"\``,
+          );
+        }
+      } else if (issue.state === "closed" && !ledger.closed && !closedBotPr) {
         add(n, "ledger-open-issue-closed", "the issue is closed but the ledger is not");
       }
       if (issue.state === "closed" && ledger.closed?.recorded && ledger.closed.githubClosedAt !== issue.closed_at) {
