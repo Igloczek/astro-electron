@@ -103,9 +103,9 @@ exact words; `fixed-in` and `final` refuse until the ledger allows them.
 
 ## Don't stall on a silent reporter
 
-When the likely cause can be reproduced in our fixtures or on a setup we have, start the build
-instead of waiting for the reporter's data; ask only for what cannot be reproduced locally.
-Building never replaces the confirmation the path needs.
+When we can reproduce the likely cause in our fixtures or setup, start the build
+instead of waiting for the reporter's data; ask only for what we can't.
+Building never replaces a needed confirmation.
 
 ## The pull request
 
@@ -113,7 +113,8 @@ Building never replaces the confirmation the path needs.
   its body.
 - **The code that merges is the code that was confirmed.** `git diff <alpha tag> <PR head>` over the
   shipped code is empty, or differs only by a conflict-free rebase on the default branch
-  (`git range-diff`); any other change needs a new alpha and a new confirmation.
+  (`git range-diff`) or merge of it (empty `git show --remerge-diff`); anything else needs
+  a new alpha and confirmation.
 - `Chief of staff` merges a pull request tied to a user's report only when its decided path is met:
   proven by us (fast path or npm), or its alpha confirmed. Green checks alone, a test of a guess or
   silence are never enough. Only the maintainer can waive a confirmation.

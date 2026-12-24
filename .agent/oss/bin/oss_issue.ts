@@ -323,6 +323,7 @@ export interface PrActivityItem {
   at: string;
   body: string;
   state?: string;
+  commit?: boolean;
 }
 
 export interface WorkflowRun {
@@ -703,7 +704,7 @@ export class GitHub implements GitHubClient {
       commit: { committer: { date: string } };
     }>;
     for (const c of commits) {
-      out.push({ url: c.html_url, by: c.author?.login ?? "", at: c.commit.committer.date, body: "" });
+      out.push({ url: c.html_url, by: c.author?.login ?? "", at: c.commit.committer.date, body: "", commit: true });
     }
     return out;
   }
@@ -1607,6 +1608,9 @@ export class Gate {
     }
     if ("pull_request" in issue && issue.pull_request !== undefined) {
       for (const a of this.gh.prActivity(n)) {
+        // Our build's commits on a contributor's branch are neither news nor the maintainer answering by hand.
+        const by = a.by.toLowerCase();
+        if (a.commit && (by === maintainer || this.agentLogins.has(by))) continue;
         if (a.at > lastAgent && !a.body.includes(MARKER)) {
           newAct.push({ url: a.url, by: a.by, at: a.at, maintainer: a.by.toLowerCase() === maintainer });
         }
@@ -2855,6 +2859,18 @@ export class Gate {
           if (!(i in states)) states[i] = this.gh.issue(i);
           const issue = states[i]!;
           const closed = (ledgers[i]?.closed ?? {}) as { release?: string };
+          // A merge ends a pull request without a recorded close: its fix ships in the next stable.
+          const mergedAt = (issue.pull_request as { merged_at?: string | null } | null | undefined)?.merged_at;
+          const shippedIn = mergedAt
+            ? everything.find(
+                (s) =>
+                  !s.prerelease &&
+                  !s.draft &&
+                  !s.tag_name.includes("-") &&
+                  (s.published_at ?? "") > mergedAt &&
+                  (s.published_at ?? "") > (published[tag] ?? ""),
+              )?.tag_name
+            : undefined;
           if (newer.length > 0 && ann.has(tag)) {
             why = `superseded: ${newer[0]} was announced on #${i}`;
           } else if (newer.length > 0) {
@@ -2871,6 +2887,8 @@ export class Gate {
             why = `#${i} was closed as not planned`;
           } else if (issue.state === "closed" && (published[closed.release ?? ""] ?? "") > (published[tag] ?? "")) {
             why = `#${i} closed with stable ${closed.release}, which carries the fix`;
+          } else if (shippedIn) {
+            why = `#${i} was merged before stable ${shippedIn} was released`;
           }
         }
       } catch (err) {

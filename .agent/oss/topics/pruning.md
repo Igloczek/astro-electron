@@ -46,6 +46,10 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
   `gh release delete <tag> -R {config.repo} --yes --cleanup-tag`, or for a tag without a release
   `gh api -X DELETE repos/{config.repo}/git/refs/tags/<tag>`.
 - **Delete nothing when GitHub can't answer**: a failed lookup keeps everything.
+- **A temporary alpha branch has no pull request**, and GitHub links a fork's commit to its pull
+  request only after the merge. A tool that keeps a tag with "no pull request found" has not
+  decided: look the pull request up by the alpha's `<issue>` or its `Refs #N`. Nor may an
+  older alpha's merged pull request delete a newer one whose pull request is still open.
 - A deletion cannot be undone, so an agent reads the list first. Never touch a stable tag.
 - **On npm, agents cannot clean up**: they only have trusted publishing (`npm publish` from the
   publish workflow). An npm pre-release version, deprecation or dist-tag other than `latest` is
@@ -61,5 +65,7 @@ deleted, the GitHub release **and** its tag together. Stable releases are never 
 ## Other clutter
 
 - Duplicate agent comments with no reply between them are merged ([comms](comms.md)).
+- A leftover `alpha/*` branch whose alpha is published, or failed, is deleted once its
+  checks have finished ([alphas](alphas.md)).
 - Idle threads settle and finished ones' clean worktrees are removed
   ([chief-of-staff](chief-of-staff.md)).

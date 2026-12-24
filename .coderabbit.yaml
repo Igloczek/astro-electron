@@ -8,7 +8,7 @@ reviews:
     enabled: false
   review_progress: false
   commit_status: true
-  review_status: true
+  review_status: false
   collapse_walkthrough: true
   high_level_summary: false
   poem: false

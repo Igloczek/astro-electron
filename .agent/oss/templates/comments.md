@@ -35,10 +35,18 @@ No "should fix it" and no test build.
 > A reminder: *(the test build or release, with its link)* is waiting for your test. Could you try
 > it and reply whether it works?
 
+## Decision on a contributor's pull request
+
+> We're taking *(what we accept)*. We left out *(what)*, because *(why)*. In your branch we changed
+> *(what, with the commit)*. *(What we need from you, or "Nothing is needed from you.")*
+
+Changes not pushed yet, with a build that owns them: "We're changing *(what)* in your branch."
+
 ## Contributor thanks
 
 > Thank you for this! *(What happened: merged and shipped in [<version>](https://github.com/{config.repo}/releases/tag/<tag>);
-> or merged through `<branch PR>` with your commits credited; or the test build to try first.)*
+> or, only when we couldn't push to your branch, merged through `<branch PR>` with your commits
+> credited; or the test build to try first.)*
 
 ## Duplicate / not about this project
 

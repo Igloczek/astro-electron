@@ -109,10 +109,10 @@ Never promise delivery. Propose an API only after council agreement.
 
 On each nudge, reassess. Give one reply with the substantive result (including a decision against
 building), what to do next and only questions still needed. If a test build is coming and the
-decision alone changes nothing for the reporter, wait for the build.
+decision alone changes nothing for the reporter, wait for it. A decision on a contributor's PR
+[never waits](external-prs.md#tell-the-author-once-it-is-decided).
 
 ## Report
 
-Each step returns its findings to the workflow; the run's record is the report. Tell `Chief of
-staff` in one or two lines only when it matters (a build started, something needs the maintainer,
-another issue needs attention).
+Tell `Chief of staff` in one or two lines only when it matters (a build started, the
+maintainer or another issue needs attention).

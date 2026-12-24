@@ -338,6 +338,21 @@ export function review(
   const get = (path: string) => execute("gh", ["api", path]);
   const list = (path: string) =>
     (execute("gh", ["api", "--paginate", "--slurp", path + "?per_page=100"]) as Entry[][]).flat();
+  // Why this head's .coderabbit.yaml is not the managed one, or null.
+  const configProblem = () => {
+    let config: { type: string; content?: string };
+    try {
+      config = get(root + "/contents/.coderabbit.yaml?ref=" + head) as typeof config;
+    } catch (e) {
+      // A branch made before the project adopted the managed configuration (extractor #170).
+      if (e instanceof NotFound) return "the head has no .coderabbit.yaml; update the branch from the default branch";
+      throw e;
+    }
+    const managed = readFileSync(new URL("../templates/coderabbit.yaml", import.meta.url));
+    return config.type === "file" && config.content && Buffer.from(config.content, "base64").equals(managed)
+      ? null
+      : "the head's .coderabbit.yaml is not the managed one; undo any change to it and update the branch from the default branch";
+  };
   const current = () => {
     const pr = get(pull) as {
       state: string;
@@ -544,6 +559,12 @@ export function review(
       }
       return wait(request.created_at);
     }
+    // Such a head is blocked after its review too: don't spend the repository's hourly one on it.
+    const unmanaged = configProblem();
+    if (unmanaged) {
+      leave(repo, number, writer);
+      return blocked(unmanaged);
+    }
     const n = request ? attempts.length : 0;
     if (writer) {
       if ((get("user") as Actor).login !== maintainer || !current()) {
@@ -625,23 +646,8 @@ export function review(
   if (since) noteUsed(repo, number, since);
   leave(repo, number, true);
   if (!current()) return blocked("PR changed during review");
-  let config: { type: string; content?: string };
-  try {
-    config = get(root + "/contents/.coderabbit.yaml?ref=" + head) as typeof config;
-  } catch (e) {
-    // A branch made before the project adopted the managed configuration (extractor #170).
-    if (e instanceof NotFound)
-      return blocked("the head has no .coderabbit.yaml; update the branch from the default branch");
-    throw e;
-  }
-  if (
-    config.type !== "file" ||
-    !config.content ||
-    !Buffer.from(config.content, "base64").equals(
-      readFileSync(new URL("../templates/coderabbit.yaml", import.meta.url)),
-    )
-  )
-    return blocked("unexpected CodeRabbit configuration at PR head");
+  const unmanaged = configProblem();
+  if (unmanaged) return blocked(unmanaged);
   const evidence = { repo, number, head, reviews, inline, notes, status, checks };
   const digest = createHash("sha256").update(JSON.stringify(evidence)).digest("hex");
   const items = [

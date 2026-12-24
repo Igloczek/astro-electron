@@ -90,6 +90,9 @@ who answers later resumes the flow at once.
 
 ## Contributors and escalations
 
+- Once we decide what to do with an external contributor's pull request, one marked comment tells its
+  author ([external-prs](external-prs.md#tell-the-author-once-it-is-decided)). A decision is a concrete
+  result, never an empty acknowledgement.
 - Never merge or ship an external contributor's pull request silently: a marked comment thanks them
   and says what happened and the version it ships in ([external-prs](external-prs.md)).
 - Hand-offs, reviews, council records and escalations go to `Chief of staff`, and from it to the

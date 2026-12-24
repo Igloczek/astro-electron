@@ -12,7 +12,10 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    `bun .agent/oss/bin/oss_check.ts --pr N` from a clean, trusted default-branch checkout.
    Keep the checkout, config, environment, tool paths and private records outside PR control.
    Never execute contributor code to request or evaluate a review. Keep the shared root `.coderabbit.yaml` in sync
-   through vendoring. It disables automatic reviews to avoid racing the explicit request.
+   through vendoring. It disables automatic reviews to avoid racing the explicit request, and the
+   "Review skipped" comments that would follow (`review_status: false`). Refusals stay visible: the
+   rate-limit comment with its reset, and the `CodeRabbit` status ("Review rate limited", "Review
+   skipped"). A head with an older copy of the file is blocked until the default branch is merged in.
 2. The gate starts a keyed issue workflow for the PR head. Its dedicated step sends only the
    fixed CodeRabbit command under the conversation lock, with the agent marker and disclosure.
    This works even [below ten stars](https://kb.coderabbit.ai/articles/8856795235-how-do-i-activate-coderabbit-pro-for-my-open-source-project).
