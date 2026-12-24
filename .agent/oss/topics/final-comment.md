@@ -1,7 +1,9 @@
 # The final comment: the release is live, and a star, once
 
-Every issue we solve ends with one last marked comment. It is posted only after the reporter
-confirmed the fix works **and** the stable release that carries it is out. Nothing is posted after it, and it closes the issue as `completed`.
+Every issue a person reported ends, once solved, with one last marked comment ([our
+own](closing.md#our-own-issues) get a shorter one). It is posted only after the reporter confirmed
+the fix works **and** the stable release that carries it is out. Nothing is posted after it, and it
+closes the issue as `completed`.
 
 It is posted **only** by `oss_issue.ts final N --release <tag>` (`--no-release` for an answer or
 workaround), which refuses unless the ledger shows the original problem `reporter-confirmed` and a

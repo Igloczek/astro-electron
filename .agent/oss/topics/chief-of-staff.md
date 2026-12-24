@@ -100,7 +100,7 @@ hold is lifted).
   (threads find it by `settled: false`) and non-idle threads stay unsettled. Unsure: read the
   thread's last message and decide; never leave the call to the maintainer.
 - **Keep messages and tokens low.** Every message says only what the reader needs to act on. A
-  sweep that found nothing to act on reports one line and settles.
+  sweep that found nothing to act on sends none and settles.
 - **Repository hygiene.** Every writing `gh` command passes `-R {config.repo}`; every `gh api`
   write names `repos/{config.repo}/...` ([engineering](engineering.md)).
 

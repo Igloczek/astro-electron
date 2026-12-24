@@ -26,10 +26,11 @@ it in the same pull request.
 6. **Zero clutter.** Delete every obsolete temporary version (alphas resolved or superseded, betas)
    with its tag; stables are never deleted. npm unpublish, deprecate and dist-tag removal need the
    maintainer (agents only have trusted publishing): escalate.
-7. **Closing.** Never close issues except nonsense (spam, off-topic, duplicate). No auto-close for
-   a missing reproduction, silence or no confirmation. Use `Refs #N`, never closing keywords. Issues
-   close on the reporter's confirmation or by the maintainer. Issues closed before 2026-12-13 stay
-   as they are.
+7. **Closing.** Never close issues except nonsense (spam, off-topic, duplicate). No auto-close for a
+   missing reproduction, silence or no confirmation. Use `Refs #N`, never closing keywords. Issues
+   close on the reporter's confirmation or by the maintainer; an issue agents opened themselves,
+   which no person reported, is theirs to close once it is done (2026-12-24). Issues closed before
+   2026-12-13 stay as they are.
 
 Also standing (2026-12-13): one issue is one problem; "done", "fixed", "live" and the final comment
 are gated by the issue ledger ([issue-ledger](issue-ledger.md)); only the issue workflow posts;

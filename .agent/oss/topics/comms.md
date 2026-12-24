@@ -68,8 +68,8 @@ reproduces **their** failure and passes with the fix; then name the test, for ex
 `tests/test_x.py::test_y`, which reproduces your case". A test of our guess at their setup does not
 count. Otherwise say what changed, that we could not verify it on their setup, and ask: "This should
 fix it, but we couldn't verify it on your setup. Please install `1.3.0-alpha.80.1` and let us know
-if it works." A named test allows only the firmer wording; it never closes the issue
-([closing](closing.md)). The issue and its pull request stay open until the reporter confirms.
+if it works." A named test allows only the firmer wording; it never closes a
+reporter's issue ([closing](closing.md)), which stays open with its pull request until they confirm.
 
 ## Notify, don't rewrite
 
@@ -84,7 +84,7 @@ About 7 days after the comment that asked the reporter to act (an alpha, a relea
 a request for data or a reproduction) with no answer, the sweep nudges the issue's workflow
 (`oss_issue.ts nudge N --why "reminder due"`), which posts one short reminder: what to try
 again (with its link) and exactly what to send back. One per alpha, release or request, never a
-second. After that the issue stays open and the daily sweep lists it with its age; what happens
+second. After that the issue stays open and the sweep's next report lists it with its age; what happens
 next is in [escalation](escalation.md). Silence never merges, closes or confirms anything. A user
 who answers later resumes the flow at once.
 

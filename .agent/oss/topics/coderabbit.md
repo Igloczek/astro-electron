@@ -50,8 +50,7 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    - **Polish** (a nitpick, minor or trivial style, naming, wording, a stricter assertion or more
      cases in a test that already fails without the fix): fix it in the same push as a defect fix.
      With no defect to fix, or on the head after that push, never push for polish: record it
-     `deferred` with a follow-up (an open issue or another pull request in this repository that
-     carries it, named by `#N`) and merge the reviewed head.
+     `deferred` and merge the reviewed head. Pick it up later only if it is worth a change.
    - **A red default branch** ([engineering](engineering.md#no-red-ci)): its fix merges on the first
      head whose review shows no defect; all polish on it is deferred, never a reason for another hour.
    When unsure whether a finding is a defect, it is one. Council approvals, `{config.verify}` and
@@ -60,8 +59,8 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    each listed ID as a key and one string as its value (never a nested object or array). The
    string is `clear: `, `dismissed: `, `resolved: ` or `deferred: ` followed by specific evidence
    covering every finding in that item. Use `clear` for no findings, `dismissed` for a verified
-   false positive, `resolved` for a verified resolution and `deferred` for polish left for later
-   (step 3), naming why it is polish and its follow-up `#N` (the gate refuses one without). An
+   false positive, `resolved` for a verified resolution and `deferred` for polish left out
+   (step 3), naming why it is polish. An
    item with deferred polish and resolved or dismissed findings is `deferred`, its evidence covering
    them all. Never defer a defect. Leave unresolved items open. The gate
    names each rejected ID, or a missing object under the digest.
@@ -71,7 +70,7 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
      "<digest>": {
        "review-123": "clear: summary of the inline finding only",
        "inline-456": "dismissed: the caller rejects empty input before parsing, covered by the empty-input test",
-       "inline-789": "deferred: stricter assertion in a test that already fails without the fix; follow-up #42"
+       "inline-789": "deferred: stricter assertion in a test that already fails without the fix"
      }
    }
    ```

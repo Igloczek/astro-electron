@@ -364,7 +364,7 @@ export function closingProblems(pr: PrInfo, message = ""): string[] {
     const found = CLOSING.exec(text);
     if (found) {
       problems.push(
-        `the ${where} says ${JSON.stringify(found[0])}: write \`Refs #N\` (issues close on the reporter's confirmation)`,
+        `the ${where} says ${JSON.stringify(found[0])}: write \`Refs #N\` (issues close only through the gate)`,
       );
     }
   }

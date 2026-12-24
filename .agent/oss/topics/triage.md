@@ -51,9 +51,9 @@ Read the [ledger](issue-ledger.md) first. Apply these rules by kind.
   retains it until the maintainer deletes that revision.
 - **A security vulnerability posted publicly**: discuss no details; point to the project's
   `SECURITY.md` or the advisory form, and tell `Chief of staff` ([security](security.md)).
-- **A new, distinct problem inside an existing issue** (a regression, another device's failure, a
-  side finding): it becomes its own issue, linked and crediting the reporter (`newProblems` of the
-  investigate step; [issue-ledger](issue-ledger.md)). One issue is one problem.
+- **A second, distinct problem someone reports in an issue** (a regression, another device's
+  failure): it becomes its own issue, crediting them (`newProblems` of the investigate step;
+  [issue-ledger](issue-ledger.md)).
 - **A comment on an existing issue** (data we asked for, a confirmation, a failure report, a
   follow-up request): act on it so delivery moves; record a confirmation in the ledger with the
   reporter's exact words. Route verified facts in your own words to the
@@ -90,7 +90,6 @@ asked for a minimal reproduction), `wontfix`, `duplicate`, `invalid`.
   `oss_issue.ts nudge N --why "<outcome or blocker>"` on a decision (including no build), a
   conclusive experiment, a reporter blocker, a ready test build or a release. Only the workflow
   replies. If the owner stalled, have `Chief of staff` resume or reassign the work.
-- **Tell `Chief of staff`** the issue, the `Build #N` link and what was decided.
 
 ## The reply
 

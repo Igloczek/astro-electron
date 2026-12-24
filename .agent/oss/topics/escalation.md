@@ -53,10 +53,10 @@ fails: the item waits, and every sweep report repeats it as drift until it is fi
 - Anything the project's `AGENTS.md` names as the maintainer's (for example a 1.0.0 gate), once
   work is waiting on it.
 
-Not blockers, so never sent: routine merges, opt-in options, releases, security floor raises, open
-issues only the maintainer could close (answered `wontfix` requests, issues nothing can move
-further), a released fix awaiting confirmation, retro results, and anything
-this playbook lets agents decide. They stay in the project's own reports.
+Not blockers, so never sent: routine merges, closing our own finished issues, opt-in options,
+releases, security floor raises, open issues only the maintainer could close (answered `wontfix`
+requests, issues nothing can move further), a released fix awaiting confirmation, retro results, and
+anything this playbook lets agents decide. They stay in the project's own reports.
 
 ## How it reads
 

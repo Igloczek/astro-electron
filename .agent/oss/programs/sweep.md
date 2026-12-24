@@ -1,6 +1,6 @@
 # Program: daily sweep
 
-Run by `Chief of staff (daily sweep)`. You check everything, act through threads, report once, and
+Run by `Chief of staff (daily sweep)`. You check everything, act through threads, report and
 settle.
 
 ## 0. Set up
@@ -41,7 +41,7 @@ settle.
   join gets released now ([releases](../topics/releases.md)), and any confirmed fix waiting for its
   merge or release too.
 - **Fixes waiting for a user.** Open issues labelled `awaiting-confirmation`, every open alpha
-  (alpha path or fast-path/npm release), and every ledger whose original problem is not yet
+  (alpha path or fast-path/npm release), and every ledger (not `own`) whose original is not yet
   `reporter-confirmed`. For each: issue, path, version, days since the comment that
   asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.ts nudge N --why
   "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: an alpha's is a blocker
@@ -53,26 +53,28 @@ settle.
   results or a verified blocker. Track the owner until then. Never repeat an assignment or
   send routine nudges (including `unanswered` below) for that unchanged gap. Escalate a stalled
   recovery to `Chief of staff`.
-- **Ledger audit.** `bun .agent/oss/bin/oss_issue.ts audit`: every finding goes into the report
-  and gets acted on ([issue-ledger](../topics/issue-ledger.md)): an issue closed or final-commented
-  without a `reporter-confirmed` original gets a nudge (`--why "closed without confirmation"`; the
-  run reopens it with an honest reply); `unanswered`, `split-due`, `stale-promise`, `dead-build-link` and `unannounced-prerelease` get a nudge
-  with that word as `--why` (the run replies, splits, corrects the promise or announces the alpha, in one line);
-  `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a superseded
-  alpha its reporter said they are still testing; `paused-run` is resumed
-  (`iglo.code workflow resume <run>`) or cancelled and nudged;
-  `merged-without-thanks`: as its detail says;
-  `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused` gets its cause fixed (a missing merge commit is
-  recorded, a missed split done), then a nudge `--why "final due"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers match the thread ([records](../topics/ledger-records.md)); missing ones are
-  created.
-  For `flag:credential-warning`, nudge immediately if still outstanding and check delivery.
+- **Ledger audit.** `bun .agent/oss/bin/oss_issue.ts audit`: every finding goes into the report and
+  gets acted on ([issue-ledger](../topics/issue-ledger.md)): an issue closed or final-commented
+  without a `reporter-confirmed` original (or `own-done`) gets a nudge (`--why "closed without
+  confirmation"`; the run reopens it with an honest reply); `unanswered`, `split-due`,
+  `stale-promise`, `dead-build-link` and `unannounced-prerelease` get a nudge with that word as
+  `--why` (the run replies, splits, corrects the promise or announces the alpha);
+  `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a
+  superseded alpha its reporter said they are still testing; `paused-run` is resumed (`iglo.code
+  workflow resume <run>`) or cancelled and nudged; `merged-without-thanks`, `own-not-closed`: as they
+  say; `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused` or `flag:own-done-refused`:
+  fix the cause (a missing merge commit, a missed split), then nudge `--why "final
+  due"` or `"own issue done"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers match the thread
+  ([records](../topics/ledger-records.md)); missing ones are created. For `flag:credential-warning`,
+  nudge at once if still outstanding; check delivery.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues
-  whose reporter says it still fails: nudge them, and the run reopens them as that topic says.
+  whose reporter says it still fails: a nudge reopens them.
   Confirmed issues missing their [final](../topics/final-comment.md) (`confirmed-no-final`) get a
   nudge `--why "final due"`, never a reporter reminder.
-- **Open issues and recent comments** with no answer or owner go through the issue workflow.
-  Apply the recovery rule above first.
+- **Open issues and recent comments** with no answer or owner go through the issue workflow. Apply
+  the recovery rule above first. Record [our own issues](../topics/closing.md#our-own-issues)
+  (`own`).
 - **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in one
   direct commit with `[skip ci]` ([engineering](../topics/engineering.md#changes)). A question
   replies keep answering by hand is a FAQ gap: add it to `.agent/oss.json` (`faq.extra`, through a
@@ -104,5 +106,4 @@ posts on an issue. Escalate only what [escalation](../topics/escalation.md) list
 One message to `Chief of staff`, only when you acted, are blocked, need a decision or have a blocker
 for the maintainer: what you merged, released (versions), launched, pruned (tags), reopened
 or escalated; the fixes waiting for a user with their age; drift; the default branch's CI. When
-everything is quiet, report "All clear — nothing needs attention." (with the waiting list, if any),
-reply with the same line, and settle this thread (`thread_organize`, `action: "settle"`).
+everything is quiet, send nothing (maintenance reports). Settle this thread (`thread_organize`, `action: "settle"`).

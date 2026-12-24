@@ -40,4 +40,5 @@ that touches no code (stale memory, docs) goes straight to the default branch wi
 ## 2. Report and settle
 
 One message to `Chief of staff`: what each round changed (pull requests), what was postponed and
-why, and the security and upstream results. Nothing to do: one line. Settle the thread.
+why, and the security and upstream results. Nothing changed, postponed or found: only the
+security check's section, evidence and residual risk. Settle the thread.

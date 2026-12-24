@@ -681,11 +681,7 @@ export function review(
           return [
             `${id} does not start with "clear: ", "dismissed: ", "resolved: " or "deferred: " followed by evidence`,
           ];
-        if (!value.startsWith("deferred: ")) return [];
-        // A valid minor finding left for later names where it is followed up: not this pull request,
-        // which its merge closes.
-        const refs = [...value.matchAll(/(?:^|[^\w&/.-])#([1-9]\d*)\b/g)].map((m) => Number(m[1]));
-        return refs.some((n) => n !== number) ? [] : [`${id} is deferred without a follow-up #N other than #${number}`];
+        return [];
       });
       if (!problems.length) return { state: "ready", message: `triaged CodeRabbit feedback at ${head}` };
       rejected = problems.join("; ");

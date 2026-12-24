@@ -9,6 +9,12 @@ This directory is vendored, byte for byte, from
 ([rule changes](topics/rule-changes.md)); `VERSION.json` names the version, commit and content hash
 of this copy.
 
+## Only with a reason
+
+Do something only when there is a reason for it: no spam, no ceremony. That goes for issues, pull
+requests, comments and messages alike. This is a pointer, not a ban: open an issue for your own
+finding when it has a real use, not because a finding needs one.
+
 ## How to read it
 
 - **The project's config** is `.agent/oss.json` ([schema](oss.schema.json)): the repository, its

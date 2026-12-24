@@ -2,8 +2,8 @@
 
 `oss-issue` starts immediately and locks each issue or pull request to one active run.
 Only the workflow writes through the [gate](../topics/issue-ledger.md) (`oss_issue.ts`).
-Do only the step in your brief. Never comment, close, reopen, review or edit on GitHub yourself.
-Settle this thread at the end of every turn; a later step that needs it wakes it.
+Do only the step in your brief, never writing to GitHub yourself.
+Settle this thread at the end of every turn; a later step wakes it.
 Only handoff applies labels. The urgent safety exceptions in [triage](../topics/triage.md) take priority.
 
 Before any step: `git fetch --no-tags origin`, then read `.agent/oss.json`, the project's
@@ -38,19 +38,20 @@ Set `replyNow` to null unless [The reply](../topics/triage.md#the-reply) gives a
 Name what changes now or exactly which fact blocks which step. Include duties such as a reopen,
 a dead build link or an untold decision on a contributor's PR as `required` even during a build.
 
-- **One issue is one problem.** Never split off a possible cause. Propose each distinct problem
+- **One issue is one problem.** Never split off a possible cause. Propose each distinct problem a
+  person reported (our own finding only when [an issue is of use](../README.md#only-with-a-reason))
   in `newProblems` with an item ID, short title and body (what, evidence links), its own
   `acceptance` (what the reporter must observe for that problem only) and `parentAcceptance` (this
-  issue's check restated without it). After handoff the workflow splits, credits the reporter
-  and marks the item moved. Draft gets the URL. Never mention a refused split.
+  issue's check restated without it). After handoff the workflow splits, credits the reporter and
+  marks the item moved. Draft gets the URL. Never mention a refused split.
 
 ## decide
 
 Propose a position and action consistent with the investigation. Write nothing. Include any
 acceptance mismatch and concise public-safe `positionEvidence`. Keep the recorded position
 verbatim unless `newEvidence` names what changed. The reply then says so. Independent review
-checks both research and decision before the workflow records the approved position. If asked
-to correct it, do the missing checks and replace the proposal.
+checks both before the workflow records the position. If asked to correct it, do the missing
+checks and replace the proposal.
 
 Hold `fixed-in` and `final` without matching proof of the recorded acceptance.
 Prefer these actions in order:
@@ -63,18 +64,19 @@ Prefer these actions in order:
   ([final-comment](../topics/final-comment.md)).
 - `fixed-in`: npm or the fast path, the fix is released and a test reproduces the reporter's case
   ([reported-fixes](../topics/reported-fixes.md)): name the release tag.
+- `own-done`: the ledger has `own` and [everything is done](../topics/closing.md#our-own-issues):
+  name the release tag, or null if only tests, CI or docs changed. It needs no `acceptanceProof`:
+  the gate checks each item, writes the comment and closes.
 - `close`: spam, off-topic (including a report about another project), or a duplicate (`duplicateOf`), as
-  [closing](../topics/closing.md) allows. Nothing else is closed.
+  [closing](../topics/closing.md) allows.
 - A `split due` nudge: the original is confirmed and another item is still open. Investigate
   returns that item in `newProblems`, so it gets its own issue before `final`.
-- A `dead-build-link` nudge: our latest reply links a build that was deleted. `reply` with the
-  replacement build, or with one line saying it was removed (FAQ link, reply for a fresh build).
-  Never `nothing`.
+- A `dead-build-link` nudge: `reply` with the replacement build, or one line saying it was removed
+  (FAQ link, reply for a fresh build). Never `nothing`.
 - `reply`: apply [The reply](../topics/triage.md#the-reply). Justify why now against the primary
-  request and pending work. A verified finding alone is insufficient. Name `claimBasis` (a ledger
-  item) for a result.
+  request and pending work. Name `claimBasis` (a ledger item) for a result.
 
-Return one action, position, why, release tag for `final`/`fixed-in`, and `reopen` if a closed
+Return one action, position, why, release tag, and `reopen` if a closed
 issue's problem is back.
 
 ## handoff
@@ -87,8 +89,8 @@ alphas, releases and merges to Build. Arrange follow-up and return actual `build
 - **Update the ledger** with a reporter's confirmation (`item set ... reporter-confirmed` with
   the comment URL and their exact words; only the reporter confirms), a user who says in a comment
   that they have the same problem (`affected LOGIN --comment URL`), a sub-problem (`item add`).
-- Add reviewed split items before the workflow splits them. Record `test-passing` with the test
-  reproducing their case and `fix-in-build` when a build carries the fix.
+- Add reviewed split items. Record `test-passing` with the test
+  reproducing the case and `fix-in-build` when a build carries the fix.
 
 ## draft
 
@@ -96,8 +98,7 @@ Keep the approved position and action in the reply ([comms](../topics/comms.md),
 [templates/comments.md](../templates/comments.md)). Return only its body; the gate adds the marker.
 
 - At most 120 words, links and quoted text excluded. Combine the outcome and remaining questions.
-  Keep an early reply to its immediate purpose. Omit optional diagnostics and internal plans.
-- Never repeat the reporter or an earlier comment, never restate the thread.
+  Omit optional diagnostics and internal plans.
 - FAQ steps (updating, installing a test build, going back, diagnostics, how to report) are a
   link to `docs/FAQ.md#<anchor>`, never spelled out.
 - Say "should fix it, please test" for anything a test or the reporter has not shown; "fixed" only

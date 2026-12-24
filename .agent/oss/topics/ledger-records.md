@@ -1,6 +1,6 @@
 # Ledger records that post nothing
 
-The issue ledger ([issue-ledger](issue-ledger.md)) also takes four records that write nothing to
+The issue ledger ([issue-ledger](issue-ledger.md)) also takes these records that write nothing to
 GitHub. Their evidence goes into the public ledger: links and facts, nothing private.
 
 - **A dealt-with flag.** `oss_issue.ts resolve N --as WHO --kind K --evidence ...` marks the open
@@ -25,6 +25,8 @@ GitHub. Their evidence goes into the public ledger: links and facts, nothing pri
   no fix commit, build or passing test on a live item (now or before), no fixed-in comment, no open
   or merged `Refs #N` pull request. An answer closes with `final --no-release`; a fix needs its
   release.
+- **An issue of our own, and its documented exceptions** (`own`, `exception`):
+  [closing](closing.md#our-own-issues).
 - **A close made outside the gate that needs no comment.** `record-close N --as WHO --evidence ...`
   records a pull request closed unmerged, or an issue closed as not planned or a duplicate, by a
   person (not an agent account), from outside a workflow run. A close as completed still needs the

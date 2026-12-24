@@ -58,8 +58,9 @@ short form. Whatever the project's tooling, these hold:
 - Every issue the release fixes gets `oss_issue.ts nudge N --why "released <tag>"`; its workflow
   posts the next comment in the order of [reported-fixes](reported-fixes.md), through the gate:
   after a confirmed alpha, the [final comment](final-comment.md) that closes it (`final`); after a
-  fast-path or npm release, `fixed-in`. An issue the release should fix but nobody confirmed stays
-  open, and a release containing a related commit is never by itself a reason to comment.
+  fast-path or npm release, `fixed-in`; [our own issue](closing.md#our-own-issues), `own-done`. An
+  issue the release should fix but its reporter hasn't confirmed stays open, and a release
+  containing a related commit is never by itself a reason to comment.
 - An external contributor's merged pull request gets its thank-you with the shipped version
   ([external-prs](external-prs.md)).
 - Run the pre-release prune ([pruning](pruning.md)) until `oss_issue.ts audit` lists no

@@ -14,8 +14,9 @@ Two reviewers work independently on the same data. Read every agent comment of t
 ledgers and the runs, and the projects' `Chief of staff` sweep reports (`thread_read` on each
 `chiefOfStaffThread` in `week.json`, last 7 days). Look for concrete failures, each with links:
 
-- a claim retracted or contradicted later; a position changed without new evidence; "fixed",
-  "live" or a final comment before the reporter confirmed; an issue closed or reopened wrongly;
+- a claim retracted or contradicted later; a position changed without new evidence; "fixed", "live"
+  or a final comment before the reporter confirmed (our own issues close with `own-done`); an issue
+  closed or reopened wrongly;
 - walls of text, repetition, routine steps spelled out instead of the FAQ, several replies where one
   would do, a reply with nothing for the reader;
 - a standing rule broken ([standing-rules](../topics/standing-rules.md)): a star ask out of place,

@@ -1,13 +1,13 @@
 # Fixing a user's report
 
-Fixes kept being announced as done and then the reporter came back, again and again, saying it
-still didn't work. So a fix for a problem someone other than the maintainer reported (in an issue or
-in their own pull request), whatever kind of change it is, ships only when we are sure it fixes
+Fixes kept being announced as done and then the reporter came back saying it still didn't work.
+So a fix for a problem someone other than the maintainer reported (in an issue or
+in their own pull request), whatever kind of change, ships only when we are sure it fixes
 **their** problem. Which path it takes depends on the channel and on whether we can prove it
-ourselves, never on how urgent it is.
+ourselves, never on urgency.
 
-Work no user reported (Dependabot, refactors, our own fixes and features) keeps the normal flow:
-merge when reviewed and green, then [releases](releases.md).
+Work no user reported (Dependabot, refactors, our own work) keeps the normal flow: merge when
+reviewed and green, [release](releases.md), [close our own issue](closing.md#our-own-issues).
 
 Apply [the feature decision](autonomy.md#is-a-feature-needed) before choosing a path. The default
 alpha tests a justified change against the reporter's outcome. It cannot establish the need for
