@@ -38,7 +38,7 @@ found it, with a link>"` (`--undo` takes it back). Not ours, so they wait for a 
 - for any item but `original`: moved to its own issue, or dropped with a reason.
 
 A rare case we leave as it is doesn't block closing once it is documented: `oss_issue.ts exception N
---as WHO --text "<the case>" --documented <URL>`. Then `nudge N --why "own issue done"`. A fresh
+--as WHO --text "<the case>" --documented <URL>` (`--drop --text "<the case>"` takes it back). Then `nudge N --why "own issue done"`. A fresh
 reviewer checks all of this against the thread and the changes, and the gate writes one short comment:
 what was done, the test, the release, the exceptions. No thanks, no star.
 

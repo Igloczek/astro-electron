@@ -17,6 +17,7 @@
  *   oss_issue.ts affected N --as WHO LOGIN --comment URL
  *   oss_issue.ts own N --as WHO --evidence TEXT [--undo]   an issue agents opened, which no person reported
  *   oss_issue.ts exception N --as WHO --text TEXT --documented URL   what our own issue leaves as it is
+ *   oss_issue.ts exception N --as WHO --drop --text TEXT   take one back
  *   oss_issue.ts position N --as WHO --text TEXT --evidence TEXT [--new-evidence TEXT]
  *   oss_issue.ts flag N --as WHO --kind KIND --detail TEXT
  *   oss_issue.ts resolve N --as WHO --kind KIND --evidence TEXT
@@ -1007,6 +1008,58 @@ export class Store implements LedgerStore {
 
 // ---------------------------------------------------------------- the gate
 
+// Where the object or array opening at START ends (exclusive), brackets inside its strings not counted; -1
+// if it never does.
+function jsonEnd(text: string, start: number): number {
+  let depth = 0;
+  let quoted = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]!;
+    if (quoted) {
+      if (c === "\\") i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"') quoted = true;
+    else if ("{[".includes(c)) depth++;
+    else if ("}]".includes(c) && --depth === 0) return i + 1;
+  }
+  return -1;
+}
+
+function parsed(json: string): object | null {
+  try {
+    return JSON.parse(json) as object;
+  } catch {
+    return null;
+  }
+}
+
+// The last top-level JSON object with a verdict in a reviewer's output; prose and code fences around it are
+// ignored. An unmatched bracket, or one of the answer's keys outside valid JSON, means a broken answer, which
+// may quote another verdict in its reasons or correct an earlier one: then nothing in the output counts.
+export function readVerdict(text: string): { verdict: unknown; reasons?: unknown } | null {
+  let found: { verdict: unknown; reasons?: unknown } | null = null;
+  let outside = "";
+  let from = 0;
+  let at = text.search(/[{}[\]]/);
+  while (at !== -1) {
+    const end = "{[".includes(text[at]!) ? jsonEnd(text, at) : -1;
+    if (end === -1) return null;
+    const span = text.slice(at, end);
+    const value = parsed(span);
+    if (!value && /\b(?:verdict|reasons)\W*[:="'`“”‘’]/.test(span)) return null;
+    if (value) {
+      outside += text.slice(from, at) + " ";
+      from = end;
+      if ("verdict" in value) found = value as { verdict: unknown; reasons?: unknown };
+      else if ("reasons" in value) return null;
+    }
+    const next = text.slice(end).search(/[{}[\]]/);
+    at = next === -1 ? -1 : end + next;
+  }
+  outside += text.slice(from);
+  return /["']verdict\\?["']\s*:/.test(outside) ? null : found;
+}
+
 function parentOf(issue: GitHubIssue): number {
   // The gate writes its own line last; the text above it may mention other splits.
   return Number([...(issue.body ?? "").matchAll(/\bSplit from #(\d+)/g)].at(-1)?.[1] ?? 0);
@@ -1601,6 +1654,18 @@ export class Gate {
     });
   }
 
+  dropException(n: number, who: string, text: string): Ledger {
+    return this.write(n, who, "exception dropped", (ledger) => {
+      const kept = (ledger.exceptions ?? []).filter((e) => norm(e.text) !== norm(text));
+      if (kept.length === (ledger.exceptions ?? []).length) {
+        const recorded = (ledger.exceptions ?? []).map((e) => JSON.stringify(e.text)).join(", ");
+        throw new Refused(`no such exception; recorded: ${recorded || "none"}`);
+      }
+      if (kept.length) ledger.exceptions = kept;
+      else delete ledger.exceptions;
+    });
+  }
+
   decisionText(url: string): string | null {
     const base = `https://github.com/${this.repo}/blob/${this.config.defaultBranch}/`;
     if (!url.startsWith(base) || /[\s)]/.test(url)) return null;
@@ -1796,7 +1861,12 @@ export class Gate {
     const full = this.ownDoneBody(ledger, proof);
     const body = replyWords(full) > WORD_CAP ? this.ownDoneBody(ledger, proof, false) : full;
     const words = replyWords(body);
-    if (words > WORD_CAP) throw new Refused(`${words} words, over the ${WORD_CAP}-word cap: shorten the exceptions`);
+    if (words > WORD_CAP) {
+      throw new Refused(
+        `${words} words, over the ${WORD_CAP}-word cap: shorten the exceptions (\`exception ${n} --as WHO --drop --text TEXT\`, ` +
+          "then add the shorter one)",
+      );
+    }
     const reasons = this.reviewOwn(ledger, issue, comments, proof);
     if (reasons.length) throw new Refused(reasons.join("; "));
     if (dryRun) return body;
@@ -2512,21 +2582,11 @@ export class Gate {
       const msg = out.error ? String(out.error) : (out.stderr || `exit ${out.status}`).trim().slice(0, 200);
       return [`the reviewer could not run (${msg}); failing closed`];
     }
-    const verdicts = [...out.stdout.matchAll(/\{[^{}]*"verdict"[^{}]*\}/gs)].map((m) => m[0]);
-    const last = verdicts.at(-1);
-    if (!last) return ["the reviewer gave no readable verdict; failing closed"];
-    let verdict: { verdict?: string; reasons?: string[] };
-    try {
-      verdict = JSON.parse(last) as { verdict?: string; reasons?: string[] };
-    } catch {
-      return ["the reviewer gave no readable verdict; failing closed"];
-    }
-    if (verdict.verdict !== yes) {
-      return (verdict.reasons && verdict.reasons.length > 0 ? verdict.reasons : [`not ${yes}`]).map(
-        (r) => `reviewer: ${r}`,
-      );
-    }
-    return [];
+    const answer = readVerdict(out.stdout);
+    if (!answer) return ["the reviewer gave no readable verdict; failing closed"];
+    if (answer.verdict === yes) return [];
+    const reasons = Array.isArray(answer.reasons) && answer.reasons.length ? answer.reasons : [`not ${yes}`];
+    return reasons.map((r) => `reviewer: ${r}`);
   }
 
   reporterClosed(ledger: Ledger, issue: GitHubIssue, comments: GitHubComment[]): boolean {
@@ -3523,13 +3583,13 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
         flags.has("--undo"),
       );
     } else if (cmd === "exception") {
-      const { pos, vals } = parseOpts(rest, new Set(["--as", "--text", "--documented"]), new Set());
-      out = g.exception(
-        reqInt(pos[0], "issue number"),
-        reqVal(vals, "--as"),
-        reqVal(vals, "--text"),
-        reqVal(vals, "--documented"),
-      );
+      const { pos, vals, flags } = parseOpts(rest, new Set(["--as", "--text", "--documented"]), new Set(["--drop"]));
+      const n = reqInt(pos[0], "issue number");
+      const who = reqVal(vals, "--as");
+      const text = reqVal(vals, "--text");
+      out = flags.has("--drop")
+        ? g.dropException(n, who, text)
+        : g.exception(n, who, text, reqVal(vals, "--documented"));
     } else if (cmd === "position") {
       const { pos, vals } = parseOpts(rest, new Set(["--as", "--text", "--evidence", "--new-evidence"]), new Set());
       out = g.position(
