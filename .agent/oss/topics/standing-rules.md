@@ -33,5 +33,6 @@ it in the same pull request.
    2026-12-13 stay as they are.
 
 Also standing (2026-12-13): one issue is one problem; "done", "fixed", "live" and the final comment
-are gated by the issue ledger ([issue-ledger](issue-ledger.md)); only the issue workflow posts;
-replies are short, never repeat, and link the FAQ ([comms](comms.md)).
+are gated by the issue ledger ([issue-ledger](issue-ledger.md)); only the issue workflow posts,
+plus the sieve's one first comment on a pull request; replies are short, never repeat, and link the FAQ
+([comms](comms.md)).

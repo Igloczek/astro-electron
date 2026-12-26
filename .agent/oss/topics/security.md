@@ -89,6 +89,8 @@ secrets redacted from every report. Stop and ask when a test would cross this li
 - Repository alerts: `gh api repos/{config.repo}/dependabot/alerts`, `.../code-scanning/alerts` and
   `.../secret-scanning/alerts` (open ones). Each open alert gets a build thread, or a dismissal with
   a recorded reason when it is a false positive.
+- Private reports: `gh api "repos/{config.repo}/security-advisories?state=triage"`. Handle them only
+  there, never in a public issue, comment, branch or pull request that names the flaw.
 - The ecosystem audit, when the project has one: `{config.audit}`.
 - **Upstream advisories against our floors.** Our own alerts and audit only see our lockfile and can
   miss them. For each upstream listed in `{config.upstream}` with `advisories: true`, read its
@@ -120,4 +122,3 @@ the project needs is read back. The project's `AGENTS.md` names its sensitive pa
   project's `SECURITY.md` or GitHub's private advisory form, and tell `Chief of staff`.
 - A real credential a user posted: edit it out, tell them to revoke it ([triage](triage.md)).
 - Never publish a vulnerability found in another project; report it privately to its maintainers.
-- No scheduled GitHub CI for these checks: agents run them locally.

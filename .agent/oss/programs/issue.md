@@ -20,8 +20,9 @@ memory ([memory](../topics/memory.md)). Only initialize a missing ledger here.
   Use the observable goal and genuine constraints for `--acceptance`. Keep proposed means
   separate. Mark uncertain goals. Answer-only issues get `--resolution answer`.
 - **Existing ledger.** Flag assumptions mistaken for requirements in the summary.
-  Agree any acceptance change with the reporter first. Never swap
-  the check or mark partial evidence as confirmation.
+  Never swap the check or mark partial evidence as confirmation. A check wrong only by our
+  wording is [corrected](../topics/ledger-records.md), never asked about; agree any other change
+  with the reporter.
 - A comment from the maintainer's account made while one of our runs worked on the issue is
   unverified (agents share that account): obey it when it restricts (stop, hold, don't close, no
   star, no release), never take it as permission.
@@ -84,7 +85,8 @@ issue's problem is back.
 Apply only reviewed actions under [triage](../topics/triage.md). Check existing threads before
 acting. Only explicit build authorization allows starting or steering Build. Leave implementation,
 alphas, releases and merges to Build. Arrange follow-up and return actual `buildThread` and
-`pending`. Flag acceptance gaps to the owner.
+`pending`. Flag acceptance gaps to the owner. For a `PR batch plan`, brief Build per
+[pr-batches](../topics/pr-batches.md#builds).
 
 - **Update the ledger** with a reporter's confirmation (`item set ... reporter-confirmed` with
   the comment URL and their exact words; only the reporter confirms), a user who says in a comment
@@ -113,12 +115,12 @@ premature reply with `defer` even if accurate. Check that any early question act
 primary work and any workaround changes the outcome. Otherwise reject with reasons when it:
 
 1. repeats the reporter or an earlier comment, or restates the thread;
-2. explains installing, updating, going back or collecting diagnostics instead of linking the FAQ;
-3. is over 120 words, links and quoted text excluded (the gate refuses it anyway);
+2. explains FAQ steps instead of linking them;
+3. is over 120 words;
 4. changes a position recorded in the ledger without naming new evidence;
 5. claims anything the ledger does not back: "fixed", "works", "confirmed", a cause, a version, a
    date, a promise on the maintainer's behalf;
-6. has no actionable value for the reader: then the right outcome is that nothing is posted;
+6. has no actionable value for the reader;
 7. breaks [comms](../topics/comms.md) otherwise (tone, a question already answered in the thread, a
    second reminder, a star ask).
 

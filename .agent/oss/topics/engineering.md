@@ -18,9 +18,8 @@
     cap) on that head first, as every push does ([no red CI](#no-red-ci)), including what a workflow
     would check on those files (a link check on Markdown or memory notes): read `.github/workflows`
     and run that check locally when `{config.verify}` lacks it. HACS's Docker validation of the
-    README is the accepted exception: it checks little more than that the README exists, and the
-    next code push runs it. On a red default branch, a failure origin's head already has, in code
-    the change does not touch, does not block it: name the failure in the hand-off.
+    README is the accepted exception: the next code push runs it. On a red default branch, a
+    failure origin's head already has, in code the change does not touch, does not block it: name the failure in the hand-off.
   - No review reads the change, so check the diff yourself against the public-notes rules
     ([memory](memory.md)): no secrets, private data, hostnames or local paths.
   - Its subject ends with `[skip ci]` (`docs(memory): ... [skip ci]`). Push it alone, directly on
@@ -41,8 +40,7 @@
 - Pull request titles, bodies, commit messages and squash-merge messages reference an issue as
   `Refs #N`, never with a closing keyword ([closing](closing.md)); `oss_check.ts --pr N` checks it
   before every merge and enforces [CodeRabbit review](coderabbit.md). Run it from the trusted default branch as soon as the PR is ready and again immediately before merging.
-- Write scripts in **Bun + TypeScript** — no Python or bash/shell scripts unless Python is
-  technically unavoidable (for example, a Python plugin or integration runtime).
+- Write scripts in **Bun + TypeScript** — no Python or bash/shell scripts unless Python is technically unavoidable.
 - A change to which client, session or helper sends a request to an outside service (headers,
   auth, URL, method) needs a test of the request as sent, against a fake as strict as the real
   service: a signed download that the real storage refuses with session headers must fail the test.
@@ -61,8 +59,7 @@ A bug that reached a user is also a bug in the suite: it let it through. Fix bot
   add a scrubbed copy so it stays covered.
 - **Never weaken the suite to pass.** Do not delete, loosen or skip a test. A flaky test is a bug of
   its own: re-run a known flaky test once and name it in the hand-off; do not loop the suite.
-- **Report what testing turns up.** Fix extra problems in scope; name the rest in the hand-off
-  instead of fixing them silently or leaving them unmentioned.
+- **Report what testing turns up.** Fix extra problems in scope; name the rest in the hand-off.
 - The hand-off names the test that was red before the fix and the gap it closes.
 
 ## No red CI
@@ -72,6 +69,9 @@ The maintainer does not want failed-CI e-mails.
 - **Every push is green locally first**: a branch, a pull request update, a rebase, a release commit
   or a tag. Run the full `{config.verify}` on the exact head you push, with a clean working tree.
   A run that skipped a leg (`INCOMPLETE`, a missing tool) is not green.
+- **One heavy run per machine at a time.** Start a full verify, guard or e2e suite as
+  `flock -o ~/.local/state/oss-autopilot/heavy.lock <whole command>`, in the
+  background, never nested. A long wait: check what holds it.
 - Squash or rebase first, then verify once more. A later squash or amend that leaves the tested
   files unchanged needs no re-run; cite the tested SHA in the hand-off.
 - **Never push work in progress to make CI run it.** CI confirms a head that already passed

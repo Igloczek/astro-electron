@@ -92,6 +92,28 @@ passing the note as a `nudge:` proposal from reading only. Each PR keeps its own
 decision, reply and merge rules. If the planner fails
 after retries, all waiting PRs start in arrival order without a plan.
 
+## Builds
+
+A run ends when it hands off, so the next PR of the batch starts while Build still works, and the
+default branch is about to move. So the Builds of one batch do the costly part once, at the end:
+
+- **Each Build** (its run's reason says `PR batch plan`) gets this brief: red-first and targeted tests
+  only and a local commit; no push, no full `{config.verify}`, no review and no test build yet. An API
+  change still gets [its council](autonomy.md) before it is built. Build reports the branch, SHA,
+  tests and overlaps to `Chief of staff` and stops.
+- **One review for the batch.** Once the batch's runs have handed off and their Builds are ready,
+  `Chief of staff` starts one council over all the diffs together, their overlaps and order. It
+  doesn't wait for one that is blocked (an answer, the maintainer) or urgent.
+- **Then one at a time, in plan order**, `Chief of staff` wakes each Build: fix what the council
+  found, merge the fresh default branch in (never
+  [rebase their commits](external-prs.md#work-in-the-contributors-branch)), one full
+  `{config.verify}` on that head, one push, its [test build](alphas.md) from
+  the same tree. Each merges on its own path ([reported-fixes](reported-fixes.md)), after the
+  confirmation where one is needed.
+
+A run on several PRs combined proves none of them: each ships alone, maybe days apart. When a batch
+has only one PR, `Chief of staff` tells its Build to go on the normal way.
+
 ## Audit and sweep
 
 While a live `oss-sieve` or `oss-batch` run covers a waiting PR or its project, it is not
