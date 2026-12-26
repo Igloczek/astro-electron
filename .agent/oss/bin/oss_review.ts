@@ -375,14 +375,6 @@ export function review(
   const bodies = Array.from({ length: MAX_REQUESTS }, (_, n) => bodyFor(n));
   const attempts = own.filter((x) => bodies.includes(x.body ?? ""));
   const marked = attempts.at(-1);
-  // A maintainer can recover a timed-out request manually. A recent unmarked request
-  // also suppresses duplicate commands during rollout, but never proves completion.
-  const manual = own.findLast(
-    (x) =>
-      x.body?.trim() === "@coderabbitai review" &&
-      (marked ? x.created_at >= marked.created_at : now - Date.parse(x.created_at) < 15 * 60_000),
-  );
-  const request = manual ?? marked;
   const headReviews = list(pull + "/reviews").filter((x) => bot(x.user) && x.commit_id === head);
   const reviews = headReviews.filter(
     (x) => x.submitted_at && ["APPROVED", "COMMENTED", "CHANGES_REQUESTED"].includes(x.state ?? ""),
@@ -392,11 +384,14 @@ export function review(
       bot(x.user) &&
       (x.commit_id === head || x.original_commit_id === head || reviews.some((r) => r.id === x.pull_request_review_id)),
   );
+  // An empty COMMENTED review without inline comments says nothing about the head.
+  const substantive = (r: Entry) =>
+    r.state !== "COMMENTED" || !!r.body?.trim() || inline.some((x) => x.pull_request_review_id === r.id);
   // GitHub returns newest statuses first. A green status alone also covers skipped reviews.
   const statuses = list(root + "/commits/" + head + "/statuses").filter(
     (x) => x.context === "CodeRabbit" && bot(x.creator),
   );
-  const status = statuses[0];
+  const reviewDone = (x?: Entry) => x?.state === "success" && /^review completed\.?$/i.test(x.description ?? "");
   // GitHub Checks is separate from legacy commit statuses. Never trust a check name alone.
   type Check = {
     id: number;
@@ -419,31 +414,51 @@ export function review(
     .flatMap((page) => page.check_runs)
     .filter((x) => x.app?.id === 347564 && x.app.slug === "coderabbitai" && x.name === "CodeRabbit");
   const notes = discussion.filter((x) => bot(x.user));
-  const since = request?.created_at;
   // The app's own check run for this head says a review it started after our request completed. Its
   // link may carry a query; newer runs title it "Finished" and state the result in the summary
   // (extractor #170, 2026-12-18: a review with no findings posted no review object and only edited the
   // summary comment, which kept the earlier rate-limit banner).
-  const finished = checks.filter(
+  const completed = checks.filter(
     (x) =>
       (x.details_url ?? "").split("?")[0] === "https://app.coderabbit.ai/change-stack/" + repo + "/pull/" + number &&
       x.status === "completed" &&
       x.conclusion === "success" &&
       (/^review completed\.?$/i.test(x.output?.title ?? "") ||
         (/^finished\.?$/i.test(x.output?.title ?? "") &&
-          /^Result: Success - Review completed\.?\r?$/im.test(x.output?.summary ?? ""))) &&
-      (!since || (x.started_at ?? "") >= since),
+          /^Result: Success - Review completed\.?\r?$/im.test(x.output?.summary ?? ""))),
   );
+  // When a review of this head is known to have finished, or its check to have started.
+  const answers = [
+    ...reviews.filter(substantive).map((x) => x.submitted_at!),
+    ...statuses.filter(reviewDone).map((x) => x.created_at),
+    ...completed.map((x) => x.started_at ?? ""),
+  ];
+  // A maintainer can recover a timed-out request manually. A recent unmarked request
+  // also suppresses duplicate commands during rollout, but never proves completion. One that a review of
+  // this head answered stays our request for good: one unanswered, or refused, expires.
+  const byHand = (x: Entry) => x.body?.trim() === "@coderabbitai review";
+  const manual = own.findLast(
+    (x) =>
+      byHand(x) &&
+      (marked
+        ? x.created_at >= marked.created_at
+        : now - Date.parse(x.created_at) < 15 * 60_000 || answers.some((at) => at >= x.created_at)),
+  );
+  const request = manual ?? marked;
+  const since = request?.created_at;
+  const finished = completed.filter((x) => !since || (x.started_at ?? "") >= since);
+  // The app sets this notice on a reviewed head too, when the pull request joins a stack or changes its base
+  // (extractor #224 and #225, 2026-12-26): it says no automatic review follows, not that ours was undone.
+  const outcome = statuses.find(
+    (x) => !(x.state === "success" && /^review skipped: automatic reviews are disabled\.?$/i.test(x.description ?? "")),
+  );
+  const status =
+    request && outcome && reviewDone(outcome) && outcome.created_at >= request.created_at ? outcome : statuses[0];
   // Or the app's latest commit status for this head says so, set after our request (extractor #68,
   // 2026-12-19: no check run and no review object; the summary comment kept a "Reviews paused" marker).
   // A status has no start time: a review of this head that started before our request and finished
   // after it also counts. Our request, a manual one included, sets `since`.
-  const statusReviewed =
-    !!since &&
-    !!status &&
-    status.created_at >= since &&
-    status.state === "success" &&
-    /^review completed\.?$/i.test(status.description ?? "");
+  const statusReviewed = !!since && !!status && status.created_at >= since && reviewDone(status);
   const reviewed = finished.length > 0 || statusReviewed;
   // The latest such review supersedes a rate-limit or skip status set before it started.
   const reviewedAt =
@@ -510,14 +525,7 @@ export function review(
     return blocked("CodeRabbit check did not succeed");
   if (status?.state === "pending") return wait(since && since < status.created_at ? since : status.created_at);
   if (status && status.state !== "success") return blocked("CodeRabbit status failed");
-  if (
-    !reviews.some(
-      (r) =>
-        (!since || r.submitted_at! >= since) &&
-        (r.state !== "COMMENTED" || r.body?.trim() || inline.some((x) => x.pull_request_review_id === r.id)),
-    ) &&
-    !reviewed
-  ) {
+  if (!reviews.some((r) => (!since || r.submitted_at! >= since) && substantive(r)) && !reviewed) {
     // After a confirmed free OSS quota refusal of our latest request, one more after its reset, up to
     // MAX_REQUESTS per head; anything else (an ambiguous refusal, a review in sight) stops the retries.
     // The keyed workflow re-reads all evidence under the conversation lock. Inline comments count from
@@ -648,7 +656,22 @@ export function review(
   if (!current()) return blocked("PR changed during review");
   const unmanaged = configProblem();
   if (unmanaged) return blocked(unmanaged);
-  const evidence = { repo, number, head, reviews, inline, notes, status, checks };
+  // A new base can add lines to the diff that this review never saw: their review is shown in the triage.
+  // Every change is listed: when the review that counts read the diff is not always known.
+  const rebased = (list(`${root}/issues/${number}/events`) as (Entry & { event?: string })[]).filter((x) =>
+    /^(?:base_ref_changed|automatic_base_change_succeeded)$/.test(x.event ?? ""),
+  );
+  const evidence = {
+    repo,
+    number,
+    head,
+    reviews,
+    inline,
+    notes,
+    status,
+    checks,
+    ...(rebased.length ? { rebased: rebased.map((x) => x.id) } : {}),
+  };
   const digest = createHash("sha256").update(JSON.stringify(evidence)).digest("hex");
   const items = [
     ...checks.map((x) => "check-" + x.id),
@@ -656,6 +679,7 @@ export function review(
     ...inline.map((x) => "inline-" + x.id),
     ...notes.map((x) => "discussion-" + x.id),
     ...(status ? ["status-" + status.id] : []),
+    ...rebased.map((x) => "base-" + x.id),
   ];
   // Each listed ID maps to one string: a disposition, then evidence covering every finding in that item.
   const kind = (value: unknown) =>

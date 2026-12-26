@@ -15,7 +15,8 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    through vendoring. It disables automatic reviews to avoid racing the explicit request, and the
    "Review skipped" comments that would follow (`review_status: false`). Refusals stay visible: the
    rate-limit comment with its reset, and the `CodeRabbit` status ("Review rate limited", "Review
-   skipped"). A head with an older copy of the file is blocked until the default branch is merged in.
+   skipped"; "automatic reviews are disabled" after a completed review is only a notice, not a
+   refusal). A head with an older copy of the file is blocked until the default branch is merged in.
 2. The gate starts a keyed issue workflow for the PR head. Its dedicated step sends only the
    fixed CodeRabbit command under the conversation lock, with the agent marker and disclosure.
    This works even [below ten stars](https://kb.coderabbit.ai/articles/8856795235-how-do-i-activate-coderabbit-pro-for-my-open-source-project).
@@ -62,7 +63,11 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    false positive, `resolved` for a verified resolution and `deferred` for polish left out
    (step 3), naming why it is polish. An
    item with deferred polish and resolved or dismissed findings is `deferred`, its evidence covering
-   them all. Never defer a defect. Leave unresolved items open. The gate
+   them all. A `base-` item is a change of the pull request's base: its evidence shows that this
+   head's review was requested after it and completed, or names where every line the new base adds
+   to the diff was reviewed (such as the parent pull request and its reviewed head), or shows that
+   it adds none. Lines no review saw keep it open: get the parent merged, or restart on a new head.
+   Never defer a defect. Leave unresolved items open. The gate
    names each rejected ID, or a missing object under the digest.
 
    ```json
