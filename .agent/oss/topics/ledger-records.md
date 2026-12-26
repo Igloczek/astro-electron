@@ -19,12 +19,15 @@ GitHub. Their evidence goes into the public ledger: links and facts, nothing pri
   confirmation critic sees both checks). The same text answers a wrong flag (the check holds no
   moved problem) and also ends any further restatement.
 - **A check we worded wrongly.** `acceptance N --as WHO --text ... --reason ... --our-wording`
-  corrects it once: the check says something the thread never did, and the reporter never saw or
-  agreed to it. The reason names what the thread says. Don't ask the reporter about it, and don't
-  hold proof open for it. It is no way to fit the check to the fix: whoever reviews the confirmation
-  sees both texts. Refused when the check already stands in the thread (reviews included), the original
-  is confirmed or the ledger is closed; don't use it either when the reporter got or gave the same
-  check in other words. A test recorded as passing is checked again against the new text. Any other change to an agreed check is the reporter's to agree first.
+  corrects it: the check says something the thread never did, and the reporter never saw or agreed
+  to it. The reason names what the thread says. Don't ask the reporter about it, and don't hold
+  proof open for it. It is no way to fit the check to the fix: whoever reviews the confirmation sees
+  every version. It can be used again, for example when a council finds the check prescribed a
+  solution the thread never asked for: go back to the outcome. A changed fix alone is no reason.
+  Refused when the check already stands in the thread (reviews included), the original is confirmed
+  or the ledger is closed; don't use it either when the reporter got or gave the same check in other
+  words. A test recorded as passing is checked again against the new text. Any other change to an
+  agreed check is the reporter's to agree first.
 - **A resolution recorded wrongly.** `resolution N --as WHO --to fix|answer --evidence ...` corrects
   it before the final, and resolves open `resolution-mismatch` flags. A fix becomes an answer only
   by Chief of staff or the maintainer (never a workflow run), and only while nothing claims a change:

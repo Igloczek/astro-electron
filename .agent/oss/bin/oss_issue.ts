@@ -509,6 +509,13 @@ export interface LedgerItem {
   log?: Array<Record<string, string>>;
 }
 
+interface AcceptanceCorrection {
+  was: string;
+  reason: string;
+  at: string;
+  by: string;
+}
+
 export interface Ledger {
   schema: number;
   repo: string;
@@ -523,8 +530,9 @@ export interface Ledger {
   acceptance: string;
   // The acceptance check as first written, kept when a split restates it (the reviewer sees both).
   originalAcceptance?: string;
-  // A check that was wrong only through our own wording, corrected without asking the reporter.
-  acceptanceCorrected?: { was: string; reason: string; at: string; by: string };
+  // A check that was wrong only through our own wording, corrected without asking the reporter:
+  // every earlier text, oldest first (v1.41.0 wrote a single one, not a list).
+  acceptanceCorrected?: AcceptanceCorrection | AcceptanceCorrection[];
   items: LedgerItem[];
   positions: Array<{ at: string; by: string; text: string; evidence: string; newEvidence?: string; replaces?: string }>;
   flags: Array<{
@@ -2188,8 +2196,8 @@ export class Gate {
         `The issue's problem: ${ledger.problem}\nWhat must hold for it to be done: ${ledger.acceptance}` +
           (ledger.originalAcceptance ? `\nThat was restated; it was first: ${ledger.originalAcceptance}` : "") +
           (ledger.acceptanceCorrected
-            ? `\nWe corrected our own wording of it: ${JSON.stringify(ledger.acceptanceCorrected)}. ` +
-              "If that drops anything the thread asks for, answer `not-done`."
+            ? `\nWe corrected our own wording of it, every earlier text, oldest first: ${JSON.stringify(ledger.acceptanceCorrected)}. ` +
+              "If the corrections together drop anything the thread asks for, answer `not-done`."
             : ""),
         `Why it counts as ours: ${JSON.stringify(ledger.own)}`,
         `Its items: ${JSON.stringify(ledger.items)}`,
@@ -2423,34 +2431,42 @@ export class Gate {
   }
 
   // A check we worded wrongly and nobody outside has seen or used (extractor #233, 2026-12-26: two timers mixed up):
-  // corrected once, with the reason, and the reporter is not asked. Whoever reviews the close sees both.
+  // corrected with the reason, and the reporter is not asked. Again when the text still asks for something the thread
+  // never did (extractor #229), not because the fix changed: whoever reviews the close sees every version.
   correctAcceptance(n: number, who: string, text: string, reason: string): Ledger {
     if (!text.trim() || reason.trim().length < 10) {
       throw new Refused(
         "acceptance --our-wording needs --text and --reason: what the thread says and what we got wrong",
       );
     }
-    const old = this.ledger(n).acceptance;
+    const before = this.ledger(n);
+    const old = before.acceptance;
     if (norm(text) === norm(old)) throw new Refused("that is the recorded check");
+    const versions = [
+      old,
+      ...(before.originalAcceptance ? [before.originalAcceptance] : []),
+      ...[before.acceptanceCorrected ?? []].flat().map((c) => c.was),
+    ].map(norm);
     const [issue, comments] = this.thread(n);
     const said = [issue, ...comments].map((c) => ({ url: c.html_url, body: c.body ?? "" }));
+    said.push({ url: issue.html_url, body: issue.title });
     if (issue.pull_request !== undefined) said.push(...this.gh.prActivity(n));
-    const seen = said.find((c) => norm(c.body).includes(norm(old)));
+    const seen = said.find((c) => versions.some((v) => norm(c.body).includes(v)));
     if (seen) throw new Refused(`#${n}'s check is in the thread (${seen.url}): agree the change with the reporter`);
     const action = `acceptance corrected, our wording: ${JSON.stringify(old)} -> ${JSON.stringify(text.trim())} (${reason.trim()})`;
     return this.write(n, who, action, (ledger) => {
       if (ledger.acceptance !== old) throw new Refused(`#${n}'s check changed meanwhile: read it again`);
       if (ledger.closed) throw new Refused(`#${n} is closed`);
-      if (ledger.acceptanceCorrected) {
-        throw new Refused(`#${n}'s check was already corrected: agree any further change with the reporter`);
-      }
       if (ledger.items[0]?.status === "reporter-confirmed") {
         throw new Refused(`#${n}'s original problem is confirmed against the recorded check`);
       }
       if ((ledger.flags ?? []).some((f) => f.kind === STALE_ACCEPTANCE && !f.resolved)) {
         throw new Refused(`#${n}'s check still holds a problem split off: restate it without --our-wording`);
       }
-      ledger.acceptanceCorrected = { was: old, reason: reason.trim(), at: now(), by: who };
+      ledger.acceptanceCorrected = [
+        ...[ledger.acceptanceCorrected ?? []].flat(),
+        { was: old, reason: reason.trim(), at: now(), by: who },
+      ];
       ledger.acceptance = text.trim();
     });
   }
@@ -3055,8 +3071,8 @@ export class Gate {
           "If the restated check drops anything more than the moved problems listed below, answer `not-confirmed`.\n"
         : "") +
       (ledger.acceptanceCorrected
-        ? `We worded that check wrongly at first and corrected it without asking: ${JSON.stringify(ledger.acceptanceCorrected)}\n` +
-          "If the correction drops or changes anything the reporter asked for in the thread, answer `not-confirmed`.\n"
+        ? `We worded that check wrongly and corrected it without asking, every earlier text, oldest first: ${JSON.stringify(ledger.acceptanceCorrected)}\n` +
+          "If the corrections together drop or change anything the reporter asked for in the thread, answer `not-confirmed`.\n"
         : "") +
       (ledger.tester
         ? `This is our own pull request. "The reporter" below means ${ledger.reporter}, the outside user who has the ` +
