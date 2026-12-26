@@ -80,7 +80,8 @@ anything ([template](../templates/comments.md#decision-on-a-contributors-pull-re
   kind `required`), also while a build is pending. A decision made after the run (a council, the
   maintainer, `Chief of staff`) reaches it at once: whoever holds it runs
   `oss_issue.ts nudge N --why "pull request decision: <accepted, left out and why, changes, asks>"`.
-- **It is a result, not an acknowledgement.** Before the decision, post nothing: no "looking at it".
+- **It is a result, not an acknowledgement.** Before it, post nothing (only the sieve
+  [comments first](pr-batches.md#the-first-comment)): no "looking at it".
   After it, no progress notes; only a changed decision gets a new comment, with its evidence.
 - **It promises nothing** ([comms](comms.md)): no date, merge or release. Name a change to their
   branch only when it is pushed or the ledger records the build that owns it.

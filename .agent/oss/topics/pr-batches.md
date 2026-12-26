@@ -39,7 +39,11 @@ Return:
 - `useful`: `as-is`, `partly` or `hint` for the code itself.
 - `size`: rough change size (files/lines).
 - `riskyAreas`: any of CI, release, credentials, network, or other sensitive areas touched.
-- `missing`: key facts, tests or context absent from the PR.
+- `missing`: key facts, tests or context absent from the PR. For us only: tests, edge cases and code
+  fixes are our work.
+- `question`: what only the author can tell us (their setup, what they saw, what they want), and only
+  if the answer changes what we do. Usually none.
+- `type`: `bug`, `enhancement`, `documentation` or none.
 - `urgent` and `urgentReason`: `true` only for harm that can't wait a few hours: a live credential
   visible in the PR, or a hole in our product someone else can exploit now. Fixing how we store or
   redact credentials is not urgent. Never repeat a secret value in `urgentReason`.
@@ -48,6 +52,18 @@ Recognizable credentials are replaced with `[credential removed]` before you see
 is urgent by itself. An urgent sieve starts `oss-issue` immediately, skipping the project queue, and so
 does a person's comment that looks like a leaked credential or a vulnerability. A failed sieve never
 blocks the batch: the PR reaches the planner as `not-checked`.
+
+### The first comment
+
+Each sieved PR gets one comment, from the sieve itself (`oss_issue.ts sieved`): it looks good at first
+glance and is queued, or it is queued for a closer look, or the question plus "queued". The text is
+fixed, so no agent writes or reviews it; a question is checked by a second reader and by the gate, and
+dropped if either refuses. After a push since the sieve it says only "queued for a closer look"; where the
+maintainer already wrote, nothing is posted. Code also sets the `type` label and `queued`, which goes when the PR's run
+claims it. An urgent PR gets no such comment: its run replies.
+
+The comment is no decision and no reply of ours: the PR still waits, the quiet period doesn't restart,
+and nothing waits for the author's answer.
 
 ## Planner
 

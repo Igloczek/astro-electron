@@ -36,6 +36,7 @@
  * ledger but never writes to GitHub. Every body carries a per-run tag, so a retried step never posts
  * twice:
  *
+ *   oss_issue.ts sieved N --as WHO --head SHA --looks ok|closer [--type LABEL] [--question-file F]   (the sieve's own step)
  *   oss_issue.ts post N --as WHO --body-file F [--claim-basis ITEM] [--expect-digest D] [--reopen] [--credential-warning]
  *   oss_issue.ts split N --as WHO --item ID --title TEXT --acceptance TEXT --parent-acceptance TEXT --body-file F --expect-digest D
  *   oss_issue.ts fixed-in N --as WHO --release TAG [--dry-run] [--expect-digest D]
@@ -68,6 +69,11 @@ export const TRANSIENT =
 export const FINAL_TAG = "<!-- oss:final -->";
 export const FIXED_IN_TAG = "<!-- oss:fixed-in -->";
 export const OWN_DONE_TAG = "<!-- oss:own-done -->";
+// The sieve's first comment on a contributor's pull request. It answers nothing: it is no reply of ours for
+// what counts as new, and no ledger records it.
+export const SIEVED_TAG = "<!-- oss:sieved -->";
+export const QUEUED_LABEL = "queued";
+export const TYPE_LABELS = ["bug", "enhancement", "documentation"];
 export const FAQ_PATH = "docs/FAQ.md";
 export const STATUSES = [
   "open",
@@ -1591,13 +1597,13 @@ export class Gate {
     return ledger;
   }
 
-  liveRun(who: string, n: number, step?: string): boolean {
+  liveRun(who: string, n: number, step?: string, workflow = WORKFLOW): boolean {
     if (!who.startsWith("workflow:")) return false;
     const run = this.runs.run(who.slice("workflow:".length));
     if (!run) return false;
     const about = (run.subject?.url ?? "").toLowerCase();
     if (
-      run.workflow !== WORKFLOW ||
+      run.workflow !== workflow ||
       !LIVE_RUN.has(run.status ?? "") ||
       about !== `https://github.com/${this.repo}/${step === "coderabbit" ? "pull" : "issues"}/${n}`.toLowerCase()
     ) {
@@ -2467,6 +2473,7 @@ export class Gate {
     const maintainer = this.config.maintainer.toLowerCase();
     let lastAgent = "";
     for (const c of comments) {
+      if ((c.body ?? "").includes(SIEVED_TAG) && this.fromGate(c)) continue;
       if (this.isAgent(c) && c.created_at > lastAgent) lastAgent = c.created_at;
     }
     const newAct: Array<Record<string, unknown>> = [];
@@ -2513,6 +2520,7 @@ export class Gate {
     let claimed = false;
     if (ledger !== null && who) {
       ledger = this.claim(n, who, issue.state === "open");
+      if ((issue.labels ?? []).some((l) => l.name === QUEUED_LABEL)) this.gh.label(n, QUEUED_LABEL, false);
       // Delivery may have succeeded before the previous run could record its comment.
       // Verify its author, run tag and body hash before clearing the outstanding duty.
       const prior = ledger.flags?.find((f) => f.kind === "credential-warning")?.deliveryRun;
@@ -2687,6 +2695,71 @@ export class Gate {
   }
 
   // -- writes to GitHub (workflow run only)
+
+  // One comment after the sieve, and the labels: the text is fixed, only a question comes from an agent. It goes
+  // only on a pull request that still waits for a run to work on it and has no comment of ours yet.
+  // A push after the sieve read HEAD leaves neither its verdict nor its question standing.
+  sieved(
+    n: number,
+    who: string,
+    head: string,
+    looks: string,
+    type: string | null,
+    question: string | null,
+  ): Record<string, unknown> {
+    if (looks !== "ok" && looks !== "closer") throw new UsageError("--looks must be ok or closer");
+    if (type !== null && !TYPE_LABELS.includes(type)) throw new UsageError(`--type must be ${TYPE_LABELS.join(", ")}`);
+    if (process.env[WRITER_ENV] !== who || !this.liveRun(who, n, "comment", WORKFLOW_SIEVE)) {
+      throw new Refused(`only the live sieve of #${n}, in its own comment step, posts this`);
+    }
+    const { waiting, skipped } = this.waitingPulls(n);
+    if (waiting.length === 0) {
+      const why = skipped[0]?.reason ?? "not an open pull request";
+      const live = this.runs
+        .about(`https://github.com/${this.repo}/issues/${n}`)
+        .filter((r) => r.workflow === WORKFLOW && (LIVE_RUN.has(r.status ?? "") || r.status === "paused"));
+      const queue = `queue oss-project:${this.repo.toLowerCase()}`;
+      const queued = why.startsWith("live-run") && live.every((r) => r.status === "waiting" && r.detail === queue);
+      if (!queued) throw new Refused(`#${n} no longer waits: ${why}`);
+    }
+    if (!this.gh.pull) throw new Broken("GitHubClient.pull is not available");
+    const comments = this.gh.comments(n);
+    const ours = comments.find((c) => this.fromGate(c) && (c.body ?? "").includes(SIEVED_TAG));
+    if (!ours) {
+      // The maintainer's own words count too, marked or not, also in a review.
+      const maintainer = this.config.maintainer.toLowerCase();
+      const written =
+        comments.find((c) => (c.user?.login ?? "").toLowerCase() === maintainer && !Gate.reviewRequest(c.body ?? ""))
+          ?.html_url ?? this.gh.prActivity(n).find((a) => a.by.toLowerCase() === maintainer)?.url;
+      if (written) throw new Refused(`#${n} has our comment: ${written}`);
+    }
+    const pushed = this.gh.pull(n).head.sha !== head;
+    let asked = pushed ? "" : (question?.trim() ?? "");
+    let dropped: string | null = null;
+    const more = "we go through waiting pull requests together";
+    const text = (q: string): string =>
+      q
+        ? `${q}\n\nMeanwhile your pull request is queued: ${more}, and that doesn't wait for your answer. We'll post more here after that.`
+        : looks === "ok" && !pushed
+          ? `At first glance this looks good. It's queued now: ${more}, and we'll post more here after a closer look.`
+          : `This is queued for a closer look: ${more}, and we'll post more here after that.`;
+    if (asked) {
+      const problems = this.lint(n, text(asked), "pr", who);
+      if (mentions(asked).length > 0) problems.push("mentions someone");
+      if (/https?:|www\.|<|\]\(/i.test(asked)) problems.push("has a link or markup");
+      if (CLAIM_WORDS.test(claimText(asked))) problems.push("claims a result");
+      if (redactCredentials(asked) !== asked) problems.push("has a credential");
+      if (problems.length > 0) {
+        dropped = problems.join("; ");
+        asked = "";
+      }
+    }
+    const url = ours?.html_url ?? this.gh.post(n, this.wrap(text(asked), this.runTag(who, "sieved"), SIEVED_TAG));
+    const labels = new Set((this.gh.issue(n).labels ?? []).map((l) => l.name));
+    const add = [QUEUED_LABEL, ...(type && !TYPE_LABELS.some((l) => labels.has(l)) ? [type] : [])];
+    for (const name of add) if (!labels.has(name)) this.gh.label(n, name, true);
+    return { url, asked: asked !== "", dropped };
+  }
 
   post(
     n: number,
@@ -3457,7 +3530,7 @@ export class Gate {
         const body = c.body ?? "";
         if (!body.includes(MARKER) || recorded.has(c.html_url) || c.created_at < since) continue;
         // The review gate posts only on pull requests: the same text on an issue is a stray post.
-        if (isPr && Gate.reviewRequest(body)) continue;
+        if (isPr && (Gate.reviewRequest(body) || (body.includes(SIEVED_TAG) && Gate.taggedBody(body)))) continue;
         if (FINAL_WORDS.test(body)) {
           add(n, "final-without-gate", `${c.html_url} has the final wording but did not go through the gate`);
         } else {
@@ -3988,6 +4061,7 @@ export class Gate {
   batch(): {
     started: Array<{ number: number; title: string; runId: string }>;
     sieved: number[];
+    comments: number[];
     batch: string | null;
     skipped: Array<{ number: number; title: string; author: string; reason: string }>;
   } {
@@ -4010,6 +4084,20 @@ export class Gate {
       );
       started.push({ number: pr.number, title: pr.title, runId });
     }
+    // A sieve that ran without posting its comment posts it now, from its stored result. The gate skips what
+    // has one, and what a run already works on.
+    const comments: number[] = [];
+    const queued = skipped.filter((s) => s.reason.startsWith("live-run")).map((s) => s.number);
+    for (const n of [...sieved, ...queued]) {
+      const about = this.runs.about(`https://github.com/${this.repo}/issues/${n}`);
+      if (!about.some((r) => r.workflow === WORKFLOW_SIEVE && r.status === "completed")) continue;
+      this.runs.startWorkflow(
+        WORKFLOW_SIEVE,
+        { repo: this.repo, number: n, commentOnly: true },
+        `oss-sieve:${repoLower}#${n}/comment`,
+      );
+      comments.push(n);
+    }
     // A new sieve starts the batch itself. A paused batch is not live: it holds no place and may never resume.
     const live = (): boolean =>
       this.runs
@@ -4019,7 +4107,7 @@ export class Gate {
       sieved.length > 0 && !live()
         ? this.runs.startWorkflow(WORKFLOW_BATCH, { repo: this.repo }, `oss-batch:${repoLower}/batch-${now()}`)
         : null;
-    return { started, sieved, batch, skipped };
+    return { started, sieved, comments, batch, skipped };
   }
 }
 
@@ -4301,6 +4389,20 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
       const problems = g.lint(reqInt(pos[0], "issue number"), bodyArg(reqVal(vals, "--body-file")), kind);
       console.log(JSON.stringify({ ok: problems.length === 0, problems }, null, 2));
       return problems.length > 0 ? 1 : 0;
+    } else if (cmd === "sieved") {
+      const { pos, vals } = parseOpts(
+        rest,
+        new Set(["--as", "--head", "--looks", "--type", "--question-file"]),
+        new Set(),
+      );
+      out = g.sieved(
+        reqInt(pos[0], "PR number"),
+        reqVal(vals, "--as"),
+        reqVal(vals, "--head"),
+        reqVal(vals, "--looks"),
+        vals["--type"] ?? null,
+        vals["--question-file"] ? bodyArg(vals["--question-file"]) : null,
+      );
     } else if (cmd === "post") {
       const { pos, vals, flags } = parseOpts(
         rest,

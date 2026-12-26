@@ -2,7 +2,8 @@
 
 Agents post on GitHub through the maintainer's account, so every reader must be able to tell an
 agent apart from the maintainer. Only the issue's workflow run posts, after a fresh critic approved
-the draft, and every comment goes through the gate script (`oss_issue.ts post`, `fixed-in`,
+the draft (the one exception: the sieve's [first comment](pr-batches.md#the-first-comment) on a
+contributor's pull request), and every comment goes through the gate script (`oss_issue.ts post`, `fixed-in`,
 `final`, `close`; [issue-ledger](issue-ledger.md), [issue program](../programs/issue.md)). Wording
 for each kind of comment is in [templates/comments.md](../templates/comments.md).
 
