@@ -51,6 +51,12 @@ card), so a fix that doesn't work costs every user a restart and the reporter an
   release, is green.
 - Never merge a pull request or delete its branch before its checks have finished: HACS validation
   reads the pushed branch and fails with "Not Found" when it is gone.
+- On a pull request from a fork, `hacs/action` validates the fork's repository. A card whose built file
+  is only in releases fails there whatever the change, because the fork has no releases ("Repository
+  structure ... is not compliant"): skip that job when the head is in another repository
+  (`if: github.event_name != 'pull_request' ||
+  github.event.pull_request.head.repo.full_name == github.repository`). An integration has its code in
+  the tree and passes: keep the check there, and read a failure as real.
 
 ## Updating and test builds: the FAQ
 

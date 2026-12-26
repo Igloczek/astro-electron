@@ -39,14 +39,15 @@ channel has none. There are no betas: the default branch is only ever released a
   and the release run executes nothing from there, cut the alpha from the reviewed head. Merging the
   sync in would only cost another review.
 - **For an external contributor's pull request, from a temporary branch**: our changes go into
-  [their branch](external-prs.md#work-in-the-contributors-branch), then the exact reviewed head is
-  pushed here, `git push origin <head sha>:refs/heads/alpha/<issue>`. That branch has the same
+  [their branch, or our replacement when we can't push](external-prs.md#work-in-the-contributors-branch),
+  then the exact reviewed head is pushed here,
+  `git push origin <head sha>:refs/heads/alpha/<issue>`. That branch has the same
   commits, no pull request of its own, and nothing is ever added to it. Never push or tag a head
   whose diff touches workflows or release tooling. The release run executes the rest with a write
   token: read every change to dependencies, lockfiles, install scripts and build or test
   configuration (`conftest.py`) for that. Delete the branch once the alpha is published and
-  every check on it has finished: the tag keeps the commits. The next alpha pushes it anew. Theirs is
-  the pull request that merges.
+  every check on it has finished: the tag keeps the commits. The next alpha pushes it anew. Theirs (or
+  the replacement) is the pull request that merges.
 - **An alpha changes no file**: no version bump and no changelog section on the branch, so merging
   the fix leaves nothing to undo. The version comes from the tag.
 - Run `{config.verify}` and the regression guard `{config.guard}` ([issue-ledger](issue-ledger.md))
