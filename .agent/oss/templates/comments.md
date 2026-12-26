@@ -41,6 +41,8 @@ No "should fix it" and no test build.
 > *(what, with the commit)*. *(What we need from you, or "Nothing is needed from you.")*
 
 Changes not pushed yet, with a build that owns them: "We're changing *(what)* in your branch."
+Handled in another contributor's pull request: "We're addressing the same problem in #N, because
+*(why)*. This one stays open until that merges."
 
 ## Contributor thanks
 
