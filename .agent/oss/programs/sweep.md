@@ -7,8 +7,7 @@ settle.
 
 1. `git fetch --no-tags origin`. Read the default branch on origin (`git show
    origin/<branch>:<path>`, or a fresh worktree), never a stale working tree:
-   `.agent/oss.json`, the project's `AGENTS.md`, `{config.docs.triage}`, and the playbook topics this
-   program links to.
+   `.agent/oss.json`, the project's `AGENTS.md`, `{config.docs.triage}`, and linked topics.
 2. `bun .agent/oss/bin/oss_check.ts --upstream` (same revision). Anything it reports (local edit,
    behind upstream, config or `AGENTS.md` errors) is drift in the report
    ([rule-changes](../topics/rule-changes.md)), as is an unreadable
@@ -24,14 +23,16 @@ settle.
   that pushed them: each one is a missed local check ([engineering](../topics/engineering.md)).
 - **Threads.** Failed threads are revived, long-running ones read and steered, idle ones settled.
 - **Issue workflow runs** (`iglo.code workflow list --tag {config.repo} --json`): a paused or failed
-  `oss-issue` run is resumed (unless held) once its cause is fixed (`iglo.code workflow show <run>`), or cancelled
-  and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Runs that ended with
+  `oss-issue` run is resumed once fixed (unless held) (`iglo.code workflow show <run>`), or cancelled
+  and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Leave queued
+  (`waiting`) runs in line. Runs that ended with
   nothing posted because the critic rejected every draft, or with a gate refusal, are listed in the
   report with their reasons.
-- **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): close a
-  leftover `oss-autopilot/sync-*` one unreviewed; every other one is merged, being fixed, waiting on
-  its alpha's confirmation or a path decision, or has a running owner. Give any other one an owner
-  now or close it with a reason: never report it "unchanged" twice. Apply
+- **Open pull requests** (`gh pr list -R {config.repo} --state open`, Dependabot included): close
+  leftover `oss-autopilot/sync-*` PRs unreviewed; others are merged, being fixed, awaiting alpha
+  confirmation, a path call or a live `oss-sieve`/`oss-batch` run, or have a live owner. Give any
+  other an owner (`oss_issue.ts batch` for unbatched waiting PRs) or close with a reason: never
+  report it "unchanged" twice. Apply
   [CodeRabbit](../topics/coderabbit.md) to each ready head. Review and merge ready work now ([need for
   any feature](../topics/autonomy.md#is-a-feature-needed) verified, checks green, council record for
   an API change, `oss_check.ts --pr N` passing, its [reported-fix path](../topics/reported-fixes.md) met).
@@ -60,13 +61,12 @@ settle.
   `stale-promise`, `dead-build-link` and `unannounced-prerelease` get a nudge with that word as
   `--why` (the run replies, splits, corrects the promise or announces the alpha);
   `stale-prerelease` is checked against [pruning](../topics/pruning.md), then pruned, keeping only a
-  superseded alpha its reporter said they are still testing; `paused-run` is resumed (`iglo.code
-  workflow resume <run>`) or cancelled and nudged; `merged-without-thanks`, `own-not-closed`: as they
-  say; `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused` or `flag:own-done-refused`:
-  fix the cause (a missing merge commit, a missed split), then nudge `--why "final
-  due"` or `"own issue done"`; `nothing` is a fine answer to an `unanswered` nudge; ledgers match the thread
-  ([records](../topics/ledger-records.md)); missing ones are created. For `flag:credential-warning`,
-  nudge at once if still outstanding; check delivery.
+  superseded alpha its reporter still tests; `paused-run` is resumed (`iglo.code workflow resume
+  <run>`) or cancelled and nudged; `unbatched-pr`: run `oss_issue.ts batch`; `merged-without-thanks`,
+  `own-not-closed`: as they say; `holds-unreadable`: no resume or nudge till fixed; `flag:final-refused`
+  or `flag:own-done-refused`: fix the cause, then nudge `--why "final due"` or `"own issue done"`;
+  `nothing` answers `unanswered`; ledgers match the thread ([records](../topics/ledger-records.md));
+  missing ones are created. For `flag:credential-warning`, nudge at once if outstanding; check delivery.
 - **Closing check.** Issues closed on or after 2026-12-13 against [closing](../topics/closing.md)
   (`gh issue list -R {config.repo} --state closed --search "closed:>=2026-12-13"`), and closed issues
   whose reporter says it still fails: a nudge reopens them.

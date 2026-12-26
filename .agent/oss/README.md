@@ -19,11 +19,11 @@ finding when it has a real use, not because a finding needs one.
 
 - **The project's config** is `.agent/oss.json` ([schema](oss.schema.json)): the repository, its
   channel, package, commands and the paths of its own docs. Every `{config.x}` below means a value
-  from it. Its optional `models` selects work agents (`primary`), the workflow's API-council
-  review/critic agents (`council`, defaulting to `primary` when omitted; your own `delegate_task`
-  council defaults to Opus 5.6 high when unset) and an optional verification-only gate (`verify`,
-  never a worker); absent uses the default Claude Opus 5.6 medium workflow selections. It must
-  match the project's entry in oss-autopilot's `consumers.json`.
+  from it. Its optional `models` must match oss-autopilot's `consumers.json`; run
+  `bun .agent/oss/bin/oss_issue.ts models` for the effective `primary`, `council` and `verify`
+  selections (a local machine override replaces `.agent/oss.json` as a whole; defaults are Claude
+  Opus 5.6 medium for `primary` and workflow councils, Opus 5.6 high for `delegate_task` councils,
+  and `null` for `verify`, which is verification-only and never a worker).
 - **The project's `AGENTS.md`** holds only what is specific to it: build, test and architecture
   pointers, scope, its public API. Where it and this playbook disagree on anything this playbook
   covers, this playbook wins; ask upstream for an exception instead of working around it.
@@ -50,6 +50,7 @@ finding when it has a real use, not because a finding needs one.
 | Releases and what counts as confirmed | [releases](topics/releases.md) |
 | The final "release is live + star" comment | [final-comment](topics/final-comment.md) |
 | External pull requests and Dependabot | [external-prs](topics/external-prs.md) |
+| Batching waves of external pull requests | [pr-batches](topics/pr-batches.md) |
 | Bots are participants: Dependabot, CodeRabbit, CI | [bots](topics/bots.md) |
 | Security alerts, advisories and the deep review checklist | [security](topics/security.md) |
 | Dependencies and the upstream watch | [dependencies](topics/dependencies.md) |
@@ -87,7 +88,7 @@ Self-contained Bun + TypeScript (zero runtime dependencies), run from the projec
 
 - `bin/oss_issue.ts`: the per-issue ledger and the gate every agent comment, final comment and close
   goes through ([issue-ledger](topics/issue-ledger.md)); `nudge N --why ...` hands news to the
-  issue's workflow run.
+  issue's workflow run; `models` prints effective model selections; `batch` sieves waiting PRs.
 - `bin/oss_faq.ts`: renders `docs/FAQ.md` (`--check` for drift).
 - `bin/oss_check.ts`: checks this copy against its hash and upstream, the config against the
   schema, the FAQ and the size of `AGENTS.md`: `bun .agent/oss/bin/oss_check.ts --upstream`.

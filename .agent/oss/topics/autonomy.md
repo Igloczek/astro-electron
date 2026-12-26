@@ -76,12 +76,11 @@ shape that only fits the one issue that asked for it.
 - **Any agent that adds or changes the API convenes a council before building it**, whether it is
   triage proposing a shape, a build thread, a sweep or a review. `Chief of staff` does not run one
   itself: it delegates the design and its council to a new thread.
-- **The council** is an adversarial reviewer. Use the project's `.agent/oss.json` `models.council`
-  selection when set (otherwise the default `claudeAgent` / `claude-opus-5-6` with
-  `options: {effort: "high"}`) via `delegate_task` with `role: "review"`. While `.agent/oss.json`
-  sets `models`, day-to-day work uses `models.primary` (default `claude-opus-5-6`, medium) and,
-  when `models.verify` is set, that selection is a verification-only gate over agreed plans and
-  finished deliverables (it verifies, never designs or implements). Never Fable. Brief it with
+- **The council** is an adversarial reviewer. Run `bun .agent/oss/bin/oss_issue.ts models` for
+  the project's effective `primary`, `council` and `verify` selections: launch councils with
+  `council` via `delegate_task` (`role: "review"`), day-to-day work with `primary`, and use
+  `verify` (when non-null) only as a verification-only gate over agreed plans and finished
+  deliverables (it verifies, never designs or implements). Never Fable. Brief it with
   the problem, the user's request, the code, the existing options around it and what upstream
   does. Do not send your conclusion: it forms its own view first.
 - **First challenge the need.** The council independently checks the evidence and simpler
