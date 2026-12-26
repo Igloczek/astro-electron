@@ -40,8 +40,9 @@ Return:
 - `size`: rough change size (files/lines).
 - `riskyAreas`: any of CI, release, credentials, network, or other sensitive areas touched.
 - `missing`: key facts, tests or context absent from the PR.
-- `urgent` and `urgentReason`: `true` only for a leaked credential or a security vulnerability;
-  never repeat a secret value in `urgentReason`.
+- `urgent` and `urgentReason`: `true` only for harm that can't wait a few hours: a live credential
+  visible in the PR, or a hole in our product someone else can exploit now. Fixing how we store or
+  redact credentials is not urgent. Never repeat a secret value in `urgentReason`.
 
 Recognizable credentials are replaced with `[credential removed]` before you see the text; finding one
 is urgent by itself. An urgent sieve starts `oss-issue` immediately, skipping the project queue, and so
