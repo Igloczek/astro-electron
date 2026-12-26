@@ -22,8 +22,8 @@ not a branch, so writing it runs no CI). It records:
 
 - **the original problem**, in the reporter's terms, from the title and body;
 - **the acceptance check**: what the reporter must observe for it to be solved;
-- **the reporter** (the only one whose word confirms), and any user who said in the thread they
-  have the same problem (`affected`, with that comment);
+- **the reporter** (only their word confirms; [testers](ledger-records.md)), and users who said
+  there they have it too (`affected`, with that comment);
 - **each item's status**: `open` → `fix-in-build <version>` → `test-passing <test>` →
   `reporter-confirmed <comment URL + their exact words>`; or `moved <issue>` / `dropped <reason>` /
   `decided <note>` ([our own issue](closing.md#our-own-issues));

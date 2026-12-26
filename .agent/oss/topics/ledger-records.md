@@ -25,6 +25,12 @@ GitHub. Their evidence goes into the public ledger: links and facts, nothing pri
   no fix commit, build or passing test on a live item (now or before), no fixed-in comment, no open
   or merged `Refs #N` pull request. An answer closes with `final --no-release`; a fix needs its
   release.
+- **Who confirms a pull request our side opened.** Its author is our account, so when an outside user
+  has to test it, `Chief of staff` names them before they answer: `oss_issue.ts tester N --as WHO LOGIN
+  --evidence <the issue or comment where they reported the problem>`. The script checks who wrote it;
+  read that it reports this problem. From then on only their word confirms. Never from a workflow run,
+  and never in place of an outside reporter, also of any issue its description mentions: they confirm there.
+  `tester N --as WHO --undo --reason ...` takes a wrong name back, with their confirmations.
 - **An issue of our own, and its documented exceptions** (`own`, `exception`):
   [closing](closing.md#our-own-issues).
 - **A close made outside the gate that needs no comment.** `record-close N --as WHO --evidence ...`
