@@ -1956,6 +1956,8 @@ export class Gate {
     return this.write(n, who, `tester ${login} taken back (${reason.trim()})`, (ledger) => {
       if (ledger.closed) throw new Refused(`#${n} is closed`);
       if (!ledger.tester) throw new Refused(`#${n} has no recorded tester`);
+      if (ledger.tester.login !== login)
+        throw new Refused(`#${n}'s tester is now ${ledger.tester.login}: read it again`);
       ledger.reporter = ledger.tester.reporterWas;
       delete ledger.tester;
       Gate.dropOthersConfirmations(ledger);
@@ -2239,6 +2241,15 @@ export class Gate {
     return this.wrap(lines.join("\n"), OWN_DONE_TAG);
   }
 
+  // What a close is reviewed on: a change to any of it during the review stops the close.
+  static closeBasis(l: Ledger): string {
+    return JSON.stringify([
+      [l.own, l.items, l.exceptions, l.affectedUsers, l.problem, l.acceptance, l.originalAcceptance],
+      [l.reporter, l.tester, l.resolution],
+      (l.flags ?? []).filter((f) => f.kind === STALE_ACCEPTANCE && !f.resolved),
+    ]);
+  }
+
   // Closes an issue agents opened themselves once it is done: no confirmation, thanks or star.
   ownDone(n: number, who: string, tag: string | null, dryRun: boolean, expectDigest?: string | null): string {
     const ledger = this.ledger(n);
@@ -2278,12 +2289,7 @@ export class Gate {
     if (after !== digest || this.ownBlockers(ledger, fresh).length) {
       throw new Refused("thread-changed: the thread changed during the review; run `own-done` again");
     }
-    const basis = (l: Ledger) =>
-      JSON.stringify([
-        [l.own, l.items, l.exceptions, l.affectedUsers, l.problem, l.acceptance, l.originalAcceptance],
-        (l.flags ?? []).filter((f) => f.kind === STALE_ACCEPTANCE && !f.resolved),
-      ]);
-    if (basis(this.ledger(n)) !== basis(ledger)) {
+    if (Gate.closeBasis(this.ledger(n)) !== Gate.closeBasis(ledger)) {
       throw new Refused(`#${n}'s ledger changed during the review; read it, then run \`own-done\` again`);
     }
     const posted = this.deliver(n, who, "own-done", body);
@@ -3178,6 +3184,7 @@ export class Gate {
     if (expectDigest && digest !== expectDigest) {
       throw new Refused("thread-changed: someone wrote since the snapshot; read it again before the final comment");
     }
+    const basis = Gate.closeBasis(ledger);
     const reasons = this.review(ledger, issue, comments);
     if (reasons.length > 0) throw new Refused(reasons.join("; "));
     const body = this.finalBody(ledger, tag);
@@ -3189,6 +3196,9 @@ export class Gate {
     const byReporter = this.reporterClosed(ledger, issue, comments);
     const mode = byReporter ? { reporterClosedAt: issue.closed_at ?? undefined } : { close: true };
     this.write(n, who, "final mode", (cur) => {
+      if (Gate.closeBasis(cur) !== basis) {
+        throw new Refused(`#${n}'s ledger changed during the review; read it, then run \`final\` again`);
+      }
       cur.finalMode = mode;
     });
     const posted = this.deliver(n, who, "final", body);
