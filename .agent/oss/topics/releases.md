@@ -11,7 +11,7 @@ There is no release cadence and no scheduled release.
   gate names a release only if it contains that commit; when it is missing and no `Refs #N` pull
   request is still open, `final` takes the merged, non-revert `Refs #N` one the release contains if the
   confirmed build or there being only one identifies it, and otherwise refuses), and the
-  release is cut at once, by the thread that merged it or a release thread `Chief of staff` launches.
+  release is cut at once, by the thread that merged it, [holding the release lock](#one-release-at-a-time).
   Then nudge each `Refs #N` issue (`oss_issue.ts nudge N --why "released"`); its run posts the final
   comment.
 - **Every other merged change users get ships the same way**, right after it merges: our own fixes,
@@ -21,12 +21,34 @@ There is no release cadence and no scheduled release.
 - **Hold only for work already in progress.** When work on another issue is already in progress and
   can ship in the same release (a pull request being built or reviewed now that can merge right
   away), the confirmed or merged change waits for it and both ship together. Never hold for work
-  that hasn't started, nor for an alpha that waits for a user's answer. `Chief of staff` decides a
-  hold; the daily sweep flags every merged user-facing change with no release and nothing in
+  that hasn't started, nor for an alpha that waits for a user's answer. The thread that merges
+  decides a hold; the daily sweep flags every merged user-facing change with no release and nothing in
   progress to join, and has it released.
 - **No betas.** The default branch is only ever released as stable; never publish a beta or other
   pre-release of it. The only pre-releases are alphas ([alphas](alphas.md)), on channels that have
   them. Leftover betas are pruned ([pruning](pruning.md)).
+
+## One release at a time
+
+Builds merge and release on their own, so two could pick the same version. From before a merge that
+ships until its release is published, a thread holds the project's lock on this machine. One command
+does every step; it changes the lock from `$1` to `$2` only if it still is `$1`, else it fails:
+
+```sh
+L=~/.local/state/oss-autopilot/release-<repository name>
+swap() { flock "$L.flock" sh -c '[ "$(readlink "$1" || echo free)" = "$2" ] && ln -sfnT "$3" "$1"' sh "$L" "$1" "$2"; }
+```
+
+- **Take it:** `swap free <your thread id>`. Fetch only after that, and check the merge and the
+  version against the fresh default branch.
+- **It is taken:** `readlink "$L"` names the holder. While that thread works, or waits on its release's
+  checks, arrange your own wake (`schedule_task`, 15 minutes) and try again; don't message it. When it
+  is done, failed or idle with nothing to publish: `swap <its id> <your id>`.
+- **Give it back:** `swap <your id> free` once the release is out, or when you give up. If it fails,
+  someone took over: publish nothing. Check `readlink "$L"` is still you right before you tag.
+- **Never hold it while you wait for other work.** To ship your merge together with another pull
+  request, merge, tell that one Build that it ships both, and give the lock back.
+- The [sweep](../programs/sweep.md) takes it for its own merges and releases the same way.
 
 ## Version
 

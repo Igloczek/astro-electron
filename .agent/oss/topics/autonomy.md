@@ -91,10 +91,10 @@ shape that only fits the one issue that asked for it.
   what a user would get wrong. Answer each objection or change the design, and send the revision
   back to the same reviewer. When you cannot agree, it is a bucket 3 question.
 - **Nothing reaches users before the council.** Do not post an API shape on GitHub, build on it,
-  publish an alpha of it or merge it before agreement. The pull request hand-off to `Chief of staff`
+  publish an alpha of it or merge it before agreement. The hand-off in the Build's thread
   carries the council record (who reviewed, which objections changed the design, and the model
-  selections used for work, council and verification); `Chief of staff`
-  merges no API change without one and judges the shape itself, not only the tests. The outcome
+  selections used for work, council and verification); nothing with an API change merges without one,
+  and the reviewer judges the shape itself, not only the tests. The outcome
   (what was agreed and why) is recorded in `.agent/decisions/`; standing docs never record how it
   was decided.
 - **A sloppy shape that was only briefly live is replaced outright**: one that shipped only in an

@@ -99,17 +99,24 @@ default branch is about to move. So the Builds of one batch do the costly part o
 
 - **Each Build** (its run's reason says `PR batch plan`) gets this brief: red-first and targeted tests
   only and a local commit; no push, no full `{config.verify}`, no review and no test build yet. An API
-  change still gets [its council](autonomy.md) before it is built. Build reports the branch, SHA,
-  tests and overlaps to `Chief of staff` and stops.
-- **One review for the batch.** Once the batch's runs have handed off and their Builds are ready,
-  `Chief of staff` starts one council over all the diffs together, their overlaps and order. It
-  doesn't wait for one that is blocked (an answer, the maintainer) or urgent.
-- **Then one at a time, in plan order**, `Chief of staff` wakes each Build: fix what the council
-  found, merge the fresh default branch in (never
+  change still gets [its council](autonomy.md) before it is built. Then it stops.
+- **One line per PR to `Chief of staff`**, so it knows when the batch is complete: from Build when it is
+  ready (branch, SHA, overlaps) or blocked, or from the run's handoff step when it starts no Build.
+- **One review for the batch.** With a line for every PR the batch started
+  a run for (`started` in `iglo.code workflow show <oss-batch run>`), `Chief of staff` starts one
+  council over all the ready diffs together, their overlaps and order. A line still missing after two
+  hours: it checks that run or Build (one `schedule_task`, set at the first line). A blocked or
+  urgent one is left out, and its Build gets its own reviewer when it goes on.
+- **Then the Builds take turns by themselves.** `Chief of staff` wakes only the first, with the order
+  (thread ids) and the council's notes for each. A turn: fix what the council found,
+  merge the fresh default branch in (never
   [rebase their commits](external-prs.md#work-in-the-contributors-branch)), one full
   `{config.verify}` on that head, one push, its [test build](alphas.md) from
-  the same tree. Each merges on its own path ([reported-fixes](reported-fixes.md)), after the
-  confirmation where one is needed.
+  the same tree, or the merge when its path needs no
+  confirmation ([reported-fixes](reported-fixes.md)). Then it wakes the next one with the rest of the
+  order and notes. One that must wait arranges its own wake first (`schedule_task` at the time the
+  gate names; an answer comes through the workflow), then wakes the next: each passes the order on
+  exactly once, and nobody stops the line. The last one tells `Chief of staff` once.
 
 A run on several PRs combined proves none of them: each ships alone, maybe days apart. When a batch
 has only one PR, `Chief of staff` tells its Build to go on the normal way.

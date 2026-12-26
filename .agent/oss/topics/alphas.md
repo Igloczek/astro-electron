@@ -26,8 +26,9 @@ channel has none. There are no betas: the default branch is only ever released a
 
 ## Cutting one
 
-- **Review first.** `Chief of staff` reviews the pull request as it would for a merge (the alpha
-  replaces the merge, not the review), API changes have their council, and its checks are green.
+- **Review first.** The pull request has had its one independent review as for a merge (the Build's
+  reviewer or the batch council), API changes have their council, and its checks are green. The
+  Build then cuts the alpha without asking anyone.
   An alpha is no way around the council. The CodeRabbit gate ([coderabbit](coderabbit.md)) is
   `ready` on the exact head the alpha is cut from: every review fix pushed after an announced alpha
   means another build, another deletion and another public comment for a tester who has not tried

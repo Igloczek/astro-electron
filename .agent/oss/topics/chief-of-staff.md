@@ -13,9 +13,7 @@ owns day-to-day delivery: it makes sure the job gets done; it does not do the jo
 
 Each task's prompt is a one-liner naming its program; the rules live here, never in prompts. The
 workflows are installed from oss-autopilot by its sync and serve every project the same way; this
-project's specifics come from `.agent/oss.json`. There
-is no scheduled release: a release ships when the change it carries is ready
-([releases](releases.md)).
+project's specifics come from `.agent/oss.json`. No release is scheduled ([releases](releases.md)).
 
 ## What it delegates
 
@@ -32,13 +30,12 @@ only as the verification-only gate; never run a verify selection as a worker.
 
 ## What it keeps
 
-Reading threads, pull requests, CI and issues; deciding; briefing and steering threads; reviewing
-hand-offs and each pull request's design and diff; merging a reviewed pull request whose checks have
-all finished green (and, for a user's report, whose path is met: [reported-fixes](reported-fixes.md));
-settling threads; talking to the maintainer, only through the `assistant` project
+Launching and briefing threads; deciding what they can't; the one council for a
+[batch](pr-batches.md#builds); pull requests that no live thread owns; settling threads; talking to
+the maintainer, only through the `assistant` project
 ([escalation](escalation.md#where-it-goes)). `Chief of staff` can
-answer private follow-ups from current, verified findings. It follows the investigation through
-to a result. Before recommending any decision, including a refusal, it ensures a reviewer
+answer private follow-ups from current, verified findings. Before recommending any
+decision, including a refusal, it ensures a reviewer
 independent of the investigator has checked the current evidence and proposed decision, even
 for private work outside `oss-issue`. Reuse an independent review or API council decision that
 already covers both. While public action is on hold, keep follow-ups private and never
@@ -48,10 +45,19 @@ hold is lifted).
 
 ## Rules for every thread
 
-- **Report in only when it matters.** Every thread messages `Chief of staff` (`thread_send`) only
-  when finished, blocked, failed or needing a decision, in one or two lines: thread link, issue or
-  pull request, head SHA and checks where relevant, result or question, and the council record for
-  an API change. No start messages, acknowledgements or chatter. Find the live `Chief of staff`
+- **Builds are self-sufficient** (the maintainer, 2026-12-26).
+  A `Build #N` takes its change all the way: code, tests, its own independent reviewer
+  (`delegate_task`, `council` selection, once per pull request; a batch has one council instead),
+  verify, push, CI, the CodeRabbit gate, then the alpha, or the merge and release once their
+  conditions are met. Fixes from verify, CI, the guard or CodeRabbit need no new approval. One that
+  changes the approach goes back to that reviewer, a public API to its council.
+- **Report in only when it matters.** A Build messages `Chief of staff` (`thread_send`) only for a
+  public API change whose council can't agree, a decision that is the maintainer's, a blocker or
+  failure it couldn't solve itself, or a step only `Chief of staff` may do, in one or two lines with the thread link. Never for a head, a diff, green
+  checks, a gate state, an alpha, a merge or a release: GitHub and the ledger show those
+  ([batches](pr-batches.md#builds) add one line each). The
+  hand-off (what was tested, the reviewer's or council's record) is the last message in the thread
+  itself. Find the live `Chief of staff`
   with `thread_list` (`settled: false`, `titleContains: "Chief of staff"`) in this project; never
   reuse a remembered thread id.
 - **Every brief carries:** the report-in step above and settling at the end of every turn
@@ -69,18 +75,15 @@ hold is lifted).
   ledger's `buildThread` and `gh pr list -R {config.repo} --state open`; resume an existing owner.
 - **For features**, carry the [decision on need](autonomy.md#is-a-feature-needed) and its evidence
   through the brief and hand-off. The build owner checks it independently before starting or
-  continuing implementation, proposing an API or choosing an alpha. Whoever approves an alpha or
-  merge checks it again against the actual change, including the case for each new setting.
+  continuing implementation, proposing an API or choosing an alpha. The reviewer
+  checks it again against the actual change, including the case for each new setting.
   If the case fails, hold the feature and return the gap to the investigator.
-- **Follow without polling.** `Chief of staff` keeps `thread_wait` on the threads it follows so
-  their end wakes it, and acts on what it sees: steers drift from these rules (including an API
-  change without a council), stops duplicated work, merges what is ready, revives a failed thread.
-  It reads any build still running after about 30-35 minutes and steers or stops it.
-- **Never wait on a pull request you haven't looked at.** Before ending a turn, and before saying
-  you are waiting for something, run `gh pr list -R {config.repo} --state open` and read the latest
-  state of every thread and issue you depend on. A ready pull request is reviewed and merged in that
-  turn. Threads settle every turn, so the open-thread view does not show pending work: check pull
-  requests and ledgers.
+- **Don't follow a Build.** `Chief of staff` keeps no `thread_wait` on it and doesn't read it while it
+  works. The daily [sweep](../programs/sweep.md) finds what stalled from GitHub, the ledgers and
+  failed threads, and revives or reassigns it, or stops duplicated work.
+- **Never wait on a pull request you haven't looked at.** Before saying you are waiting for something,
+  read its latest state. Threads settle every turn, so the open-thread view does not show pending
+  work: check pull requests and ledgers.
 - **Settle every idle thread, every turn.** Every thread except this project's live `Chief of
   staff` (its daily sweep and maintenance threads settle too) ends **each** turn that leaves it
   nothing running with `thread_organize` (`action: "settle"`), and removes its clean worktree when
@@ -99,8 +102,6 @@ hold is lifted).
   Idle means no turn running and no background task or open question it awaits. Only itself
   (threads find it by `settled: false`) and non-idle threads stay unsettled. Unsure: read the
   thread's last message and decide; never leave the call to the maintainer.
-- **Keep messages and tokens low.** Every message says only what the reader needs to act on. A
-  sweep that found nothing to act on sends none and settles.
 - **Repository hygiene.** Every writing `gh` command passes `-R {config.repo}`; every `gh api`
   write names `repos/{config.repo}/...` ([engineering](engineering.md)).
 

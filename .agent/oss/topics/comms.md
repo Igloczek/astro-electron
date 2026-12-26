@@ -96,6 +96,6 @@ who answers later resumes the flow at once.
   result, never an empty acknowledgement.
 - Never merge or ship an external contributor's pull request silently: a marked comment thanks them
   and says what happened and the version it ships in ([external-prs](external-prs.md)).
-- Hand-offs, reviews, council records and escalations go to `Chief of staff`, and from it to the
-  maintainer through the `assistant` project ([escalation](escalation.md#where-it-goes)), never to
+- Hand-offs, reviews and council records stay in the work thread. Escalations go to `Chief of staff`,
+  and from it to the maintainer through the `assistant` project ([escalation](escalation.md#where-it-goes)), never to
   GitHub. Pull request descriptions stay short.

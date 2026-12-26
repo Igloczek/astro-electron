@@ -33,8 +33,8 @@ settle.
   confirmation, a path call or a live `oss-sieve`/`oss-batch` run, or have a live owner. Give any
   other an owner (`oss_issue.ts batch` for unbatched waiting PRs) or close with a reason: never
   report it "unchanged" twice. Apply
-  [CodeRabbit](../topics/coderabbit.md) to each ready head. Review and merge ready work now ([need for
-  any feature](../topics/autonomy.md#is-a-feature-needed) verified, checks green, council record for
+  [CodeRabbit](../topics/coderabbit.md) to each ready head. Review and merge ownerless work now ([need
+  for any feature](../topics/autonomy.md#is-a-feature-needed) verified, checks green, council record for
   an API change, `oss_check.ts --pr N` passing, its [reported-fix path](../topics/reported-fixes.md) met).
   Route tester requests for a fresh alpha through the issue workflow for reviewed handoff.
 - **Unreleased changes.** Merged commits on the default branch since the latest stable tag

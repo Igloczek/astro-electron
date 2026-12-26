@@ -52,9 +52,9 @@ until reconciled with the reporter. Never claim a partial result as the whole fi
 - **An urgent fix we cannot prove** (it depends on a device, firmware, account, upstream setup or
   data we do not have, or the case does not reproduce) gets only an alpha and waits for the
   reporter, however urgent.
-- **Who decides.** The `Build #N` thread proposes the path in the pull request body (the
-  reproducing test and its red run, or what we do not have); `Chief of staff` decides it in its merge
-  review. When in doubt, the alpha. A fast-path fix the reporter says still fails proved its test
+- **Who decides.** The `Build #N` thread, by these rules, and says why in the pull request body (the
+  reproducing test and its red run, or what we do not have); its reviewer checks it. When in doubt,
+  the alpha. A fast-path fix the reporter says still fails proved its test
   wrong: every further fix for that issue takes the alpha path.
 
 ## Channels without alphas (`npm`)
@@ -82,7 +82,7 @@ release reaches it with `oss_issue.ts nudge N`: `fix-in-build` with the alpha or
 exact words; `fixed-in` and `final` refuse until the ledger allows them.
 
 - **Alpha path:** alpha comment (`awaiting-confirmation`) → the reporter confirms → route it to the
-  `Build #N` thread and `Chief of staff`, remove `awaiting-confirmation` and post nothing yet → the
+  `Build #N` thread, remove `awaiting-confirmation` and post nothing yet → the
   pull request merges and the stable release ships at once → the final comment, which closes the
   issue.
 - **Fast path and npm:** the pull request merges and the stable release ships at once → the "Fixed
@@ -109,12 +109,12 @@ Building never replaces a needed confirmation.
 
 ## The pull request
 
-- Opened with `Refs #N`, never a closing keyword ([closing](closing.md)), and the proposed path in
+- Opened with `Refs #N`, never a closing keyword ([closing](closing.md)), and the path in
   its body.
 - **The code that merges is the code that was confirmed.** `git diff <alpha tag> <PR head>` over the
   shipped code is empty, or differs only by a conflict-free rebase on the default branch
   (`git range-diff`) or merge of it (empty `git show --remerge-diff`); anything else needs
   a new alpha and confirmation.
-- `Chief of staff` merges a pull request tied to a user's report only when its decided path is met:
+- The Build merges a pull request tied to a user's report only when its path is met:
   proven by us (fast path or npm), or its alpha confirmed. Green checks alone, a test of a guess or
   silence are never enough. Only the maintainer can waive a confirmation.

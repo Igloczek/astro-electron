@@ -77,7 +77,7 @@ The maintainer does not want failed-CI e-mails.
 - **Never push work in progress to make CI run it.** CI confirms a head that already passed
   locally; it is not a test loop. One push per pull request when you can.
 - **Never merge a pull request or delete its branch before all its checks have finished.**
-- A red run after a push is a miss: the hand-off to `Chief of staff` says which check failed, why
+- A red run after a push is a miss: the hand-off says which check failed, why
   the local run did not catch it, and what closes the gap (a new verify leg, a test, a rule).
 - No scheduled GitHub CI for maintenance checks: agents run them locally ([security](security.md),
   [dependencies](dependencies.md)). A repository's existing CodeQL schedule may stay.
@@ -109,5 +109,5 @@ The maintainer does not want failed-CI e-mails.
 
 `README.md`, `CHANGELOG.md`, `AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md` and the project's triage
 doc record what is true and why, never how it was decided: no models, council rounds or agent
-process. That belongs in the hand-off to `Chief of staff`, and a decision's reason in
+process. That belongs in the hand-off, and a decision's reason in
 `.agent/decisions/` ([memory](memory.md)).

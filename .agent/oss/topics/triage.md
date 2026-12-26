@@ -57,7 +57,7 @@ Read the [ledger](issue-ledger.md) first. Apply these rules by kind.
 - **A comment on an existing issue** (data we asked for, a confirmation, a failure report, a
   follow-up request): act on it so delivery moves; record a confirmation in the ledger with the
   reporter's exact words. Route verified facts in your own words to the
-  issue's `Build #N` thread or to `Chief of staff`. An alpha confirmed for one model of a
+  issue's `Build #N` thread itself (`Chief of staff` only when there is none). An alpha confirmed for one model of a
   multi-model issue still ships what is confirmed. A confirmation follows the comment order in
   [reported-fixes](reported-fixes.md); a confirmed answer or workaround gets the
   [final comment](final-comment.md). A comment that changes nothing and needs no action gets no
@@ -113,5 +113,5 @@ decision alone changes nothing for the reporter, wait for it. A decision on a co
 
 ## Report
 
-Tell `Chief of staff` in one or two lines only when it matters (a build started, the
-maintainer or another issue needs attention).
+Tell `Chief of staff` in one or two lines only when the maintainer or another issue
+needs attention.
