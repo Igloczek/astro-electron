@@ -35,10 +35,11 @@ channel has none. There are no betas: the default branch is only ever released a
   the first (extractor PR #68, 2026-12-18: three alphas in nine hours).
 - **From a branch in this repository, up to date with the default branch**, whose release tooling
   is the default branch's: changes to release workflows and scripts go to the default branch first.
-  A playbook sync alone doesn't put it behind: when, after `git fetch origin`,
-  `git diff --name-only --no-renames HEAD...origin/<default branch>` lists only `.agent/oss/` files
-  and the release run executes nothing from there, cut the alpha from the reviewed head. Merging the
-  sync in would only cost another review.
+  A playbook sync or the daily installs chart alone doesn't put it behind: when, after
+  `git fetch origin`, `git diff --name-only --no-renames HEAD...origin/<default branch>` lists only
+  `.agent/oss/` files, `docs/media/installs-light.svg` and `docs/media/installs-dark.svg`, and the
+  release run neither executes nor packages any of them, cut the alpha from the reviewed head.
+  Merging them in would only cost another review.
 - **For an external contributor's pull request, from a temporary branch**: our changes go into
   [their branch, or our replacement when we can't push](external-prs.md#work-in-the-contributors-branch),
   then the exact reviewed head is pushed here,

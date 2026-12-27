@@ -109,7 +109,7 @@ default branch is about to move. So the Builds of one batch do the costly part o
   urgent one is left out, and its Build gets its own reviewer when it goes on.
 - **Then the Builds take turns by themselves.** `Chief of staff` wakes only the first, with the order
   (thread ids) and the council's notes for each. A turn: fix what the council found,
-  merge the fresh default branch in (never
+  merge the fresh default branch in if the head is [behind it](alphas.md#cutting-one) (never
   [rebase their commits](external-prs.md#work-in-the-contributors-branch)), one full
   `{config.verify}` on that head, one push, its [test build](alphas.md) from
   the same tree, or the merge when its path needs no
