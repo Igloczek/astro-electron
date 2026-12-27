@@ -88,13 +88,13 @@ hold is lifted).
   staff` (its daily sweep and maintenance threads settle too) ends **each** turn that leaves it
   nothing running with `thread_organize` (`action: "settle"`), and removes its clean worktree when
   its work is done. That includes a turn that only answered a note, and a parked thread waiting on
-  a tester, a reporter, a review slot, a scheduled rerun or a webhook: a message, webhook nudge or
-  scheduled task wakes it and unsettles it, so the next turn settles it again. Idle threads left
+  a tester, a reporter, a review or a webhook: a message, webhook nudge or
+  scheduled task wakes it, and the next turn settles it again. **Settling ends its pull request
+  watch**: to be woken, set a one-off `schedule_task` first. Idle threads left
   open are clutter the maintainer clears by hand, so `Chief of staff` sweeps too: at the end of
   **every** turn it lists this project's unsettled threads (`thread_list`, `settled: false`,
   `includeSubagents: true`) and settles each one that is idle, reviving a failed one first:
-  - a build, task, sweep or maintenance thread, whatever it waits on next (merged, released,
-    parked on a tester or reporter, or with an open pull request it will pick up when woken);
+  - a build, task, sweep or maintenance thread, whatever it waits on next;
   - a review, council or other `delegate_task` thread whose result was read;
   - a workflow step thread (`Issue <repo>#N: <step>`, `Retro <week>: ...`) that is not running:
     the workflow's next step or `resume` wakes it.

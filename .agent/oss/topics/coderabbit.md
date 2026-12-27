@@ -84,3 +84,11 @@ a council vote. Never merge by silence, a green check alone or an auto-merge rul
    Rerun with the actual squash message per [closing](closing.md). A changed head or edited
    feedback requires fresh triage. Merge only the printed SHA with `--match-head-commit` or
    equivalent. If the merge tool cannot pin the head, use one that can.
+
+## Waiting for a review
+
+Before a turn ends with a review queued or in progress, set a one-off `schedule_task` in this thread:
+at the time the gate names, else in 15 minutes. Then settle. Never rely on `watch_pull_request`:
+settling the thread ends the watch, and nothing wakes it when the review arrives (map card #248,
+2026-12-27: five Builds waited five hours behind a review that took six minutes). Woken, run the
+gate again; still no review: set the next one, within the limits of step 2.

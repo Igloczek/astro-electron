@@ -114,8 +114,8 @@ default branch is about to move. So the Builds of one batch do the costly part o
   `{config.verify}` on that head, one push, its [test build](alphas.md) from
   the same tree, or the merge when its path needs no
   confirmation ([reported-fixes](reported-fixes.md)). Then it wakes the next one with the rest of the
-  order and notes. One that must wait arranges its own wake first (`schedule_task` at the time the
-  gate names; an answer comes through the workflow), then wakes the next: each passes the order on
+  order and notes. One that must wait arranges its own wake first ([`schedule_task`](coderabbit.md#waiting-for-a-review);
+  an answer comes through the workflow), then wakes the next: each passes the order on
   exactly once, and nobody stops the line. The last one tells `Chief of staff` once.
 
 A run on several PRs combined proves none of them: each ships alone, maybe days apart. When a batch
