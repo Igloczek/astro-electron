@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-31
+
 ### Fixed
 
 - **`astro build` no longer changes files outside the build output.** When another integration or script had put a symbolic link into the output folder, a stylesheet or page it led to elsewhere on disk was rewritten in place. Such files are now left alone, with a warning for pages, and links that lead back into the output no longer make the build hang on recent Node.js 26 releases. Builds without links in the output are unchanged.
