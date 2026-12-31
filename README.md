@@ -17,11 +17,29 @@ npm add astro-electron electron
 
 ## Supported versions
 
-- Astro 7.4.14 or newer
+- Astro 7.5.4 or newer
 - Electron 43.8.4 or newer
 - Node.js 22.23.4 or newer (what Astro requires)
 
 Use the latest patch release of your Electron line. Some newer releases have security advisories that a minimum version can't exclude: Electron 44.0 to 44.9 (fixed in 44.10.0) and 45.0 (fixed in 45.1.0).
+
+### Upgrading to 1.2
+
+1.2 raises the minimum Astro version to 7.5.4, because older releases have known security advisories: one lets a request to a running `astro dev` server run code on your computer, and others can put untrusted data into pages as HTML. The minimum Electron version stays 43.8.4, and nothing else changes. Upgrade both packages together:
+
+```bash
+npm install astro@^7.5.4 astro-electron@latest
+```
+
+If your pages render data you don't control (a CMS or an API), rebuild your app and publish it again: upgrading does not change apps you already shipped.
+
+If your project cannot upgrade Astro to 7.5.4 yet, stay on the 1.1 line until it can:
+
+```bash
+npm install astro-electron@1.1
+```
+
+The advisories still apply there. `npm update @astrojs/runtime @astrojs/vite-plugin-astro` installs the fixes for all of them except a middleware bypass in Astro actions, which a built app does not use.
 
 ### Upgrading to 1.1
 

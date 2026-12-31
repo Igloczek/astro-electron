@@ -32,7 +32,7 @@
     "vite-plugin-electron": "^1.2.0"
   },
   "peerDependencies": {
-    "astro": ">=7.4.14",
+    "astro": ">=7.5.4",
     "electron": ">=43.8.4"
   },
   "engines": {
@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.12",
-    "astro": "7.5.3",
+    "astro": "7.5.5",
     "electron": "45.8.2",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",

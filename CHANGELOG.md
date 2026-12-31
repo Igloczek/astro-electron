@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+### Changed
+
+- **Astro 7.5.4 is now the minimum version** (peer range `astro >=7.5.4`, previously `>=7.4.14`), because older releases have known security advisories: code execution on your computer through a crafted request to a running `astro dev` server (GHSA-jhmh-4879-hhgp), cross-site scripting (GHSA-vc6h-vqwg-c3rj, GHSA-9wjq-c82m-jcjc) and an authorization bypass in actions middleware (GHSA-gpc7-gg9f-5q7r). The minimum Electron version stays 43.8.4. Upgrade both with `npm install astro@^7.5.4 astro-electron@latest`, and rebuild and publish your app again if its pages render data you don't control. Projects that cannot upgrade yet can stay on `npm install astro-electron@1.1`, where these advisories still apply.
+
 ## 1.1.4 - 2026-12-23
 
 ### Fixed

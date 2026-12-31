@@ -12,3 +12,5 @@ Not excluded by the floor (a `>=` range cannot): Electron 44.0.0–44.9.x (GHSA-
 The 1.0.0 raise had missed the Electron advisories because the sweep read only this repository's Dependabot alerts and `npm audit`; since then the sweep also reads the upstream repositories' published advisories (now the shared playbook's [security](../oss/topics/security.md), "Floor versus advisories").
 
 Why a minor and not a major: the maintainer decided that security-only floor raises ship as minor releases (`2026-12-12-security-floor-raises-are-autonomous-minor.md`). This raise was the last one escalated; it was pending in `Chief of staff` before that rule.
+
+Later finding (2026-12-31): Astro 7.4.14 is no longer advisory-free; 1.2.0 raised the Astro floor, see `2026-12-31-raise-floor-astro-7.5.4.md`. The Electron floor stands.

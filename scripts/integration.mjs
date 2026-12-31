@@ -10,6 +10,8 @@
 // Every build's output is also checked statically: each relative link and
 // asset reference in its HTML and CSS points at an existing file, and the
 // output of a binary endpoint is byte-identical to what the endpoint returned.
+// The dev server is also asked for a module ID with quotes in it, which must
+// stay data in the module it returns.
 //
 //   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--build-only] [--keep]
 //
@@ -233,6 +235,30 @@ function assertPagesLoaded(output, mode) {
 }
 
 /**
+ * Checks that a module ID from a request cannot change the code of the stub
+ * module `astro dev` serves for an `.astro` import in client code
+ * (GHSA-jhmh-4879-hhgp). Astro 7.5.4 is the first release that requires the
+ * fixed @astrojs/vite-plugin-astro 0.1.9; a fresh install of an older one
+ * resolves to it as well, a lockfile can keep the vulnerable one.
+ * @param {string} output
+ */
+async function assertAstroStubEscaped(output) {
+  const prefix = "E2E_ASTRO_STUB ";
+  const line = output.split("\n").find((entry) => entry.startsWith(prefix));
+  assert.ok(line, "dev: the .astro stub module was not requested");
+  const { id, status, body } = JSON.parse(line.slice(prefix.length));
+  assert.equal(status, 200, `dev: .astro stub module: ${body}`);
+  const stub = await import(`data:text/javascript,${encodeURIComponent(body)}`);
+  assert.throws(
+    stub.default,
+    {
+      message: `Astro components cannot be used in the browser.\nTried to render "${id}".`,
+    },
+    `dev: .astro stub module: ${body}`,
+  );
+}
+
+/**
  * Checks a build output without Electron: every relative URL in an `href`,
  * `src` or `srcset` attribute, the first meta refresh and CSS `url()` points
  * at a file in the output (`file://` serves no index for a folder), and no
@@ -451,10 +477,12 @@ try {
       "--port",
       port,
     ]);
-    assertPagesLoaded(
-      await run(devCommand, devArgs, { cwd: app, timeout: launchTimeout }),
-      "dev",
-    );
+    const devOutput = await run(devCommand, devArgs, {
+      cwd: app,
+      timeout: launchTimeout,
+    });
+    assertPagesLoaded(devOutput, "dev");
+    await assertAstroStubEscaped(devOutput);
   }
 
   // Pages as files (about.html) next to folders with an index.html.
