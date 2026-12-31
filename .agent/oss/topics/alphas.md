@@ -1,7 +1,8 @@
 # Alphas from unmerged branches
 
 An alpha is a test build for one user's report, built from the fix's **unmerged** branch, so the
-reporter can try it on their own setup before anything merges ([reported-fixes](reported-fixes.md)).
+reporter can try it on their own setup before anything merges. Every reported fix gets one unless it
+takes the direct path ([reported-fixes](reported-fixes.md)).
 Alphas exist only on channels with `alphas: true` in their profile (`ha`, `py-asset`); the `npm`
 channel has none. There are no betas: the default branch is only ever released as stable
 ([releases](releases.md)).

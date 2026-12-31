@@ -9,9 +9,9 @@ ourselves, never on urgency.
 Work no user reported (Dependabot, refactors, our own work) keeps the normal flow: merge when
 reviewed and green, [release](releases.md), [close our own issue](closing.md#our-own-issues).
 
-Apply [the feature decision](autonomy.md#is-a-feature-needed) before choosing a path. The default
-alpha tests a justified change against the reporter's outcome. It cannot establish the need for
-a speculative feature.
+Apply [the feature decision](autonomy.md#is-a-feature-needed) before choosing a path. An alpha
+tests a justified change against the reporter's outcome. It cannot establish the need for a
+speculative feature.
 
 ## Proof and confirmation
 
@@ -40,22 +40,21 @@ until reconciled with the reporter. Never claim a partial result as the whole fi
 
 ## Channels with alphas (`ha`, `py-asset`)
 
-- **Alpha path (the default).** The fix ships first as an alpha built from its unmerged branch
-  ([alphas](alphas.md)), even when a test reproduces the problem: the test proves our model of the
-  bug, only the reporter's setup proves theirs is gone. The pull request stays open and merges only
-  after a confirmation; then the stable release is cut at once ([releases](releases.md)).
-- **Hotfix fast path.** Only for something absolutely urgent, breaking or critical for users (it
-  stops working or fails to load for them, configuration or data is lost, a security problem or a
-  leaked credential, a regression the latest release introduced; the project's `AGENTS.md` may name
-  examples) **and** proven by us. It merges once reviewed and green and ships at once as a stable
-  release; our proof is the confirmation that lets it ship.
-- **An urgent fix we cannot prove** (it depends on a device, firmware, account, upstream setup or
-  data we do not have, or the case does not reproduce) gets only an alpha and waits for the
-  reporter, however urgent.
-- **Who decides.** The `Build #N` thread, by these rules, and says why in the pull request body (the
-  reproducing test and its red run, or what we do not have); its reviewer checks it. When in doubt,
-  the alpha. A fast-path fix the reporter says still fails proved its test
-  wrong: every further fix for that issue takes the alpha path.
+- **Alpha path (the default).** Everything not on the direct path: the fix depends on a user's
+  device, firmware, account, live upstream response or setup we lack, the case does not reproduce,
+  or there is doubt whether our test matches theirs. It ships first as an alpha from its unmerged
+  branch ([alphas](alphas.md)), however urgent. The pull request merges only after a confirmation;
+  then the stable release is cut at once ([releases](releases.md)).
+- **Direct path.** Only for a pure software or logic fix (a contributor's too) [proven by
+  us](#proof-and-confirmation) with a red-first test, with nothing about their setup left to guess:
+  form state, input trimming, timers. Once reviewed and green it merges and ships as a stable
+  release at once. Never hold it for a confirmation, even once its alpha is out,
+  unless someone says that alpha still fails. A hotfix (it stops working or fails to load, data loss,
+  security, a regression in the latest release) ships as a patch version.
+- **Who decides.** The `Build #N` thread, and says why in the pull request body (the red-first test
+  and its red run, or what we do not have); its reviewer checks it. When in doubt, the alpha.
+  A direct-path fix the reporter says still fails proved its test wrong: every further fix for that
+  issue takes the alpha path.
 
 ## Channels without alphas (`npm`)
 
@@ -85,13 +84,13 @@ exact words; `fixed-in` and `final` refuse until the ledger allows them.
   `Build #N` thread, remove `awaiting-confirmation` and post nothing yet → the
   pull request merges and the stable release ships at once → the final comment, which closes the
   issue.
-- **Fast path and npm:** the pull request merges and the stable release ships at once → the "Fixed
+- **Direct path and npm:** the pull request merges and the stable release ships at once → the "Fixed
   in X.Y.Z" comment (names the test, links the release, asks them to confirm; no thanks, no star;
   `awaiting-confirmation`) → the reporter confirms → the final comment, which closes the issue.
 - **An answer or workaround** (no release): the reporter says it worked → the final comment without
   the release parts, which closes the issue.
 - **It still fails:** the build thread works on. After an alpha, the next alpha gets a new comment.
-  After a fast-path release, the next fix takes the alpha path (npm: a new test or a reproduction
+  After a direct-path release, the next fix takes the alpha path (npm: a new test or a reproduction
   request).
 - **No answer:** one reminder ([comms](comms.md)), then, on an alpha, a blocker
   ([escalation](escalation.md)). Never merge,
@@ -111,10 +110,10 @@ Building never replaces a needed confirmation.
 
 - Opened with `Refs #N`, never a closing keyword ([closing](closing.md)), and the path in
   its body.
-- **The code that merges is the code that was confirmed.** `git diff <alpha tag> <PR head>` over the
+- **On the alpha path, the code that merges is the code that was confirmed.** `git diff <alpha tag> <PR head>` over the
   shipped code is empty, or differs only by a conflict-free rebase on the default branch
   (`git range-diff`) or merge of it (empty `git show --remerge-diff`); anything else needs
   a new alpha and confirmation.
 - The Build merges a pull request tied to a user's report only when its path is met:
-  proven by us (fast path or npm), or its alpha confirmed. Green checks alone, a test of a guess or
+  proven by us (direct path or npm), or its alpha confirmed. Green checks alone, a test of a guess or
   silence are never enough. Only the maintainer can waive a confirmation.

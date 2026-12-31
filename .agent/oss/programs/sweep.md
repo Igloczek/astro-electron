@@ -42,7 +42,7 @@ settle.
   join gets released now ([releases](../topics/releases.md)), and any confirmed fix waiting for its
   merge or release too.
 - **Fixes waiting for a user.** Open issues labelled `awaiting-confirmation`, every open alpha
-  (alpha path or fast-path/npm release), and every ledger (not `own`) whose original is not yet
+  or unconfirmed direct/npm release, and every ledger (not `own`) whose original is not yet
   `reporter-confirmed`. For each: issue, path, version, days since the comment that
   asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.ts nudge N --why
   "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: an alpha's is a blocker

@@ -66,7 +66,7 @@ Handled in another contributor's pull request: "We're addressing the same proble
 > This is queued for a closer look: we go through waiting pull requests together, and we'll post more
 > here after that.
 
-`oss_issue.ts fixed-in` (fast path and `npm`):
+`oss_issue.ts fixed-in` (direct path and `npm`):
 
 > Fixed in [<version>](https://github.com/{config.repo}/releases/tag/<tag>) ([how to update](FAQ#how-to-update)),
 > verified by `<test>`, which reproduces your case. Please confirm here whether it works for you:

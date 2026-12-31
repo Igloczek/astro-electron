@@ -63,7 +63,7 @@ Prefer these actions in order:
 - `final`: the original problem is `reporter-confirmed` and the release that carries it is out (or
   the issue is an answer): name the release tag. The gate writes the comment and closes
   ([final-comment](../topics/final-comment.md)).
-- `fixed-in`: npm or the fast path, the fix is released and a test reproduces the reporter's case
+- `fixed-in`: npm or the direct path, the fix is released and a test reproduces the reporter's case
   ([reported-fixes](../topics/reported-fixes.md)): name the release tag.
 - `own-done`: the ledger has `own` and [everything is done](../topics/closing.md#our-own-issues):
   name the release tag, or null if only tests, CI or docs changed. It needs no `acceptanceProof`:

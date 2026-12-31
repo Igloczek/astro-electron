@@ -70,7 +70,8 @@ reproduces **their** failure and passes with the fix; then name the test, for ex
 count. Otherwise say what changed, that we could not verify it on their setup, and ask: "This should
 fix it, but we couldn't verify it on your setup. Please install `1.3.0-alpha.80.1` and let us know
 if it works." A named test allows only the firmer wording; it never closes a
-reporter's issue ([closing](closing.md)), which stays open with its pull request until they confirm.
+reporter's issue ([closing](closing.md)), which stays open until they confirm; on the alpha path so does
+its pull request.
 
 ## Notify, don't rewrite
 

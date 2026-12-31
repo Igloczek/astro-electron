@@ -68,7 +68,7 @@ or `gh issue close` directly. Every agent comment carries the marker `<!-- triag
   cadence, and when its @-mentions break [comms](comms.md) (at most two; outside the
   thread once, ever, linking their own report).
 - `fixed-in N --release TAG`: the "Fixed in X.Y.Z, verified by `<test>`, please confirm" comment of
-  the fast path and the `npm` channel. Refused unless the original problem is `test-passing` (or
+  the direct path and `npm`. Refused unless the original problem is `test-passing` (or
   confirmed) and the tag is a published stable release. Generated from the ledger.
 - `final N --release TAG` (or `--no-release` for an answer or workaround): the release-is-live,
   thanks, star and close. Refused unless the **original** problem is `reporter-confirmed`, the

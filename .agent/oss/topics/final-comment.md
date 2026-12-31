@@ -13,7 +13,7 @@ below from the ledger ([issue-ledger](issue-ledger.md)). Never write it by hand.
 ## When
 
 - **After a confirmed alpha:** right after the stable release with the fix ships.
-- **After a fast-path or npm release:** when the reporter confirms the "Fixed in X.Y.Z" release
+- **After a direct-path or npm release:** when the reporter confirms the "Fixed in X.Y.Z" release
   works (or the maintainer decides).
 - **After an answer or workaround** (no release): when the reporter says it worked, without the
   release and update parts.

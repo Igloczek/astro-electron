@@ -33,8 +33,9 @@ problem, and good code never justifies a change nobody needs. Volume is no reaso
 5. **Whoever wrote the code**, run `{config.verify}` in a fresh worktree on the head to merge, once
    step 1 allows running it, then:
    - **It fixes a problem its author or another user reported**: it takes
-     [reported-fixes](reported-fixes.md), with a red-first test. On channels with alphas the test
-     build is cut from [a temporary branch](alphas.md#cutting-one), with no pull request of its own.
+     [reported-fixes](reported-fixes.md), with a red-first test. Alpha-path builds come from
+     [a temporary branch](alphas.md#cutting-one) with no PR of their own; direct-path fixes merge
+     as they are.
    - **No user report behind it**: merge it when reviewed and green, then [releases](releases.md).
      Contributors often write `Fixes #N`: `oss_check.ts --pr N` must pass first ([closing](closing.md)).
 6. **Never merge or close it silently.** After a merge or release its build thread nudges the
