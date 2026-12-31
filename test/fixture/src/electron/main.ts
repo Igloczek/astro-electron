@@ -163,6 +163,17 @@ async function run() {
       `E2E_NAVIGATION ${JSON.stringify({ ...navigation, reached: title })}`,
     );
   }
+  if (devServer) {
+    // The stub Astro serves when client code imports an .astro component, for
+    // a module ID (taken from the request URL) with quotes and `${}` in it.
+    const id = "__vite-browser-external:'\"`${0}.astro";
+    const response = await fetch(
+      new URL(encodeURI(`/@id/${id}?import`), devServer),
+    );
+    console.log(
+      `E2E_ASTRO_STUB ${JSON.stringify({ id, status: response.status, body: await response.text() })}`,
+    );
+  }
   console.log(
     `E2E_DONE ${devServer ? "dev" : "build"} electron=${process.versions.electron}`,
   );

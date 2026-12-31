@@ -28,7 +28,7 @@ test("the entry point and peer ranges stay what users install against", () => {
   assert.equal(pkg.type, "module");
   assert.equal(pkg.main, "src/integration.js");
   assert.deepEqual(pkg.peerDependencies, {
-    astro: ">=7.4.14",
+    astro: ">=7.5.4",
     electron: ">=43.8.4",
   });
   assert.ok(pkg.keywords.includes("astro-integration"));

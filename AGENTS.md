@@ -21,7 +21,7 @@ Everything a user's project writes or depends on; changing any of it goes throug
 - the integration options and their defaults (`main`, `preload`, `renderer` and what is passed through to `vite-plugin-electron`);
 - the `src/electron/main.ts` / `preload.ts` layout and the `dist-electron` output (`main.js`, `preload.mjs`);
 - the `/astro-electron` build base with its rewrite to relative paths, and the `/public` path convention;
-- the supported ranges: `peerDependencies` `astro >=7.4.14` and `electron >=43.8.4`, `engines.node >=22.23.4` (Astro's own requirement), `dependencies` `vite-plugin-electron ^1.2.0`. Narrowing a range for any reason other than security advisories is the maintainer's decision. Affected ranges a floor cannot exclude (such as Electron 44.0–44.9) are listed in the README and `.agent/knowledge/supported-version-ranges.md`.
+- the supported ranges: `peerDependencies` `astro >=7.5.4` and `electron >=43.8.4`, `engines.node >=22.23.4` (Astro's own requirement), `dependencies` `vite-plugin-electron ^1.2.0`. Narrowing a range for any reason other than security advisories is the maintainer's decision. Affected ranges a floor cannot exclude (such as Electron 44.0–44.9) are listed in the README and `.agent/knowledge/supported-version-ranges.md`.
 
 ## Project map
 
