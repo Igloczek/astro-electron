@@ -73,6 +73,8 @@ export function requestBody(head: string, n: number): string {
   const marker = n === 0 ? head : head + (n === 1 ? ":retry" : ":retry-" + n);
   return `<!-- triage-agent -->\n<!-- oss-review:${marker} -->\n\n> 🤖 **AI agent reply.**\n\n@coderabbitai review`;
 }
+// A waiter keeps its place this long after the recheck time it was last given. That time can be over an
+// hour away: counting from its last check dropped one that came back on time (map card #260, 2026-12-31).
 const FORGOTTEN = 45 * 60_000;
 
 // The free OSS quota is shared by a repository's pull requests: requests go one at a time, after the
@@ -83,6 +85,8 @@ type Pacing = {
   resetAt?: string;
   sent?: { pr: number; at: string };
   used?: { pr: number; at: string };
+  // `seen`: the recheck time last given, not the check itself. The name stays for the older gates that
+  // share this file: they forget a waiter 45 minutes after it too.
   waiting: Record<string, { first: string; seen: string }>;
 };
 export const pacingPath = (): string =>
@@ -256,14 +260,24 @@ export function turn(
       delete r.waiting[older[0]];
       older = ahead();
     }
+    const recheck = (why: string, after: number) => {
+      me.seen = iso(after);
+      return `${why}, recheck after ${me.seen}`;
+    };
     if (r.resetAt && now < Date.parse(r.resetAt))
-      return "CodeRabbit free OSS quota for this repository, recheck after " + r.resetAt;
+      return recheck("CodeRabbit free OSS quota for this repository", Date.parse(r.resetAt));
     if (r.used && now < Date.parse(r.used.at) + WINDOW)
-      return `CodeRabbit free OSS quota: #${r.used.pr}'s review uses this repository's hourly review, recheck after ${iso(Date.parse(r.used.at) + WINDOW)}`;
+      return recheck(
+        `CodeRabbit free OSS quota: #${r.used.pr}'s review uses this repository's hourly review`,
+        Date.parse(r.used.at) + WINDOW,
+      );
     if (r.sent && r.sent.pr !== pr && now - Date.parse(r.sent.at) < IN_FLIGHT)
-      return `CodeRabbit busy with #${r.sent.pr} in this repository, recheck after ${new Date(Date.parse(r.sent.at) + IN_FLIGHT).toISOString()}`;
+      return recheck(`CodeRabbit busy with #${r.sent.pr} in this repository`, Date.parse(r.sent.at) + IN_FLIGHT);
     if (older)
-      return `CodeRabbit queue: #${older[0]} waits first in this repository, recheck after ${new Date(Math.min(Date.parse(older[1].seen) + FORGOTTEN, now + IN_FLIGHT)).toISOString()}`;
+      return recheck(
+        `CodeRabbit queue: #${older[0]} waits first in this repository`,
+        Math.min(Date.parse(older[1].seen) + FORGOTTEN, now + IN_FLIGHT),
+      );
     delete r.waiting[String(pr)];
     // A recheck by the same pull request keeps its first reservation time.
     if (r.sent?.pr !== pr || now - Date.parse(r.sent.at) >= IN_FLIGHT) r.sent = { pr, at };
