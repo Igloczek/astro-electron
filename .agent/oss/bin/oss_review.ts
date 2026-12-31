@@ -505,7 +505,22 @@ export function review(
     return progress?.includes(" and " + head + ".");
   });
   if (processing) return wait(processing.updated_at ?? processing.created_at);
-  const active = checks.find((x) => x.status !== "completed");
+  // The app can leave its check run queued for good after the review it announced (spoolman #74, 2026-12-31):
+  // a completed status set after our request and after the check began ends it, unless another review of this
+  // head still runs. A status names no review and most reviews have no check run, so pair the statuses, oldest
+  // first: each review sets "in progress", then "completed" or "rate limited". A skip sets no "in progress".
+  const running = statuses.reduceRight(
+    (n, x) =>
+      x.state === "pending"
+        ? n + 1
+        : reviewDone(x) || /^review rate limited\.?$/i.test(x.description ?? "")
+          ? Math.max(0, n - 1)
+          : n,
+    0,
+  );
+  const abandoned = (x: Check) =>
+    x.status !== "completed" && statusReviewed && !running && !!x.started_at && x.started_at < status!.created_at;
+  const active = checks.find((x) => x.status !== "completed" && !abandoned(x));
   if (active)
     return active.started_at || since
       ? wait((active.started_at ?? since)!)
@@ -513,6 +528,7 @@ export function review(
   // A disabled automatic review can leave a skipped check behind after an explicit request.
   // Keep it in the triage evidence, but only judge the outcome of the new attempt.
   const currentChecks = checks.filter((x) => {
+    if (abandoned(x)) return false;
     const ended = x.completed_at ?? x.started_at;
     return !(
       since &&
