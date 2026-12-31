@@ -1,7 +1,9 @@
 import { isUtf8 } from "buffer";
+import { realpath as realpathCallback } from "fs";
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
+import { promisify } from "util";
 import vitePluginElectron from "vite-plugin-electron/simple";
 
 /**
@@ -41,6 +43,32 @@ const rootRelativePaths =
  * @param {string} relative
  */
 const urlPath = (relative) => relative.split(path.sep).join("/");
+
+/**
+ * Not `fs/promises`' native variant, which fails on some Windows drives (RAM
+ * disks, for example) where reading and writing files works.
+ */
+const realpath = promisify(realpathCallback);
+
+/**
+ * The stylesheets in a folder and its subfolders, without following links. A
+ * recursive `readdir` enters linked folders on some Node.js versions (seen
+ * from 26.10), which can lead out of the build output or back into it without
+ * end.
+ * @param {string} dir
+ * @returns {Promise<string[]>}
+ */
+async function findStylesheets(dir) {
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const found = await Promise.all(
+    entries.map(async (entry) => {
+      const entryPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) return findStylesheets(entryPath);
+      return entry.isFile() && entry.name.endsWith(".css") ? [entryPath] : [];
+    }),
+  );
+  return found.flat();
+}
 
 /** File types that are text in any encoding. */
 const textFile = /\.(?:html?|css|[cm]?js|json|xml|svg|txt)$/i;
@@ -376,9 +404,9 @@ export default (integrationConfig) => {
       /**
        * `assets` lists each route's output files, keyed by route pattern;
        * Astro leaves out routes without output (server-rendered ones).
-       * @param {{ dir: URL, assets: Map<string, URL[]> }} options
+       * @param {{ dir: URL, assets: Map<string, URL[]>, logger: import("astro").AstroIntegrationLogger }} options
        */
-      "astro:build:done": async ({ dir, assets }) => {
+      "astro:build:done": async ({ dir, assets, logger }) => {
         const distURLs = [...assets.values()].flat();
         const redirectFiles = new Set(
           [...assets]
@@ -388,19 +416,40 @@ export default (integrationConfig) => {
 
         // Stylesheets that Vite emits as files (and any copied from `public`)
         // resolve url() against their own location, not the page's.
-        const stylesheets = (
-          await fs.readdir(dir, { recursive: true, withFileTypes: true })
-        )
-          .filter((entry) => entry.isFile() && entry.name.endsWith(".css"))
-          .map((entry) =>
-            pathToFileURL(path.join(entry.parentPath, entry.name)),
-          );
-        // A prerendered endpoint can output a stylesheet too: rewrite it once.
-        const files = new Map(
-          [...distURLs, ...stylesheets].map((url) => [url.href, url]),
+        const outDir = fileURLToPath(dir);
+        const stylesheets = (await findStylesheets(outDir)).map((file) =>
+          pathToFileURL(file),
         );
 
-        const outDir = fileURLToPath(dir);
+        // Rewrite each file once (a prerendered endpoint can output a
+        // stylesheet too, and links can give a file several paths), and never
+        // one that a link places outside the build output.
+        const realOutDir = await realpath(outDir);
+        const candidates = await Promise.all(
+          [...distURLs, ...stylesheets].map(async (url) => {
+            const file = fileURLToPath(url);
+            return { url, file, real: await realpath(file) };
+          }),
+        );
+        /** @type {Map<string, URL>} */
+        const files = new Map();
+        for (const { url, file, real } of candidates) {
+          const relative = path.relative(realOutDir, real);
+          if (
+            relative === ".." ||
+            relative.startsWith(`..${path.sep}`) ||
+            path.isAbsolute(relative)
+          ) {
+            logger.warn(
+              `${file} resolves to a file outside the build output (${real}), so its paths were not rewritten for Electron.`,
+            );
+            continue;
+          }
+          // The file's own path wins over a link to it.
+          const own = relative === path.relative(outDir, file);
+          if (own || !files.has(real)) files.set(real, url);
+        }
+
         /** @type {Map<string, Promise<boolean>>} */
         const fileChecks = new Map();
         const isFile = (/** @type {string} */ file) => {
