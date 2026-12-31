@@ -1,4 +1,4 @@
-# Astro 7.5 support (features checked on 7.5.1, Electron 45.7.0; fixture passes on 7.5.5, Electron 45.8.2)
+# Astro 7.5 support (features checked on 7.5.1, Electron 45.7.0; fixture passes on 7.5.5, Electron 45.8.3)
 
 Astro 7.5 needs no change in the integration. Each feature was exercised in a scratch app in `astro dev` with Electron and in a build loaded over `file://`:
 
