@@ -27,8 +27,8 @@ Everything a user's project writes or depends on; changing any of it goes throug
 
 - `src/integration.js`: the whole integration (plain ES module with JSDoc types, published as is; npm `files` is `src` only).
 - `test/unit/`: `node:test` unit tests. `helpers.js` replaces `vite-plugin-electron/simple` with a recording fake (module mocks), so each file runs in its own process.
-- `test/fixture/`: a minimal Astro app with `src/electron/main.ts` and `preload.ts`. Its main process loads each page, prints `E2E_PAGE` results and exits.
-- `test/fixture-dev/`: files added to the fixture for `astro dev` only (an action, its middleware and the on-demand route actions need; a static build rejects them).
+- `test/fixture/`: a minimal Astro app; its `src/electron/main.ts` loads each page and prints `E2E_PAGE` results.
+- `test/fixture-dev/`: files added for `astro dev` only (an action).
 - `test/oldest-supported.json`: the oldest Astro and Electron versions CI tests (the floors of the peer ranges). The newest are `astro` and `electron` pinned in `devDependencies`.
 - `scripts/integration.mjs`: packs the package, installs it into a temporary copy of the fixture with the requested versions, runs `astro build` + Electron and `astro dev` + Electron (under `xvfb-run` without a display) and checks the results.
 - `scripts/verify`: the single verification entrypoint, used by CI and the publish workflow.
