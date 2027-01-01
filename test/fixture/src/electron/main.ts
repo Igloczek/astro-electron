@@ -93,6 +93,7 @@ const inspect = (scriptKeys: string[]) => `(async () => {
     fontLoaded: fontElement ? fontFaces.some((face) => face.status === "loaded") : null,
     preload: window.fixturePreload?.loaded === true,
     text: document.getElementById("text")?.textContent ?? null,
+    injected: Object.keys(document.body.dataset).filter((key) => key.startsWith("injected")),
     nestedHref: document.getElementById("nested-link")?.getAttribute("href") ?? null,
     folderHref: document.getElementById("folder-link")?.getAttribute("href") ?? null,
     scriptAssets: Object.fromEntries(
@@ -172,6 +173,22 @@ async function run() {
     );
     console.log(
       `E2E_ASTRO_STUB ${JSON.stringify({ id, status: response.status, body: await response.text() })}`,
+    );
+    // An action the middleware of test/fixture-dev allows only with a user.
+    const callAction = async (headers: Record<string, string>) => {
+      const result = await fetch(new URL("/_actions/secret", devServer), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: new URL(devServer).origin,
+          ...headers,
+        },
+        body: "{}",
+      });
+      return result.text();
+    };
+    console.log(
+      `E2E_ACTION ${JSON.stringify({ allowed: await callAction({ "x-fixture-user": "1" }), denied: await callAction({}) })}`,
     );
   }
   console.log(
