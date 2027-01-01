@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## Unreleased
 
+## 1.3.0 - 2027-01-01
+
 ### Changed
 
 - **Astro 7.5.7 is now the minimum version** (peer range `astro >=7.5.7`, previously `>=7.5.4`), because older releases have known security advisories. Two allow cross-site scripting, in a built app and in `astro dev`, when a page puts untrusted text in an attribute of an element inside `<noscript>` or `<iframe>` (GHSA-j5fq-ph8w-w355) or inside the slot of a UI framework component without a `client:*` directive (GHSA-9f8w-mgxw-835f). The third lets an action run although middleware denied the request with a `next()` rewrite (GHSA-v2f4-925c-4gpg); here it only concerns `astro dev`, because actions don't run in a built app. The minimum Electron version stays 43.8.4. Upgrade both with `npm install astro@^7.5.7 astro-electron@latest`, and rebuild and publish your app again if its pages use untrusted text in this way. Projects that cannot upgrade yet can stay on `npm install astro-electron@1.2`, where these advisories still apply.
