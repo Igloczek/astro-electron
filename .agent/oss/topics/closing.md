@@ -22,11 +22,13 @@ asking anyone, with `own-done`.
 maintainer's account and split users' problems into new issues, so neither the author, the agent
 marker nor "reported by @X" in a split settles it: look for a person who had this problem. `Chief of
 staff` (its sweep included) records it: `oss_issue.ts own N --as WHO --evidence "<where an agent
-found it, with a link>"` (`--undo` takes it back). Not ours, so they wait for a person:
+found it, with a link>"` (`--undo` takes it back). Not ours, so they wait for a person (if our side opened it, the
+outside user who has the problem, once [named](ledger-records.md)):
 
 - a problem someone reported, also when we split it from their thread;
 - one that only someone else's device, account or setup can show, such as "testing wanted" issues;
-- one a person has since reported in the thread too: `affected` makes them its reporter.
+- one a person has since reported in the thread too: `affected` makes them its reporter
+  (if `own` was recorded; otherwise `tester`).
 
 **Done** means every item in the ledger is one of (`item N --as WHO set ID --status ...`):
 

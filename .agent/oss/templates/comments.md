@@ -30,6 +30,13 @@ fix, but only your setup can confirm it."
 
 No "should fix it" and no test build.
 
+## Result of a check we asked for (once)
+
+> Thanks for checking. *(What it settled: "That shows <version>'s <part> on a real <device>, which we
+> couldn't test ourselves." or what it changed.)*
+
+Only when no other comment is due or on its way ([asked-for results](../topics/comms.md#asked-for-results)).
+
 ## Reminder (once)
 
 > A reminder: *(the test build or release, with its link)* is waiting for your test. Could you try

@@ -61,7 +61,7 @@ Read the [ledger](issue-ledger.md) first. Apply these rules by kind.
   multi-model issue still ships what is confirmed. A confirmation follows the comment order in
   [reported-fixes](reported-fixes.md); a confirmed answer or workaround gets the
   [final comment](final-comment.md). A comment that changes nothing and needs no action gets no
-  reply.
+  reply, unless it [delivers what we asked for](comms.md#asked-for-results).
 - **A reporter who still has the problem** on a fix that was released or closed: the reply reopens
   the issue (`reopen` in the decision), and it takes [reported-fixes](reported-fixes.md) again.
 

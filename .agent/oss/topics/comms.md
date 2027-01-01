@@ -80,6 +80,20 @@ workflow run; nobody edits or deletes a marked comment once posted (one that nam
 is also the record that keeps the number from being reused, [alphas](alphas.md)). A correction is a
 new comment, and only when new evidence changed the position.
 
+## Asked-for results
+
+Whoever ran a check or test, or sent data, **that we asked for** hears back once, also when they
+report nothing broken and ask nothing: one or two sentences naming what their result settled (what
+we now know, or what it changed). That is news to them, not a passive acknowledgement; "thanks,
+recorded" without the result still is one.
+
+- Nothing is owed while a comment that will show it is due or on its way: the final comment after a
+  confirmation (also before its release is out), the test build a build thread works on, a question.
+  That comment is the reply. If nothing else is coming, reply now.
+- Once per request. No reply to a later "thanks" or 👍, to a result one of our comments already
+  answered, or after the final comment.
+- It claims no more than the ledger backs, and doesn't explain why the issue stays open.
+
 ## Silent reporters: one reminder
 
 About 7 days after the comment that asked the reporter to act (an alpha, a released fix to confirm,

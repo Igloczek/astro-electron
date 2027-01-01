@@ -1,7 +1,6 @@
 # Program: daily sweep
 
-Run by `Chief of staff (daily sweep)`. You check everything, act through threads, report and
-settle.
+Run by `Chief of staff (daily sweep)`. Check everything, act through threads, report and settle.
 
 ## 0. Set up
 
@@ -18,10 +17,10 @@ settle.
 ## 1. Check
 
 - **CI.** The default branch (`gh run list -R {config.repo} --branch <branch> --limit 6`) and the
-  release runs. A red check is never harmless: re-run it or have it fixed. Red runs on pull request
-  branches since the last sweep (`gh run list --status failure --limit 20`) go back to the thread
-  that pushed them: each one is a missed local check ([engineering](../topics/engineering.md)).
-- **Threads.** Failed threads are revived, long-running ones read and steered, idle ones settled.
+  release runs. A red check is never harmless: re-run it or have it fixed. Red pull request
+  runs since the last sweep (`gh run list --status failure --limit 20`) go back to whoever pushed them:
+  each missed a local check ([engineering](../topics/engineering.md)).
+- **Threads.** Revive failed ones, read and steer long-running ones, settle idle ones.
 - **Issue workflow runs** (`iglo.code workflow list --tag {config.repo} --json`): a paused or failed
   `oss-issue` run is resumed once fixed (unless held) (`iglo.code workflow show <run>`), or cancelled
   and nudged again (`oss_issue.ts nudge N`), so no outside comment is dropped. Leave queued
@@ -74,14 +73,13 @@ settle.
   nudge `--why "final due"`, never a reporter reminder.
 - **Open issues and recent comments** with no answer or owner go through the issue workflow. Apply
   the recovery rule above first. Record [our own issues](../topics/closing.md#our-own-issues)
-  (`own`).
+  (`own`), and who confirms others we opened ([`tester`](../topics/ledger-records.md)).
 - **FAQ.** `bun .agent/oss/bin/oss_faq.ts --check`; a stale `docs/FAQ.md` is regenerated in one
   direct commit with `[skip ci]` ([engineering](../topics/engineering.md#changes)). A question
   replies keep answering by hand is a FAQ gap: add it to `.agent/oss.json` (`faq.extra`, through a
   pull request) or report it upstream ([rule-changes](../topics/rule-changes.md)).
 - **Pruning** ([pruning](../topics/pruning.md)): `{config.prune}` dry run, read it, then delete.
-  On npm, also the pre-release check in [npm](../channels/npm.md). Report exactly which tags were
-  deleted.
+  On npm, also the pre-release check in [npm](../channels/npm.md). List deleted tags.
 - **Memory coverage.** Pull requests merged and issues closed in the last 24 hours: a decision, scope
   call (a declined request too) or quirk with no note gets one, through one direct notes commit
   with `[skip ci]` from a worktree thread ([memory](../topics/memory.md),
@@ -105,5 +103,5 @@ posts on an issue. Escalate only what [escalation](../topics/escalation.md) list
 
 One message to `Chief of staff`, only when you acted, are blocked, need a decision or have a blocker
 for the maintainer: what you merged, released (versions), launched, pruned (tags), reopened
-or escalated; the fixes waiting for a user with their age; drift; the default branch's CI. When
-everything is quiet, send nothing (maintenance reports). Settle this thread (`thread_organize`, `action: "settle"`).
+or escalated; fixes waiting for a user with their age; drift; the default branch's CI. When all
+is quiet, nothing (maintenance reports). Settle this thread (`thread_organize`, `action: "settle"`).

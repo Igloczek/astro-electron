@@ -34,12 +34,19 @@ GitHub. Their evidence goes into the public ledger: links and facts, nothing pri
   no fix commit, build or passing test on a live item (now or before), no fixed-in comment, no open
   or merged `Refs #N` pull request. An answer closes with `final --no-release`; a fix needs its
   release.
-- **Who confirms a pull request our side opened.** Its author is our account, so when an outside user
-  has to test it, `Chief of staff` names them before they answer: `oss_issue.ts tester N --as WHO LOGIN
-  --evidence <the issue or comment where they reported the problem>`. The script checks who wrote it;
-  read that it reports this problem. From then on only their word confirms. Never from a workflow run,
-  and never in place of an outside reporter, also of any issue its description mentions: they confirm there.
-  `tester N --as WHO --undo --reason ...` takes a wrong name back, with their confirmations.
+- **Who confirms what our side opened.** Its author is our account, so `Chief of staff` names the
+  outside user who has the problem: `oss_issue.ts tester N --as WHO LOGIN --evidence <URL>`. From then
+  on only their word confirms. Never from a workflow run, and never in place of an outside reporter,
+  also of any issue its description mentions: they confirm there. `tester N --as WHO --undo --reason
+  ...` takes a wrong name back, with their confirmations. The script checks who wrote the evidence;
+  read that it shows this problem:
+  - **a pull request**: the issue or comment where they reported it. Name them before they answer;
+  - **an issue** that isn't [our own](closing.md#our-own-issues) (users had the problem, often upstream):
+    their comment in it that reports the problem or brings the data we asked for from their setup. It may
+    be named after they confirmed, but the confirmation is a later comment than the evidence, and the
+    final's reviewer checks both. Then record the confirmation (`item N --as WHO set original --status
+    reporter-confirmed --comment URL --quote ...`) and, once the release is out, nudge `--why "final due"`: the
+    [final comment](final-comment.md) goes to them, star ask included.
 - **An issue of our own, and its documented exceptions** (`own`, `exception`):
   [closing](closing.md#our-own-issues).
 - **A close made outside the gate that needs no comment.** `record-close N --as WHO --evidence ...`

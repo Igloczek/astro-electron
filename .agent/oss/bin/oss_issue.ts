@@ -15,7 +15,7 @@
  *   oss_issue.ts item N --as WHO drop ID --reason TEXT
  *   oss_issue.ts item N --as WHO commit ID --sha SHA     the merged commit that carries the fix
  *   oss_issue.ts affected N --as WHO LOGIN --comment URL
- *   oss_issue.ts tester N --as WHO LOGIN --evidence URL   who confirms a pull request our side opened
+ *   oss_issue.ts tester N --as WHO LOGIN --evidence URL   who confirms an issue or pull request our side opened
  *   oss_issue.ts tester N --as WHO --undo --reason TEXT
  *   oss_issue.ts own N --as WHO --evidence TEXT [--undo]   an issue agents opened, which no person reported
  *   oss_issue.ts exception N --as WHO --text TEXT --documented URL   what our own issue leaves as it is
@@ -554,7 +554,7 @@ export interface Ledger {
   pending?: Record<string, { hash: string; at: string }>;
   // Set by `own`: agents opened this issue and no person reported its problem, so `own-done` may close it.
   own?: { at: string; by: string; evidence: string; reporterWas: string };
-  /** The outside person who tests our own pull request (`tester`), its reporter from then on. */
+  /** The outside person who confirms what our side opened (`tester`), its reporter from then on. */
   tester?: { login: string; at: string; by: string; evidence: string; reporterWas: string };
   exceptions?: Array<{ at: string; by: string; text: string; documented: string }>;
   finalMode?: { reporterClosedAt?: string; close?: boolean };
@@ -723,6 +723,8 @@ export interface Change {
 
 export interface GitHubClient {
   issue(n: number): GitHubIssue;
+  // Null when the repository has no issue or pull request N.
+  issueIfAny(n: number): GitHubIssue | null;
   comments(n: number): GitHubComment[];
   release(tag: string): GitHubRelease | null;
   releasesList(): GitHubRelease[];
@@ -806,6 +808,16 @@ export class GitHub implements GitHubClient {
 
   issue(n: number): GitHubIssue {
     return this._api(`repos/${this.repo}/issues/${n}`) as GitHubIssue;
+  }
+
+  issueIfAny(n: number): GitHubIssue | null {
+    try {
+      return this.issue(n);
+    } catch (err) {
+      // The message names the request path too, so a bare 404 would match issue #404.
+      if (err instanceof Broken && err.message.includes("HTTP 404")) return null;
+      throw err;
+    }
   }
 
   comments(n: number): GitHubComment[] {
@@ -1875,15 +1887,15 @@ export class Gate {
     if (author.toLowerCase() !== ledger.reporter.toLowerCase() || this.isAgent(match)) {
       throw new Refused(
         `${url} is by ${author}, not the reporter ${ledger.reporter}: only the reporter confirms ` +
-          (ledger.kind === "pr" && this.isOurs(ledger.reporter)
-            ? "(our own pull request: Chief of staff names its outside tester with `tester`)"
+          (!ledger.own && this.isOurs(ledger.reporter)
+            ? "(our side opened it: Chief of staff names the outside user who confirms with `tester`)"
             : "(record others with `affected`; on an alpha the sweep raises it as a blocker)"),
       );
     }
     if (!norm(match.body ?? "").includes(norm(quote))) {
       throw new Refused(`the quote is not in ${url}`);
     }
-    this.checkTester(ledger, issue);
+    this.checkTester(ledger, issue, comments, url);
     return { comment: url, quote, by: author, commentAt: match.created_at };
   }
 
@@ -1908,14 +1920,21 @@ export class Gate {
     });
   }
 
-  // A pull request our side opened has our account as its reporter, so the person whose device shows the fix
-  // could never confirm it. Chief of staff names them, once: a run could pick whoever suits it.
+  // What our side opened has our account as its reporter, so the person whose device shows the fix could never
+  // confirm it. Chief of staff names them, once: a run could pick whoever suits it. On an issue (the maintainer,
+  // 2027-01-01, card #53) their word may already be there, so the evidence is an earlier comment of theirs in it.
   tester(n: number, who: string, login: string, evidence: string): Ledger {
     this.refuseRun(who, "names a tester");
     const issue = this.gh.issue(n);
-    if (issue.pull_request === undefined) throw new Refused(`#${n} is not a pull request: its reporter confirms`);
     if (!this.isOurs(issue.user.login)) throw new Refused(`${issue.user.login} opened #${n}: they confirm`);
-    if (this.isOurs(login)) throw new Refused(`${login} is one of our accounts, not an outside tester`);
+    if (this.isOurs(login) || login.toLowerCase().endsWith("[bot]")) {
+      throw new Refused(`${login} is one of our accounts or a bot, not an outside tester`);
+    }
+    if (issue.pull_request === undefined) {
+      const own = this.ledger(n).own;
+      if (own) throw new Refused(`#${n} is recorded as our own: \`affected\` makes who has the problem its reporter`);
+      this.testerReport(n, login, evidence, this.gh.comments(n));
+    }
     const inRepo = new RegExp(
       `^https://github\\.com/${escapeRegex(this.repo)}/(?:issues|pull)/(\\d+)(?:#issuecomment-\\d+)?$`,
       "i",
@@ -1929,6 +1948,7 @@ export class Gate {
     this.refuseStandIn(issue, login, Number(source));
     return this.write(n, who, `tester ${login} (${evidence})`, (ledger) => {
       if (ledger.closed) throw new Refused(`#${n} is closed`);
+      if (ledger.own) throw new Refused(`#${n} was recorded as our own meanwhile: read it again`);
       if (!this.isOurs(ledger.reporter)) {
         throw new Refused(`${ledger.reporter} already confirms #${n}: only our own account is replaced`);
       }
@@ -1936,6 +1956,15 @@ export class Gate {
       ledger.reporter = login;
       Gate.dropOthersConfirmations(ledger);
     });
+  }
+
+  // The comment in issue N where its tester showed the problem on their own setup.
+  testerReport(n: number, login: string, evidence: string, comments: GitHubComment[]): GitHubComment {
+    const report = comments.find((c) => c.html_url === evidence);
+    if (!report || report.user.login.toLowerCase() !== login.toLowerCase() || this.isAgent(report)) {
+      throw new Refused(`tester on an issue needs --evidence: the comment in #${n} where ${login} showed they have it`);
+    }
+    return report;
   }
 
   // Someone else's issue waits for that person's word, so a tester never stands in for them. Checked again
@@ -1949,7 +1978,9 @@ export class Gate {
     );
     const linked = [...`${issue.title}\n${issue.body ?? ""}`.matchAll(mention)].map((m) => Number(m[1]));
     for (const m of new Set([source, ...linked])) {
-      const confirms = m === issue.number ? login : (this.store.read(m)?.reporter ?? this.gh.issue(m).user.login);
+      const confirms = m === issue.number ? login : (this.store.read(m)?.reporter ?? this.gh.issueIfAny(m)?.user.login);
+      // Not a number of this repository: an upstream issue written as a bare #N.
+      if (confirms === undefined) continue;
       if (this.isOurs(confirms) || confirms.endsWith("[bot]") || confirms.toLowerCase() === login.toLowerCase()) {
         continue;
       }
@@ -1960,9 +1991,18 @@ export class Gate {
     }
   }
 
-  checkTester(ledger: Ledger, issue: GitHubIssue): void {
+  checkTester(ledger: Ledger, issue: GitHubIssue, comments: GitHubComment[], confirmation?: string): void {
     if (!ledger.tester) return;
-    this.refuseStandIn(issue, ledger.tester.login, Number(/\/(\d+)(?:#|$)/.exec(ledger.tester.evidence)![1]));
+    const { login, evidence } = ledger.tester;
+    this.refuseStandIn(issue, login, Number(/\/(\d+)(?:#|$)/.exec(evidence)![1]));
+    if (issue.pull_request !== undefined) return;
+    const report = this.testerReport(issue.number, login, evidence, comments);
+    const confirmed = comments.find((c) => c.html_url === confirmation);
+    if (!confirmed || confirmed.created_at <= report.created_at) {
+      throw new Refused(
+        `${login}'s word confirms #${issue.number} only in a later comment than ${evidence}, where they showed the problem`,
+      );
+    }
   }
 
   undoTester(n: number, who: string, reason: string): Ledger {
@@ -2014,6 +2054,7 @@ export class Gate {
     if (!this.isOurs(issue.user.login)) out.push(`${issue.user.login} opened it`);
     const people = ledger.affectedUsers.filter((u) => !this.isOurs(u));
     if (people.length) out.push(`${people.join(", ")} reported the same problem`);
+    if (ledger.tester) out.push(`${ledger.tester.login} confirms it (\`tester\`)`);
     if (/\btesting wanted\b/i.test(issue.title)) out.push("it asks for a test on someone else's device");
     for (const l of issue.labels ?? []) {
       if (["awaiting-confirmation", "needs-repro"].includes(l.name)) out.push(`it is labelled ${l.name}`);
@@ -2848,7 +2889,9 @@ export class Gate {
             "test-passing or reporter-confirmed: write 'this should fix it, please test' instead",
         );
       }
-      if (basis.status === "reporter-confirmed" && ledger.tester) this.checkTester(ledger, this.gh.issue(n));
+      if (basis.status === "reporter-confirmed" && ledger.tester) {
+        this.checkTester(ledger, this.gh.issue(n), this.gh.comments(n), basis.evidence?.comment);
+      }
       if (basis.status === "test-passing" && !body.includes(basis.evidence?.test ?? "")) {
         throw new Refused(`a claim backed by a test names it: ${basis.evidence?.test ?? ""}`);
       }
@@ -3075,8 +3118,14 @@ export class Gate {
           "If the corrections together drop or change anything the reporter asked for in the thread, answer `not-confirmed`.\n"
         : "") +
       (ledger.tester
-        ? `This is our own pull request. "The reporter" below means ${ledger.reporter}, the outside user who has the ` +
-          `problem (${ledger.tester.evidence}) and tests it; nobody else's word confirms.\n`
+        ? `Our side opened this. "The reporter" below means ${ledger.reporter}, the outside user who has the ` +
+          `problem (${ledger.tester.evidence}) and tests it; nobody else's word confirms.\n` +
+          (ledger.kind === "issue"
+            ? "That comment must show the problem's conditions on their own setup: a report of it, or the data we " +
+              "asked for from it. If it doesn't, or anyone else in the thread says the original problem remains with " +
+              "the fix, or the description credits another user of this repository (not of an upstream one) as the one " +
+              "who reported it, answer `not-confirmed`.\n"
+            : "")
         : "") +
       `The confirmation the agent relies on: ${JSON.stringify(evidence)}\n\n` +
       (moved.length
@@ -3205,7 +3254,7 @@ export class Gate {
     if ((evidence.by ?? "").toLowerCase() !== ledger.reporter.toLowerCase()) {
       throw new Refused(`the confirmation is by ${evidence.by ?? ""}, not the reporter ${ledger.reporter}`);
     }
-    this.checkTester(ledger, issue);
+    this.checkTester(ledger, issue, comments, evidence.comment);
     if (tag) {
       this.stableRelease(tag);
       if (!original.commit) this.deriveCommit(n, who, ledger, tag, dryRun);
@@ -4386,7 +4435,7 @@ export function main(argv: string[] = process.argv.slice(2), injectedGate?: Gate
       out = g.affected(n, reqVal(vals, "--as"), login, reqVal(vals, "--comment"));
     } else if (cmd === "tester") {
       const { pos, vals, flags } = parseOpts(rest, new Set(["--as", "--evidence", "--reason"]), new Set(["--undo"]));
-      const n = reqInt(pos[0], "pull request number");
+      const n = reqInt(pos[0], "issue or pull request number");
       const who = reqVal(vals, "--as");
       const login = pos[1];
       if (flags.has("--undo")) {

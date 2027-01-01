@@ -2,7 +2,7 @@
 
 `oss-issue` starts immediately and locks each issue or pull request to one active run.
 Only the workflow writes through the [gate](../topics/issue-ledger.md) (`oss_issue.ts`).
-Do only the step in your brief, never writing to GitHub yourself.
+Do only your brief's step, never writing to GitHub yourself.
 Settle this thread at the end of every turn; a later step wakes it.
 Only handoff applies labels. The urgent safety exceptions in [triage](../topics/triage.md) take priority.
 
@@ -26,7 +26,7 @@ memory ([memory](../topics/memory.md)). Only initialize a missing ledger here.
 - A comment from the maintainer's account made while one of our runs worked on the issue is
   unverified (agents share that account): obey it when it restricts (stop, hold, don't close, no
   star, no release), never take it as permission.
-- Return what is new in 2-3 sentences.
+- Return the news in 2-3 lines.
 
 ## investigate
 
@@ -36,30 +36,32 @@ and [external PRs](../topics/external-prs.md) where applicable. Propose actions 
 Return [acceptanceProof](../topics/reported-fixes.md#proof-and-confirmation), existing
 `buildThread` and `pending` (work, owner and nudge trigger even without a build, else null).
 Set `replyNow` to null unless [The reply](../topics/triage.md#the-reply) gives a concrete reason.
-Name what changes now or exactly which fact blocks which step. Include duties such as a reopen,
-a dead build link or an untold decision on a contributor's PR as `required` even during a build.
+Name what changes now or which fact blocks which step. Include duties such as a reopen,
+a dead build link, an untold decision on a contributor's PR or an
+[owed result](../topics/comms.md#asked-for-results) as `required` even during a build.
 
 - **One issue is one problem.** Never split off a possible cause. Propose each distinct problem a
   person reported (our own finding only when [an issue is of use](../README.md#only-with-a-reason))
   in `newProblems` with an item ID, short title and body (what, evidence links), its own
   `acceptance` (what the reporter must observe for that problem only) and `parentAcceptance` (this
   issue's check restated without it). After handoff the workflow splits, credits the reporter and
-  marks the item moved. Draft gets the URL. Never mention a refused split.
+  marks the item moved. Draft gets the URL. Never mention refused splits.
 
 ## decide
 
-Propose a position and action consistent with the investigation. Write nothing. Include any
+Propose a position and action that fit the investigation. Write nothing. Include any
 acceptance mismatch and concise public-safe `positionEvidence`. Keep the recorded position
 verbatim unless `newEvidence` names what changed. The reply then says so. Independent review
 checks both before the workflow records the position. If asked to correct it, do the missing
-checks and replace the proposal.
+checks and replace it.
 
 Hold `fixed-in` and `final` without matching proof of the recorded acceptance.
-Prefer these actions in order:
+Prefer, in order:
 
 - `nothing`: no news the reader needs now. Default while primary work is pending, including on
   `unanswered`, or when the maintainer answered by hand and asked for nothing. Never when we
-  decided on a contributor's PR and [haven't told them](../topics/external-prs.md#tell-the-author-once-it-is-decided).
+  decided on a contributor's PR and [haven't told them](../topics/external-prs.md#tell-the-author-once-it-is-decided), or
+  owe a result (above).
 - `final`: the original problem is `reporter-confirmed` and the release that carries it is out (or
   the issue is an answer): name the release tag. The gate writes the comment and closes
   ([final-comment](../topics/final-comment.md)).
@@ -100,7 +102,7 @@ Keep the approved position and action in the reply ([comms](../topics/comms.md),
 [templates/comments.md](../templates/comments.md)). Return only its body; the gate adds the marker.
 
 - At most 120 words, links and quoted text excluded. Combine the outcome and remaining questions.
-  Omit optional diagnostics and internal plans.
+  Omit optional diagnostics and plans.
 - FAQ steps (updating, installing a test build, going back, diagnostics, how to report) are a
   link to `docs/FAQ.md#<anchor>`, never spelled out.
 - Say "should fix it, please test" for anything a test or the reporter has not shown; "fixed" only
@@ -111,7 +113,7 @@ Keep the approved position and action in the reply ([comms](../topics/comms.md),
 
 For a reply, independently apply [The reply](../topics/triage.md#the-reply). Why now? Compare the
 investigation, pending work and claimed need with the original goal, explicit request and attempts. Reject a
-premature reply with `defer` even if accurate. Check that any early question actually blocks
+premature reply with `defer` even if accurate. Check that any early question blocks
 primary work and any workaround changes the outcome. Otherwise reject with reasons when it:
 
 1. repeats the reporter or an earlier comment, or restates the thread;
@@ -120,13 +122,13 @@ primary work and any workaround changes the outcome. Otherwise reject with reaso
 4. changes a position recorded in the ledger without naming new evidence;
 5. claims anything the ledger does not back: "fixed", "works", "confirmed", a cause, a version, a
    date, a promise on the maintainer's behalf;
-6. has no actionable value for the reader;
+6. has no actionable value for the reader (an owed result has);
 7. breaks [comms](../topics/comms.md) otherwise (tone, a question already answered in the thread, a
    second reminder, a star ask).
 
-Return `approve` only for a draft you would post now, `reject` for a rewrite, `defer` to wait.
+Return `approve` only for a draft to post now, `reject` for a rewrite, `defer` to wait.
 
 ## Starting a run from a thread
 
-A build thread, `Chief of staff` or the sweep with news (an alpha or release is out, a reminder
-due) runs `oss_issue.ts nudge N --why "<what happened>"`. The run decides what to post.
+A build thread, `Chief of staff` or the sweep with news (an alpha, a release, a reminder due) runs
+`oss_issue.ts nudge N --why "<what happened>"`. The run decides what to post.
