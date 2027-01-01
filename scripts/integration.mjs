@@ -1,8 +1,8 @@
 // End-to-end check: pack this package, install it with the requested Astro and
 // Electron versions into a temporary copy of test/fixture, then
-//   1. `astro build` and launch Electron on the built files, and
-//   2. `astro dev`, which starts Electron through vite-plugin-electron,
-//   3. `astro build` with `build.format: "preserve"` and Electron again,
+//   1. `astro build` and launch Electron on the built files,
+//   2. `astro build` with `build.format: "preserve"` and Electron again, and
+//   3. `astro dev`, which starts Electron through vite-plugin-electron,
 // and assert that every fixture page loads in the Electron window with its
 // title, styles (and the files they reference), scripts and the asset URLs
 // they use, public assets, astro:assets images, Astro fonts and preload
@@ -11,7 +11,9 @@
 // asset reference in its HTML and CSS points at an existing file, and the
 // output of a binary endpoint is byte-identical to what the endpoint returned.
 // The dev server is also asked for a module ID with quotes in it, which must
-// stay data in the module it returns.
+// stay data in the module it returns, and for an action its middleware denies,
+// which must not run. Actions need an on-demand route, which a static build
+// rejects, so test/fixture-dev is added to the fixture for `astro dev`, which runs last.
 //
 //   node scripts/integration.mjs [oldest|newest] [--astro <v>] [--electron <v>] [--build-only] [--keep]
 //
@@ -175,6 +177,10 @@ function assertPagesLoaded(output, mode) {
     scriptRan: "yes",
     imageLoaded: true,
     preload: true,
+    // Markup in an attribute value inside <noscript> that became a live script
+    // (GHSA-j5fq-ph8w-w355). Astro 7.5.6 is the first release that requires the
+    // fixed @astrojs/runtime and @astrojs/internal-helpers.
+    injected: [],
   };
   assert.deepEqual(
     pages["index.html"],
@@ -256,6 +262,22 @@ async function assertAstroStubEscaped(output) {
     },
     `dev: .astro stub module: ${body}`,
   );
+}
+
+/**
+ * Checks that an action does not run when middleware turns its request away
+ * with a `next()` rewrite (GHSA-v2f4-925c-4gpg, fixed in Astro 7.5.7), and
+ * that it does run when the middleware lets the request through.
+ * @param {string} output
+ */
+function assertDeniedActionSkipped(output) {
+  const prefix = "E2E_ACTION ";
+  const line = output.split("\n").find((entry) => entry.startsWith(prefix));
+  assert.ok(line, "dev: the action was not requested");
+  const { allowed, denied } = JSON.parse(line.slice(prefix.length));
+  assert.match(allowed, /the action ran/, "dev: allowed action");
+  assert.doesNotMatch(denied, /the action ran/, "dev: denied action");
+  assert.match(denied, /astro-electron login page/, "dev: denied action");
 }
 
 /**
@@ -461,7 +483,15 @@ try {
   await build("directory");
   if (!args["build-only"]) {
     await launchBuilt("build");
+  }
 
+  // Pages as files (about.html) next to folders with an index.html.
+  await rm(dist, { recursive: true, force: true });
+  await build("preserve");
+  if (!args["build-only"]) {
+    await launchBuilt("preserve");
+
+    await cp(path.join(root, "test/fixture-dev"), app, { recursive: true });
     // vite-plugin-electron starts Electron once the dev server listens and
     // stops the dev server when Electron exits.
     const port = String(await freePort());
@@ -483,12 +513,8 @@ try {
     });
     assertPagesLoaded(devOutput, "dev");
     await assertAstroStubEscaped(devOutput);
+    assertDeniedActionSkipped(devOutput);
   }
-
-  // Pages as files (about.html) next to folders with an index.html.
-  await rm(dist, { recursive: true, force: true });
-  await build("preserve");
-  if (!args["build-only"]) await launchBuilt("preserve");
 
   /** @param {string} name */
   const installed = async (name) =>

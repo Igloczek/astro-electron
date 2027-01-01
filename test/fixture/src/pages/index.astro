@@ -1,7 +1,12 @@
 ---
 import { Font, Image } from "astro:assets";
+import { Code } from "astro:components";
 import photo from "../assets/photo.png";
 import "../styles.css";
+
+// Untrusted text that must stay inside the attribute it is used in.
+const untrusted = (name: string) =>
+  `</noscript><script>document.body.dataset.${name}=1</script>`;
 ---
 
 <html lang="en">
@@ -29,6 +34,12 @@ import "../styles.css";
     <a id="page-link" href="page">
       Page (a file with build.format "preserve")
     </a>
+    <noscript>
+      <img src="/public/pixel.svg" alt={untrusted("injectedAttribute")} />
+    </noscript>
+    <noscript>
+      <Code code="code" lang="js" title={untrusted("injectedCode")} />
+    </noscript>
     <p id="dynamic">Dynamic</p>
     <p id="text">See https://example.com/publications and /public-ish words.</p>
     <script>

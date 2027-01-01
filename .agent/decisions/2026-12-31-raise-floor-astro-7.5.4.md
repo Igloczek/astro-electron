@@ -17,3 +17,5 @@ What the floor adds: three of the four fixes are in packages Astro depends on by
 Test: the fixture's dev leg asks the running dev server for an `.astro` module ID with quotes in it and checks that the ID stays data in the returned module. It fails on Astro 7.4.14 and 7.5.3 only with `@astrojs/vite-plugin-astro` held at 0.1.8 (npm `overrides` in the fixture's `package.json`), and passes with 0.1.9, which every install of 7.5.4 has.
 
 The `astro` devDependency moved to 7.5.5 in the same change: the "newest" leg cannot be older than the floor.
+
+Later finding (2027-01-01): Astro 7.5.4 is no longer advisory-free (the 7.5.5 escaping fix got its advisory on 2026-12-31); 1.3.0 raised the floor, see `2027-01-01-raise-floor-astro-7.5.7.md`.

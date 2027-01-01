@@ -21,13 +21,14 @@ Everything a user's project writes or depends on; changing any of it goes throug
 - the integration options and their defaults (`main`, `preload`, `renderer` and what is passed through to `vite-plugin-electron`);
 - the `src/electron/main.ts` / `preload.ts` layout and the `dist-electron` output (`main.js`, `preload.mjs`);
 - the `/astro-electron` build base with its rewrite to relative paths, and the `/public` path convention;
-- the supported ranges: `peerDependencies` `astro >=7.5.4` and `electron >=43.8.4`, `engines.node >=22.23.4` (Astro's own requirement), `dependencies` `vite-plugin-electron ^1.2.0`. Narrowing a range for any reason other than security advisories is the maintainer's decision. Affected ranges a floor cannot exclude (such as Electron 44.0–44.9) are listed in the README and `.agent/knowledge/supported-version-ranges.md`.
+- the supported ranges: `peerDependencies` `astro >=7.5.7` and `electron >=43.8.4`, `engines.node >=22.23.4` (Astro's own requirement), `dependencies` `vite-plugin-electron ^1.2.0`. Narrowing a range for any reason other than security advisories is the maintainer's decision. Affected ranges a floor cannot exclude (such as Electron 44.0–44.9) are listed in the README and `.agent/knowledge/supported-version-ranges.md`.
 
 ## Project map
 
 - `src/integration.js`: the whole integration (plain ES module with JSDoc types, published as is; npm `files` is `src` only).
 - `test/unit/`: `node:test` unit tests. `helpers.js` replaces `vite-plugin-electron/simple` with a recording fake (module mocks), so each file runs in its own process.
 - `test/fixture/`: a minimal Astro app with `src/electron/main.ts` and `preload.ts`. Its main process loads each page, prints `E2E_PAGE` results and exits.
+- `test/fixture-dev/`: files added to the fixture for `astro dev` only (an action, its middleware and the on-demand route actions need; a static build rejects them).
 - `test/oldest-supported.json`: the oldest Astro and Electron versions CI tests (the floors of the peer ranges). The newest are `astro` and `electron` pinned in `devDependencies`.
 - `scripts/integration.mjs`: packs the package, installs it into a temporary copy of the fixture with the requested versions, runs `astro build` + Electron and `astro dev` + Electron (under `xvfb-run` without a display) and checks the results.
 - `scripts/verify`: the single verification entrypoint, used by CI and the publish workflow.
