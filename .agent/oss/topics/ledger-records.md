@@ -6,11 +6,12 @@ GitHub. Their evidence goes into the public ledger: links and facts, nothing pri
 - **A dealt-with flag.** `oss_issue.ts resolve N --as WHO --kind K --evidence ...` marks the open
   flags of that kind raised so far resolved (a correction posted, a later run's research), so the
   audit and the sweep's recovery stop listing them. A later flag of that kind stays open. Refused
-  gates, critic rejections, research and acceptance gaps, restart loops and closes without a reason
-  can be resolved, and so can `resolution-mismatch` (`acceptance-not-restated` only where no
-  restatement can apply: a closed ledger, whose check stays as its final comment quoted it, a check
-  restated already, or nothing moved); a credential warning ends only by its delivery, and a post
-  outside the gate or a failed after-post step is the maintainer's to clear.
+  gates, critic rejections, research and acceptance gaps (`acceptance-gap`), restart loops and
+  closes without a reason can be resolved, and so can `resolution-mismatch`
+  (`acceptance-not-restated` only where no restatement can apply: a closed ledger, whose check stays
+  as its final comment quoted it, a check restated already, or nothing moved); a credential warning
+  ends only by its delivery, and a post outside the gate or a failed after-post step is the
+  maintainer's to clear.
 - **A check narrowed by a split.** `acceptance N --as WHO --text ... --reason ...` restates the
   acceptance check once, without the problems moved to their own issues, for a split that did not
   restate it. It needs a moved item and an open ledger, and keeps the first check as the original.

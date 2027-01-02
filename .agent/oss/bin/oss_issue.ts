@@ -89,7 +89,7 @@ export const DONE_STATUSES = new Set(["reporter-confirmed", "moved", "dropped"])
 export const LIVE_RUN = new Set(["running", "waiting"]);
 // Flags an agent may mark dealt with (`resolve`); others stay for the maintainer.
 export const RESOLVABLE =
-  /^(?:research-incomplete|critic-rejected|acceptance-unverified|acceptance-not-restated|restart-loop|close-without-reason|resolution-mismatch|[a-z-]+-refused)$/;
+  /^(?:research-incomplete|critic-rejected|acceptance-gap|acceptance-unverified|acceptance-not-restated|restart-loop|close-without-reason|resolution-mismatch|[a-z-]+-refused)$/;
 // An acceptance check that still holds a problem split off: `final` waits for `acceptance` (extractor #75,
 // 2026-12-14: a run flagged it and closed the issue against the stale check two minutes later).
 export const STALE_ACCEPTANCE = "acceptance-not-restated";

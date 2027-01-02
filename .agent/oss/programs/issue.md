@@ -84,10 +84,10 @@ issue's problem is back.
 
 ## handoff
 
-Apply only reviewed actions under [triage](../topics/triage.md). Check existing threads before
-acting. Only explicit build authorization allows starting or steering Build. Leave implementation,
+Apply only reviewed actions under [triage](../topics/triage.md). Check existing threads
+first. Only explicit build authorization allows starting or steering Build. Leave implementation,
 alphas, releases and merges to Build. Arrange follow-up and return actual `buildThread` and
-`pending`. Flag acceptance gaps to the owner. For a `PR batch plan`, follow
+`pending`. Flag each `acceptance-gap` to the owner. For a `PR batch plan`, follow
 [pr-batches](../topics/pr-batches.md#builds).
 
 - **Update the ledger** with a reporter's confirmation (`item set ... reporter-confirmed` with
