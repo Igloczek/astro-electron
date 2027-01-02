@@ -100,9 +100,10 @@ About 7 days after the comment that asked the reporter to act (an alpha, a relea
 a request for data or a reproduction) with no answer, the sweep nudges the issue's workflow
 (`oss_issue.ts nudge N --why "reminder due"`), which posts one short reminder: what to try
 again (with its link) and exactly what to send back. One per alpha, release or request, never a
-second. After that the issue stays open and the sweep's next report lists it with its age; what happens
-next is in [escalation](escalation.md). Silence never merges, closes or confirms anything. A user
-who answers later resumes the flow at once.
+second. After that nothing more is due: no deadline and no question to the maintainer. The issue stays
+open (a fix with `awaiting-confirmation`) for as long as it takes, and the sweep's reports list it with
+its age. Silence is never a blocker and is no evidence for merging, closing, dropping or confirming
+anything. A user who answers later resumes the flow at once.
 
 ## Contributors and escalations
 

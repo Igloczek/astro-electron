@@ -92,9 +92,8 @@ exact words; `fixed-in` and `final` refuse until the ledger allows them.
 - **It still fails:** the build thread works on. After an alpha, the next alpha gets a new comment.
   After a direct-path release, the next fix takes the alpha path (npm: a new test or a reproduction
   request).
-- **No answer:** one reminder ([comms](comms.md)), then, on an alpha, a blocker
-  ([escalation](escalation.md)). Never merge,
-  close or call it confirmed on the assumption that it works.
+- **No answer:** one reminder, then it waits ([comms](comms.md#silent-reporters-one-reminder)). Never
+  merge, close or call it confirmed on the assumption that it works.
 - **The fix is dropped:** as [alphas](alphas.md) says: a nudge, the workflow's reply telling anyone
   on its alpha to go back to the latest stable release, then the pull request closes (its alphas
   get deleted). Dropping a fix does not

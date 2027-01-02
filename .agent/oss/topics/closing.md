@@ -53,7 +53,7 @@ what was done, the test, the release, the exceptions. No thanks, no star.
 - Not after an alpha: a confirmed fix stays open until the stable release that carries it.
 - Not for being out of scope: label it `wontfix`, answer why, leave it open (the maintainer closes it
   when they choose; it is not sent to them).
-- The reminder and the escalation after it never close anything.
+- The reminder never closes anything, however long the silence after it.
 
 Closing a pull request is not covered by these rules.
 

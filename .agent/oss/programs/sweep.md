@@ -44,8 +44,8 @@ Run by `Chief of staff (daily sweep)`. Check everything, act through threads, re
   or unconfirmed direct/npm release, and every ledger (not `own`) whose original is not yet
   `reporter-confirmed`. For each: issue, path, version, days since the comment that
   asked, reminder posted (date) or not. 7+ days and no reminder: `oss_issue.ts nudge N --why
-  "reminder due"` ([comms](../topics/comms.md)). 7+ days after the reminder: an alpha's is a blocker
-  for the maintainer, once ([escalation](../topics/escalation.md)).
+  "reminder due"` ([comms](../topics/comms.md#silent-reporters-one-reminder)). After it,
+  nothing more is due, unless other users answered on an alpha: a blocker.
 - **Unprocessed reports.** Nudge the issue workflow for unattended confirmations, data or
   failures. Use its reviewed handoff before directing a build.
 - **Incomplete research.** For `flag:research-incomplete` check the named run and later work.

@@ -22,7 +22,7 @@ to ask one question); a question left in a project thread is never seen.
    found are the earlier rounds.
 3. **Launch** with:
    - `title`: the project, the item and a colon, then the question in a few words
-     (`Extractor PR #198: waive alpha confirmation?`, `Extractor npm cleanup: unpublish 3
+     (`Extractor PR #198: ship the breaking change?`, `Extractor npm cleanup: unpublish 3
      versions?`). An item keeps the same name every round;
    - `clientRequestId`: `escalation:<owner>/<repo>:<item>:<round>`
      (`escalation:owner/repo:pr-198:1`), the round being one more than the threads found. It
@@ -42,12 +42,11 @@ fails: the item waits, and every sweep report repeats it as drift until it is fi
 
 - **Bucket 3** ([autonomy](autonomy.md)): breaking changes and major versions, drastic UX changes,
   quality risks, and API questions the council could not settle. Build or propose it, then stop.
-- **A fix waiting on a silent user**, once per alpha or release, 7 days after the one reminder
-  ([comms](comms.md)): the issue, the alpha or release, the fix's pull request, the options and a
-  recommendation. For an alpha: merge on the maintainer's word, keep waiting, or drop it.
+- **Only other users answered on an alpha**, once per alpha ([reported-fixes](reported-fixes.md#proof-and-confirmation)):
+  their word does not confirm, and only the maintainer can waive the reporter's.
 - **A released version that breaks many users**: agents fix it as the standing rules allow (a
   hotfix only when the bug is testable by us). When they cannot (it needs a device or setup we
-  don't have, or bucket 3), it is a blocker at once, without waiting for reminders.
+  don't have, or bucket 3), it is a blocker at once.
 - **npm cleanup agents cannot do** (standing rule 6; [pruning](pruning.md), [npm](../channels/npm.md)):
   the exact commands to run, one message per project, sent again only when the list changes.
 - Anything the project's `AGENTS.md` names as the maintainer's (for example a 1.0.0 gate), once
@@ -55,8 +54,9 @@ fails: the item waits, and every sweep report repeats it as drift until it is fi
 
 Not blockers, so never sent: routine merges, closing our own finished issues, opt-in options,
 releases, security floor raises, open issues only the maintainer could close (answered `wontfix`
-requests, issues nothing can move further), a released fix awaiting confirmation, retro results, and
-anything this playbook lets agents decide. They stay in the project's own reports.
+requests, issues nothing can move further), silence from a tester or reporter, however long
+([comms](comms.md#silent-reporters-one-reminder)), retro results, and anything this playbook lets
+agents decide. They stay in the project's own reports.
 
 ## How it reads
 
